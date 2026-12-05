@@ -195,39 +195,41 @@
     const topTag = countBy(D.fails.filter((f) => daysAgo(f.date) < 30), (f) => f.tags)[0];
 
     return `
-      <section class="hero">
-        <h1>오늘도 한 판 더.</h1>
-        <p>${today()} · 오늘 목표 ${tDone}/${todays.length} 달성</p>
-        ${todays.length ? progress(tDone, todays.length) : ''}
-        <div class="hero-actions">
-          <button class="btn primary" data-act="goal-add">+ 오늘 목표 곡</button>
-          <button class="btn" data-act="fail-add">+ 실패 기록</button>
+      <section class="today">
+        <div class="today-main">
+          <span class="label">${today()}</span>
+          <span class="today-count num">${tDone}<small>/${todays.length}</small></span>
+          <span class="label">오늘 목표</span>
+        </div>
+        <div class="today-actions">
+          <button class="btn primary" data-act="goal-add">목표 곡 추가</button>
+          <button class="btn" data-act="fail-add">실패 기록</button>
         </div>
       </section>
-      ${isAndroidWeb() && !isStandalone() && !localStorage.getItem('beatlog.hideAndroidBox') ? `<div class="notice">📱 Android에서는 앱으로 설치할 수 있어요. <span class="row" style="margin:0"><button class="btn sm primary" data-act="pwa-install">웹 앱 설치</button><a class="btn sm" href="${Updater.apkUrl(false)}" download>APK 받기</a><button class="btn sm ghost" data-act="hide-android-box">닫기</button></span></div>` : ''}
+      ${isAndroidWeb() && !isStandalone() && !localStorage.getItem('beatlog.hideAndroidBox') ? `<div class="notice">Android 앱으로도 쓸 수 있습니다 <span class="row" style="margin:0"><button class="btn sm primary" data-act="pwa-install">웹 앱 설치</button><a class="btn sm" href="${Updater.apkUrl()}" download>APK 받기</a><button class="btn sm ghost" data-act="hide-android-box">닫기</button></span></div>` : ''}
       <div class="cards">
         <article class="card game-djmax" data-nav="records" data-tab="djmax">
-          <h3>DJMAX RESPECT V</h3>
-          <div class="stat">${lastLadder ? `시즌 ${esc(lastLadder.season)} ${esc(lastLadder.tier || '')}` : '—'}</div>
+          <h3><i class="dot"></i>디맥 · 래더</h3>
+          <div class="stat">${lastLadder ? `S${esc(lastLadder.season)} ${esc(lastLadder.tier || '')}` : '-'}</div>
           <p>${lastLadder ? `배치 결과 ${esc(lastLadder.placement || '-')}${lastLadder.placementScore != null ? ` · ${lastLadder.placementScore}점` : ''}` : '래더 기록 없음'}</p>
           <p>테크니카 미션 ${mDone}/${mTotal}</p>${mTotal ? progress(mDone, mTotal) : ''}
         </article>
         <article class="card game-sdvx" data-nav="records" data-tab="sdvx">
-          <h3>SOUND VOLTEX</h3>
-          <div class="stat">${sv('sdvx').current ? `${fmtLevel(sv('sdvx').current)} 도전 중` : bestClear ? fmtLevel(bestClear) : '—'}</div>
-          <p>${bestClear ? `스킬 애널라이저 최고 합격 ${fmtLevel(bestClear)}` : '합격 기록 없음'}</p>
+          <h3><i class="dot"></i>사볼 · 스킬 애널라이저</h3>
+          <div class="stat">${sv('sdvx').current ? `${fmtLevel(sv('sdvx').current)} 도전 중` : bestClear ? fmtLevel(bestClear) : '-'}</div>
+          <p>${bestClear ? `최고 합격 ${fmtLevel(bestClear)}` : '합격 기록 없음'}</p>
           <p>${svStats.length ? svStats.slice(-1).map((s) => `${fmtLevel(s.level)} 클리어율 ${s.rate}%`)[0] : '도전 기록 없음'}</p>
         </article>
         <article class="card game-maimai" data-nav="records" data-tab="maimai">
-          <h3>maimai</h3>
-          <div class="stat">${maiAvg ? maiAvg + '%' : '—'}</div>
+          <h3><i class="dot"></i>maimai · 달성률</h3>
+          <div class="stat num">${maiAvg ? maiAvg + '%' : '-'}</div>
           <p>${mai.length ? `평균 달성률 · ${mai.length}곡` : '곡 기록 없음'}</p>
           <p>SSS+ ${sssp}곡 · 목표 달성 ${mai.filter((x) => x.goalRank && maiMet(x)).length}/${mai.filter((x) => x.goalRank).length}</p>
         </article>
         <article class="card" data-nav="weak">
-          <h3>최근 30일 약점</h3>
-          <div class="stat">${topTag ? esc(topTag[0]) : '—'}</div>
-          <p>${topTag ? `${topTag[1]}회 기록 — 연습 메모로 대비하세요` : '실패 원인을 태그로 남기면 분석해 드려요'}</p>
+          <h3><i class="dot"></i>최근 30일 실패 원인</h3>
+          <div class="stat">${topTag ? esc(topTag[0]) : '-'}</div>
+          <p>${topTag ? `${topTag[1]}회` : '아직 기록 없음'}</p>
         </article>
       </div>
       ${todays.length ? `<h2 class="section-title">오늘 목표</h2>${goalList(todays)}` : ''}`;
@@ -235,13 +237,13 @@
 
   /* ---------- 뷰: 오늘 목표 ---------- */
   function goalList(list) {
-    if (!list.length) return '<p class="empty">목표 곡이 없습니다. 오락실 가기 전에 깰 곡을 담아 보세요.</p>';
+    if (!list.length) return '<p class="empty">목표 곡 없음</p>';
     return `<ul class="list">${list.map((g) => `
       <li class="item ${g.done ? 'done' : ''}">
         <label class="check big"><input type="checkbox" data-act="goal-toggle" data-id="${g.id}" ${g.done ? 'checked' : ''}></label>
         <div class="item-main">
           <div class="item-title"><span class="badge ${badgeClass(g.game)}">${esc(gameName(g.game))}</span> ${esc(g.song)} ${g.chart ? `<span class="muted">${esc(g.chart)}</span>` : ''}</div>
-          ${g.target || g.arcade ? `<div class="item-sub">${g.target ? `목표: ${esc(g.target)}` : ''}${g.target && g.arcade ? ' · ' : ''}${g.arcade ? `📍 ${esc(g.arcade)}` : ''}</div>` : ''}
+          ${g.target || g.arcade ? `<div class="item-sub">${g.target ? `목표: ${esc(g.target)}` : ''}${g.target && g.arcade ? ' · ' : ''}${g.arcade ? esc(g.arcade) : ''}</div>` : ''}
         </div>
         <div class="item-actions">
           ${!g.done ? `<button class="btn sm" data-act="fail-from-goal" data-id="${g.id}" title="실패 원인 기록">실패</button>` : ''}
@@ -269,7 +271,7 @@
         <select id="arcadeSel" data-act="arcade-pick"><option value="">전체 (오락실 구분 없음)</option>${D.arcades.map((a) => `<option ${a === arc ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select>
         <button class="btn sm" data-act="arcade-add">+ 오락실</button>
       </div>
-      <p class="muted">${t}${arc ? ` · 📍 ${esc(arc)}` : ''} · ${done}/${todays.length} 달성</p>
+      <p class="muted">${t}${arc ? ` · ${esc(arc)}` : ''} · ${done}/${todays.length} 달성</p>
       ${todays.length ? progress(done, todays.length) : ''}
       ${goalList(todays)}
       ${pending.length ? `<div class="notice">지난 미완료 목표 ${pending.length}개 <button class="btn sm" data-act="goal-carry">오늘로 가져오기</button></div>` : ''}
@@ -329,7 +331,7 @@
           <td>${esc(r.song)}</td><td>${esc(r.chart)}</td><td><b>${esc(r.score)}</b></td><td>${esc(resLabel[r.result] || '-')}</td>
           <td>${esc(r.goal)}</td><td class="muted">${esc(r.memo)}</td><td class="muted small">${esc(r.date)}</td>
           <td class="actions"><button class="icon" data-act="crec-edit" data-id="${r.id}" aria-label="수정">✎</button><button class="icon" data-act="crec-del" data-id="${r.id}" aria-label="삭제">✕</button></td>
-        </tr>`).join('')}</tbody></table></div>` : '<p class="empty">곡별 점수 · 결과 · 목표를 기록하세요.</p>'}`;
+        </tr>`).join('')}</tbody></table></div>` : '<p class="empty">기록 없음</p>'}`;
   }
 
   function cgameForm(g) {
@@ -456,7 +458,7 @@
               <button class="icon" data-act="memo-del" data-id="${m.id}" aria-label="삭제">✕</button>
             </span>
           </footer>
-        </article>`).join('')}</div>` : '<p class="empty">어려운 구간, 손배치, 연습 방법을 적어 두세요.</p>'}`;
+        </article>`).join('')}</div>` : '<p class="empty">메모 없음</p>'}`;
   }
 
   function memoForm(m, prefill) {
@@ -488,7 +490,7 @@
 
   function failLog() {
     const list = filteredFails().sort((a, b) => b.date.localeCompare(a.date));
-    if (!list.length) return '<p class="empty">이 기간에 실패 기록이 없습니다. 실패할 때마다 원인 태그를 남겨 보세요.</p>';
+    if (!list.length) return '<p class="empty">이 기간에 실패 기록 없음</p>';
     return `<ul class="list">${list.map((f) => `
       <li class="item">
         <div class="item-main">
@@ -517,7 +519,7 @@
     return `
       <div class="insight">
         <div class="stat">${list.length}<small>회 실패</small></div>
-        ${top ? `<p>가장 많은 원인은 <b>${esc(top[0])}</b> — 실패의 ${share}%에 기록됐습니다.${topSongTags.length ? ` 주로 ${topSongTags.map((s) => `<b>${esc(s)}</b>`).join(', ')}에서 나왔어요.` : ''}</p>` : ''}
+        ${top ? `<p><b>${esc(top[0])}</b> ${top[1]}회 (${share}%)${topSongTags.length ? ` · ${topSongTags.map((s) => esc(s)).join(', ')}` : ''}</p>` : ''}
       </div>
       <div class="grid2">
         <section class="panel"><h3>실패 원인 태그 빈도</h3>${barChart(tags.map(([k, v]) => ({ label: k, value: v })), { unit: '회' })}</section>
@@ -553,8 +555,7 @@
       <b>Android 앱</b>
       <div class="row">
         ${!isStandalone() ? `<button class="btn primary" data-act="pwa-install">Chrome 웹 앱 설치</button>` : ''}
-        <a class="btn" href="${Updater.apkUrl(false)}" download>APK 다운로드 (최신)</a>
-        <a class="btn ghost" href="${Updater.apkUrl(true)}" download>APK (알파)</a>
+        <a class="btn" href="${Updater.apkUrl()}" download>APK 다운로드</a>
       </div>
       <p class="muted small">APK는 처음 설치할 때 "출처를 알 수 없는 앱 설치 허용"이 필요합니다. 설치한 뒤에는 앱 안에서 자동으로 업데이트됩니다.</p>
     </div>`;
@@ -593,13 +594,12 @@
           <a class="btn" href="#changelog" data-nav="changelog">업데이트 내역</a>
         </div>
         <label class="check"><input type="checkbox" data-act="update-auto" ${Updater.auto ? 'checked' : ''}> 자동 업데이트 <span class="muted small">(켜면 앱을 켤 때 묻지 않고 바로 설치)</span></label>
-        <label class="check"><input type="checkbox" data-act="update-alpha" ${Updater.alpha ? 'checked' : ''}> 알파 빌드 받기 <span class="muted small">(가장 새 빌드. 끄면 한 단계 전 '최신' 빌드)</span></label>
-        <div class="channels" id="channels"><span class="muted small">채널 정보를 불러오는 중…</span></div>
+        <p class="muted small" id="channels">서버 버전 확인 중…</p>
       </section>
 
       <section class="panel">
         <h3>오락실</h3>
-        ${D.arcades.length ? `<div class="tags">${D.arcades.map((a) => `<span class="tag on">📍 ${esc(a)} <button class="x" data-act="arcade-del" data-name="${esc(a)}" aria-label="${esc(a)} 삭제">×</button></span>`).join('')}</div>` : '<p class="muted small">등록된 오락실이 없습니다.</p>'}
+        ${D.arcades.length ? `<div class="tags">${D.arcades.map((a) => `<span class="tag on">${esc(a)} <button class="x" data-act="arcade-del" data-name="${esc(a)}" aria-label="${esc(a)} 삭제">×</button></span>`).join('')}</div>` : '<p class="muted small">등록된 오락실이 없습니다.</p>'}
         <button class="btn sm" data-act="arcade-add">+ 오락실 추가</button>
       </section>
 
@@ -627,12 +627,13 @@
       <section class="panel">
         <h3>앱 정보</h3>
         <p>${APP_NAME} ${esc(APP_VERSION_LABEL)}</p>
+        <img class="madeby-img" src="icons/madeby.png" alt="made by cupompu" width="204" height="48">
         <p class="small">지금 실행 환경: <b>${esc(platformLabel())}</b></p>
         <ul class="small install-help">
-          <li><b>웹 (PC · 모바일)</b> — 브라우저에서 바로 사용. 화면 폭에 맞춰 PC/모바일 화면으로 바뀝니다.</li>
-          <li><b>iOS</b> — 웹 전용. Safari에서 공유 → <b>홈 화면에 추가</b>하면 앱처럼 열립니다.</li>
-          <li><b>Android</b> — Chrome에서 <b>웹 앱 설치</b>, 또는 <b>APK 다운로드</b>해서 설치.</li>
-          <li><b>PC</b> — Chrome · Edge 주소창의 설치 버튼, 또는 데스크톱 앱(Windows · macOS).</li>
+          <li><b>웹</b> 브라우저에서 바로. 폭이 좁으면 모바일 화면으로 바뀜</li>
+          <li><b>iOS</b> 웹만 지원. Safari 공유 버튼 → 홈 화면에 추가</li>
+          <li><b>Android</b> Chrome에서 웹 앱 설치, 또는 APK</li>
+          <li><b>PC</b> Chrome/Edge 주소창의 설치 버튼, 또는 <a href="${Updater.exeUrl()}" download>Windows 앱(exe)</a></li>
         </ul>
         ${window.beatlogAndroid ? '' : androidInstallBox()}
       </section>
@@ -644,16 +645,11 @@
   }
 
   async function fillChannels() {
-    const box = $('#channels');
-    if (!box) return;
-    const [a, s] = await Promise.all([Updater.latest(true), Updater.latest(false)]);
     if (!$('#channels')) return;
-    const card = (alpha, info) => `<div class="channel ${Updater.alpha === alpha ? 'on' : ''}">
-      <b>${Updater.channelName(alpha)}</b>
-      <span>${info ? esc(info.label) : '<span class="muted">받지 못함</span>'}</span>
-      ${info && info.code > VERSION_CODE ? '<span class="badge new">새 버전</span>' : info ? '<span class="muted small">설치됨 이하</span>' : ''}
-    </div>`;
-    $('#channels').innerHTML = card(true, a) + card(false, s);
+    const info = await Updater.latest();
+    const el = $('#channels');
+    if (!el) return;
+    el.textContent = info ? `서버 버전 ${info.label}${info.code > VERSION_CODE ? ' · 새 버전 있음' : ''}` : '서버 버전을 확인하지 못했습니다';
   }
 
   function viewChangelog() {
@@ -687,14 +683,14 @@
 
   const updateUi = {
     toast,
-    prompt(info, alpha) {
+    prompt(info) {
       infoModal(`새 버전 ${info.label}`, `
-        <p class="muted small">${Updater.channelName(alpha)} 채널 · 지금 빌드 ${esc(APP_VERSION_LABEL)}</p>
+        <p class="muted small">지금 빌드 ${esc(APP_VERSION_LABEL)}</p>
         ${info.notes ? `<p>${esc(info.notes)}</p>` : ''}
         <div class="progress" id="updProg" hidden><span style="width:0%"></span></div>`, '업데이트', () => {
         $('#modalOk').disabled = true;
         $('#updProg').hidden = false;
-        Updater.install(info, alpha, (p) => { $('#updProg span').style.width = `${p}%`; })
+        Updater.install(info, (p) => { $('#updProg span').style.width = `${p}%`; })
           .catch((e) => { $('#modalOk').disabled = false; toast(`업데이트에 실패했습니다: ${e.message}`); });
       });
     },
@@ -729,9 +725,9 @@
         <li class="item post" data-act="post-open" data-id="${p.id}">
           <div class="item-main">
             <div class="item-title"><span class="chip">${esc(catName(p.category))}</span> <span class="badge ${badgeClass(p.game)}">${esc(gameName(p.game))}</span> ${esc(p.title)}</div>
-            <div class="item-sub">${esc(p.nick)}${p.uid === Community.uid ? ' (나)' : ''} · ${fmtTime(p.createdAt)} · ♥ ${(p.likes || []).length} · 💬 ${p.commentCount || 0}</div>
+            <div class="item-sub">${esc(p.nick)}${p.uid === Community.uid ? ' (나)' : ''} · ${fmtTime(p.createdAt)} · 좋아요 ${(p.likes || []).length} · 댓글 ${p.commentCount || 0}</div>
           </div>
-        </li>`).join('')}</ul>` : '<p class="empty">아직 글이 없습니다. 첫 공략이나 기록 자랑을 올려 보세요!</p>'}`;
+        </li>`).join('')}</ul>` : '<p class="empty">글 없음</p>'}`;
   }
 
   function postDetail() {
@@ -747,7 +743,7 @@
         <div class="post-body">${esc(p.body).replace(/\n/g, '<br>')}</div>
         ${p.attach ? `<pre class="attach">${esc(p.attach)}</pre>` : ''}
         <div class="row">
-          <button class="btn ${liked ? 'primary' : ''}" data-act="post-like">♥ ${(p.likes || []).length}</button>
+          <button class="btn ${liked ? 'primary' : ''}" data-act="post-like">좋아요 ${(p.likes || []).length}</button>
           ${p.uid === Community.uid ? '<button class="btn danger" data-act="post-del">글 지우기</button>' : ''}
         </div>
       </article>
@@ -756,7 +752,7 @@
         ${commState.loading ? '<p class="muted">불러오는 중…</p>' : commState.comments.map((c) => `
           <div class="comment"><b>${esc(c.nick)}</b> <span class="muted small">${fmtTime(c.createdAt)}</span>
             ${c.uid === Community.uid ? `<button class="icon" data-act="comment-del" data-id="${c.id}" aria-label="댓글 삭제">✕</button>` : ''}
-            <div>${esc(c.text)}</div></div>`).join('') || '<p class="muted small">첫 댓글을 남겨 보세요.</p>'}
+            <div>${esc(c.text)}</div></div>`).join('') || '<p class="muted small">댓글 없음</p>'}
         <div class="row"><input type="text" id="commentInput" maxlength="1000" placeholder="댓글"><button class="btn" data-act="comment-add">등록</button></div>
       </section>`;
   }
@@ -829,7 +825,7 @@
     'goal-add': () => goalForm(),
     'goal-edit': (el) => goalForm(find(D.goals, el.dataset.id)),
     'goal-del': (el) => { const g = find(D.goals, el.dataset.id); confirmDelete(g.song, () => { remove(D.goals, g.id); commit('삭제했습니다'); }); },
-    'goal-toggle': (el) => { const g = find(D.goals, el.dataset.id); g.done = el.checked; commit(g.done ? '목표 달성! 🎉' : null); },
+    'goal-toggle': (el) => { const g = find(D.goals, el.dataset.id); g.done = el.checked; commit(g.done ? '완료' : null); },
     'goal-carry': () => { D.goals.filter((g) => g.date < today() && !g.done).forEach((g) => { g.date = today(); }); commit('오늘 목표로 가져왔습니다'); },
     'arcade-add': () => openForm('오락실 추가', [{ name: 'name', label: '오락실 이름', required: true, placeholder: '예: 신촌 ○○게임랜드' }], null, (v) => {
       if (!D.arcades.includes(v.name)) D.arcades.push(v.name);
@@ -854,7 +850,7 @@
     'mission-add': () => missionForm(),
     'mission-edit': (el) => missionForm(find(D.djmax.missions, el.dataset.id)),
     'mission-del': (el) => { const m = find(D.djmax.missions, el.dataset.id); confirmDelete(m.name, () => { remove(D.djmax.missions, m.id); commit('삭제했습니다'); }); },
-    'mission-step': (el) => { const m = find(D.djmax.missions, el.dataset.id); m.done = Math.max(0, Math.min(m.total, (m.done || 0) + Number(el.dataset.d))); commit(m.done === m.total ? '미션 완료!' : null); },
+    'mission-step': (el) => { const m = find(D.djmax.missions, el.dataset.id); m.done = Math.max(0, Math.min(m.total, (m.done || 0) + Number(el.dataset.d))); commit(m.done === m.total ? '미션 완료' : null); },
     'sdvx-add': () => sdvxForm(),
     'sdvx-edit': (el) => sdvxForm(find(sv(svKey()).attempts, el.dataset.id)),
     'sdvx-del': (el) => confirmDelete('도전 기록', () => { remove(sv(svKey()).attempts, el.dataset.id); commit('삭제했습니다'); }),
@@ -945,7 +941,7 @@
       { name: 'note', label: '메모' },
     ], a || { level: sv(svKey()).current || '1' }, (v) => {
       if (a) Object.assign(a, v); else sv(svKey()).attempts.push({ id: Store.uid(), ...v });
-      commit(v.cleared ? `${fmtLevel(v.level)} 합격 축하해요!` : '도전 기록을 저장했습니다');
+      commit(v.cleared ? `${fmtLevel(v.level)} 합격` : '저장했습니다');
     });
   }
 
@@ -976,10 +972,9 @@
   document.addEventListener('change', (ev) => {
     const el = ev.target;
     if (el.dataset.act === 'arcade-pick') { D.prefs.arcade = el.value; commit(); }
-    if (el.dataset.act === 'sdvx-current') { sv(svKey()).current = el.value; commit(el.value ? `${fmtLevel(el.value)} 도전 시작!` : null); }
+    if (el.dataset.act === 'sdvx-current') { sv(svKey()).current = el.value; commit(null); }
     if (el.dataset.act === 'theme-custom') { Theme.set({ accent: 'custom', custom: el.value }); render(); }
     if (el.dataset.act === 'update-auto') { Updater.auto = el.checked; toast(el.checked ? '자동 업데이트를 켰습니다' : '새 버전이 있으면 먼저 묻습니다'); }
-    if (el.dataset.act === 'update-alpha') { Updater.alpha = el.checked; render(); toast(`${Updater.channelName(el.checked)} 채널을 받습니다`); }
     if (el.dataset.act === 'comm-game') { commState.game = el.value; render(); }
     if (el.dataset.act === 'filter-game') { state.gameFilter = el.value; render(); }
     if (el.dataset.act === 'filter-period') { state.period = el.value; render(); }

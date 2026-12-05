@@ -1,0 +1,57 @@
+name: Windows exe
+
+# PC 앱(desktop/)을 Windows exe 로 빌드해 release/BEATLOG.exe 로 올린다.
+# exe 안의 웹 파일은 켤 때마다 앱 안 업데이트로 최신이 되므로,
+# exe 는 desktop/ 이 바뀌었을 때(또는 아직 없을 때)만 다시 만든다.
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-exe-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  exe:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Need a new exe?
+        id: need
+        run: |
+          hash=$(cat desktop/main.js desktop/preload.js desktop/package.json desktop/sync-web.mjs | sha256sum | cut -c1-16)
+          have=$(jq -r .desktopHash release/exe.json 2>/dev/null || echo none)
+          echo "hash=$hash" >> "$GITHUB_OUTPUT"
+          if [ "$hash" = "$have" ] && [ -f release/BEATLOG.exe ]; then echo "build=0" >> "$GITHUB_OUTPUT"; echo "exe 그대로"; else echo "build=1" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Build exe
+        if: steps.need.outputs.build == '1'
+        working-directory: desktop
+        run: |
+          npm ci --no-audit --no-fund
+          node sync-web.mjs
+          npx electron-builder --win portable --publish never
+          ls -la dist
+
+      - name: Commit exe
+        if: steps.need.outputs.build == '1'
+        run: |
+          cp desktop/dist/BEATLOG.exe release/BEATLOG.exe
+          jq -n --arg h "${{ steps.need.outputs.hash }}" --slurpfile v release/version.json \
+            '{desktopHash: $h, builtWith: ($v[0].build + " (" + $v[0].versionName + ")")}' > release/exe.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add release/BEATLOG.exe release/exe.json
+          git commit -m "Windows exe 빌드"
+          for i in 1 2 3 4 5; do git pull --rebase && git push && break; sleep 10; done

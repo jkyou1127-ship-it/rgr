@@ -9,7 +9,7 @@
     "start": "electron .",
     "sync": "node sync-web.mjs",
     "dist": "node sync-web.mjs && electron-builder",
-    "dist:win": "node sync-web.mjs && electron-builder --win",
+    "dist:win": "node sync-web.mjs && electron-builder --win portable",
     "dist:mac": "node sync-web.mjs && electron-builder --mac"
   },
   "devDependencies": {
@@ -19,10 +19,32 @@
   "build": {
     "appId": "com.beatlog.app",
     "productName": "BEATLOG",
-    "files": ["main.js", "preload.js", "web/**/*"],
-    "win": { "target": ["nsis", "portable"], "icon": "web/icons/icon-512.png" },
-    "mac": { "target": ["dmg"], "icon": "web/icons/icon-512.png", "category": "public.app-category.music" },
-    "linux": { "target": ["AppImage"], "icon": "web/icons/icon-512.png" },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+    "files": [
+      "main.js",
+      "preload.js",
+      "web/**/*"
+    ],
+    "win": {
+      "target": [
+        "portable"
+      ],
+      "icon": "web/icons/icon-512.png"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "icon": "web/icons/icon-512.png",
+      "category": "public.app-category.music"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "icon": "web/icons/icon-512.png"
+    },
+    "portable": {
+      "artifactName": "BEATLOG.exe"
+    }
   }
 }

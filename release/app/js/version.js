@@ -11,9 +11,9 @@
  * (맨 위 항목의 version은 CODENAME과 같아야 한다). 그다음 scripts/publish.sh "바뀐 점".
  */
 const APP_NAME = 'BEATLOG';
-const VERSION_CODE = 1;
-const CODENAME = 'op01';
-const BUILD = 'BEAT 01';
+const VERSION_CODE = 3;
+const CODENAME = 'op03';
+const BUILD = 'BEAT 03';
 
 /** 화면에 보여 줄 이름: '빌드 번호 (코드명)' */
 const versionLabel = (build, codename) => (build && build !== codename ? `${build} (${codename})` : codename);
@@ -21,6 +21,32 @@ const APP_VERSION_LABEL = versionLabel(BUILD, CODENAME);
 
 /** 버전별로 바뀐 점. code = VERSION_CODE, version = 코드명, build = 빌드 번호, date = 낸 날(한국 시간). */
 const CHANGELOG = [
+  {
+    code: 3,
+    version: 'op03',
+    build: 'BEAT 03',
+    date: '2026-12-05',
+    notes: [
+      '알파 채널 없앰. 업데이트는 한 곳에서만 받음',
+      'Windows 앱(BEATLOG.exe) 추가. 설치 없이 바로 실행, 켤 때 알아서 업데이트',
+      '설정 > 앱 정보에 Windows 앱 받는 링크',
+    ],
+  },
+  {
+    code: 2,
+    version: 'op02',
+    build: 'BEAT 02',
+    date: '2026-12-05',
+    notes: [
+      '화면 디자인 새로 함. 어두운 배경에 노란색 하나, 각진 모서리, 숫자는 고정폭 글꼴',
+      '강조색: 노랑(기본), 흰색, 빨강, 파랑, 초록, 분홍 + 직접 고르기',
+      '앱 아이콘 단색으로 바꿈',
+      '화면 아래에 made by cupompu',
+      '문구 정리 (이모지, 감탄사 뺌)',
+      '저장소 이름이 rgr로 바뀌어서 업데이트 받는 주소도 바꿈',
+      'Android 앱에 Firebase 설정(google-services.json) 추가',
+    ],
+  },
   {
     code: 1,
     version: 'op01',

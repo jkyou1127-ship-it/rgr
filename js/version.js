@@ -11,9 +11,9 @@
  * (맨 위 항목의 version은 CODENAME과 같아야 한다). 그다음 scripts/publish.sh "바뀐 점".
  */
 const APP_NAME = 'BEATLOG';
-const VERSION_CODE = 2;
-const CODENAME = 'op02';
-const BUILD = 'BEAT 02';
+const VERSION_CODE = 3;
+const CODENAME = 'op03';
+const BUILD = 'BEAT 03';
 
 /** 화면에 보여 줄 이름: '빌드 번호 (코드명)' */
 const versionLabel = (build, codename) => (build && build !== codename ? `${build} (${codename})` : codename);
@@ -21,6 +21,17 @@ const APP_VERSION_LABEL = versionLabel(BUILD, CODENAME);
 
 /** 버전별로 바뀐 점. code = VERSION_CODE, version = 코드명, build = 빌드 번호, date = 낸 날(한국 시간). */
 const CHANGELOG = [
+  {
+    code: 3,
+    version: 'op03',
+    build: 'BEAT 03',
+    date: '2026-12-05',
+    notes: [
+      '알파 채널 없앰. 업데이트는 한 곳에서만 받음',
+      'Windows 앱(BEATLOG.exe) 추가. 설치 없이 바로 실행, 켤 때 알아서 업데이트',
+      '설정 > 앱 정보에 Windows 앱 받는 링크',
+    ],
+  },
   {
     code: 2,
     version: 'op02',

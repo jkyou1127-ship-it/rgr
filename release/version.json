@@ -1,8 +1,8 @@
 {
-  "versionCode": 1,
-  "versionName": "op01",
-  "build": "BEAT 01",
-  "notes": "첫 빌드",
+  "versionCode": 3,
+  "versionName": "op03",
+  "build": "BEAT 03",
+  "notes": "알파 채널 없앰, Windows 앱(exe) 추가",
   "files": [
     "index.html",
     "manifest.webmanifest",
@@ -17,6 +17,8 @@
     "js/version.js",
     "icons/icon-192.png",
     "icons/icon-512.png",
-    "icons/icon.svg"
+    "icons/icon.svg",
+    "icons/madeby.png",
+    "icons/madeby.svg"
   ]
 }

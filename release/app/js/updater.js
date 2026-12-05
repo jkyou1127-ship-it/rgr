@@ -1,16 +1,14 @@
 /* BEATLOG 업데이트 (ControlPad와 같은 방식)
  *
- * 채널이 둘이다.
- *   알파: release/alpha/ — 가장 새 빌드가 바로 올라온다.
- *   최신: release/       — 한 단계 전 빌드. 새 빌드는 다음 빌드가 나올 때 최신으로 넘어온다.
- * 각 폴더의 version.json 을 보고 versionCode 가 지금보다 크면 app/ 아래 파일을 받아 바꾼다.
+ * 채널은 하나(release/)다. BEATLOG에는 알파 · 베타 채널이 없다.
+ * release/version.json 을 보고 versionCode 가 지금보다 크면 app/ 아래 파일을 받아 바꾼다.
  *   - 웹 · 모바일(PWA): 받은 파일을 서비스 워커 캐시에 넣고 새로고침한다.
  *   - PC(Electron): 데스크톱 앱이 파일을 받아 저장하고 다시 시작한다.
  *   - Android 앱(APK): apk.json 을 보고 BEATLOG.apk 를 받아 설치한다(ControlPad와 같음).
  *     APK는 GitHub Actions(.github/workflows/android.yml)가 빌드해 채널 폴더에 넣는다.
  */
 const Updater = (() => {
-  const BASE = 'https://raw.githubusercontent.com/jkyou1127-ship-it/rg-mtsg/claude/upbeat-babbage-b0j4uy/release/';
+  const BASE = 'https://raw.githubusercontent.com/jkyou1127-ship-it/rgr/claude/upbeat-babbage-b0j4uy/release/';
   const SHELL_CACHE = 'beatlog-shell';
   const RECHECK_MS = 10 * 60 * 1000;
   let lastCheck = 0;
@@ -44,23 +42,22 @@ const Updater = (() => {
 
   const U = {
     BASE,
-    get alpha() { return pref('alpha', false); },
-    set alpha(on) { localStorage.setItem('beatlog.alpha', on); },
     /** 켜져 있으면 앱을 켤 때 새 버전을 묻지 않고 바로 받아 바꾼다. */
     get auto() { return pref('autoUpdate', true); },
     set auto(on) { localStorage.setItem('beatlog.autoUpdate', on); },
-    channelName: (alpha) => (alpha ? '알파' : '최신'),
-    base: (alpha) => (alpha ? `${BASE}alpha/` : BASE),
+    base: () => BASE,
     installedLabel: () => APP_VERSION_LABEL,
     isAndroidApp: () => !!window.beatlogAndroid,
     /** 각 채널의 APK 주소 (웹에서 APK 다운로드 링크로도 쓴다) */
-    apkUrl: (alpha) => `${U.base(alpha)}BEATLOG.apk`,
+    apkUrl: () => `${BASE}BEATLOG.apk`,
+    /** Windows PC 앱 (설치 없이 실행하는 exe) */
+    exeUrl: () => `${BASE}BEATLOG.exe`,
 
     /** 그 채널의 최신 버전 정보 (받지 못하면 null). */
-    async latest(alpha = U.alpha) {
+    async latest() {
       // 안드로이드 앱은 APK가 실제로 올라온 버전(apk.json)을 본다.
       const file = U.isAndroidApp() ? 'apk.json' : 'version.json';
-      try { return new Info(await (await fetchRaw(`${U.base(alpha)}${file}`)).json()); } catch (e) { return null; }
+      try { return new Info(await (await fetchRaw(`${BASE}${file}`)).json()); } catch (e) { return null; }
     },
 
     /** 화면이 보일 때마다 조용히 확인한다(10분에 한 번까지). */
@@ -72,28 +69,27 @@ const Updater = (() => {
       U.check(ui, true);
     },
 
-    /** ui = { toast(msg), prompt(info, alpha) } */
+    /** ui = { toast(msg), prompt(info) } */
     async check(ui, silent = false) {
-      const alpha = U.alpha;
-      const info = await U.latest(alpha);
+      const info = await U.latest();
       if (!info) { if (!silent) ui.toast('업데이트를 확인하지 못했습니다. 인터넷 연결을 확인하세요'); return; }
       if (info.code <= VERSION_CODE) { if (!silent) ui.toast(`최신 버전입니다 (${APP_VERSION_LABEL})`); return; }
       if (silent && U.auto) {
         ui.toast(`새 버전 ${info.label}을(를) 받아 설치합니다`);
-        U.install(info, alpha).catch((e) => ui.toast(`업데이트에 실패했습니다: ${e.message}`));
-      } else ui.prompt(info, alpha);
+        U.install(info).catch((e) => ui.toast(`업데이트에 실패했습니다: ${e.message}`));
+      } else ui.prompt(info);
     },
 
     /** 새 버전 파일을 받아 바꾼다. onProgress(0~100). */
-    async install(info, alpha, onProgress = () => {}) {
+    async install(info, onProgress = () => {}) {
       if (U.isAndroidApp()) {
         return new Promise((resolve, reject) => {
           window.__beatlogUpdateProgress = (p) => { onProgress(Number(p)); if (Number(p) >= 100) resolve(); };
           window.__beatlogUpdateError = (msg) => reject(new Error(msg));
-          window.beatlogAndroid.update(U.apkUrl(alpha));
+          window.beatlogAndroid.update(U.apkUrl());
         });
       }
-      const base = `${U.base(alpha)}app/`;
+      const base = `${BASE}app/`;
       if (!info.files.length) throw new Error('받을 파일 목록이 없습니다');
       if (window.beatlogDesktop) {
         onProgress(10);

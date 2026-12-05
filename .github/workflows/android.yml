@@ -1,7 +1,7 @@
 name: Android APK
 
-# 채널(release/alpha, release)의 version.json 과 apk.json 의 versionCode 가 다르면
-# 그 채널의 웹 파일(release/<채널>/app)로 APK를 빌드해 BEATLOG.apk · apk.json 을 올린다.
+# release/version.json 과 release/apk.json 의 versionCode 가 다르면
+# release/app 의 웹 파일로 APK를 빌드해 release/BEATLOG.apk · apk.json 을 올린다.
 # 웹 앱은 apk.json 을 보고 Android 앱 업데이트를 한다(js/updater.js).
 
 on:
@@ -31,7 +31,7 @@ jobs:
           set -euo pipefail
           chmod +x android/gradlew
           changed=0
-          for ch in release/alpha release; do
+          for ch in release; do
             [ -f "$ch/version.json" ] || continue
             want=$(jq -r .versionCode "$ch/version.json")
             have=$(jq -r .versionCode "$ch/apk.json" 2>/dev/null || echo 0)
@@ -48,20 +48,12 @@ jobs:
           done
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
 
-      - name: Build check (no release change)
-        if: steps.build.outputs.changed == '0'
-        run: cd android && ./gradlew --no-daemon assembleRelease
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: BEATLOG-apk
-          path: android/app/build/outputs/apk/release/app-release.apk
 
       - name: Commit APK to release channels
         if: steps.build.outputs.changed == '1'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add release
-          git commit -m "APK 빌드: $(jq -r '.build + " (" + .versionName + ")"' release/alpha/apk.json)"
-          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
+          git add release/BEATLOG.apk release/apk.json
+          git commit -m "APK 빌드: $(jq -r '.build + " (" + .versionName + ")"' release/apk.json)"
+          for i in 1 2 3 4 5; do git pull --rebase && git push && break; sleep 10; done

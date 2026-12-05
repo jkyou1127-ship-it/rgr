@@ -206,7 +206,7 @@
           <button class="btn" data-act="fail-add">실패 기록</button>
         </div>
       </section>
-      ${isAndroidWeb() && !isStandalone() && !localStorage.getItem('beatlog.hideAndroidBox') ? `<div class="notice">Android 앱으로도 쓸 수 있습니다 <span class="row" style="margin:0"><button class="btn sm primary" data-act="pwa-install">웹 앱 설치</button><a class="btn sm" href="${Updater.apkUrl(false)}" download>APK 받기</a><button class="btn sm ghost" data-act="hide-android-box">닫기</button></span></div>` : ''}
+      ${isAndroidWeb() && !isStandalone() && !localStorage.getItem('beatlog.hideAndroidBox') ? `<div class="notice">Android 앱으로도 쓸 수 있습니다 <span class="row" style="margin:0"><button class="btn sm primary" data-act="pwa-install">웹 앱 설치</button><a class="btn sm" href="${Updater.apkUrl()}" download>APK 받기</a><button class="btn sm ghost" data-act="hide-android-box">닫기</button></span></div>` : ''}
       <div class="cards">
         <article class="card game-djmax" data-nav="records" data-tab="djmax">
           <h3><i class="dot"></i>디맥 · 래더</h3>
@@ -555,8 +555,7 @@
       <b>Android 앱</b>
       <div class="row">
         ${!isStandalone() ? `<button class="btn primary" data-act="pwa-install">Chrome 웹 앱 설치</button>` : ''}
-        <a class="btn" href="${Updater.apkUrl(false)}" download>APK 다운로드 (최신)</a>
-        <a class="btn ghost" href="${Updater.apkUrl(true)}" download>APK (알파)</a>
+        <a class="btn" href="${Updater.apkUrl()}" download>APK 다운로드</a>
       </div>
       <p class="muted small">APK는 처음 설치할 때 "출처를 알 수 없는 앱 설치 허용"이 필요합니다. 설치한 뒤에는 앱 안에서 자동으로 업데이트됩니다.</p>
     </div>`;
@@ -595,8 +594,7 @@
           <a class="btn" href="#changelog" data-nav="changelog">업데이트 내역</a>
         </div>
         <label class="check"><input type="checkbox" data-act="update-auto" ${Updater.auto ? 'checked' : ''}> 자동 업데이트 <span class="muted small">(켜면 앱을 켤 때 묻지 않고 바로 설치)</span></label>
-        <label class="check"><input type="checkbox" data-act="update-alpha" ${Updater.alpha ? 'checked' : ''}> 알파 빌드 받기 <span class="muted small">(가장 새 빌드. 끄면 한 단계 전 '최신' 빌드)</span></label>
-        <div class="channels" id="channels"><span class="muted small">채널 정보를 불러오는 중…</span></div>
+        <p class="muted small" id="channels">서버 버전 확인 중…</p>
       </section>
 
       <section class="panel">
@@ -635,7 +633,7 @@
           <li><b>웹</b> 브라우저에서 바로. 폭이 좁으면 모바일 화면으로 바뀜</li>
           <li><b>iOS</b> 웹만 지원. Safari 공유 버튼 → 홈 화면에 추가</li>
           <li><b>Android</b> Chrome에서 웹 앱 설치, 또는 APK</li>
-          <li><b>PC</b> Chrome/Edge 주소창의 설치 버튼, 또는 데스크톱 앱</li>
+          <li><b>PC</b> Chrome/Edge 주소창의 설치 버튼, 또는 <a href="${Updater.exeUrl()}" download>Windows 앱(exe)</a></li>
         </ul>
         ${window.beatlogAndroid ? '' : androidInstallBox()}
       </section>
@@ -647,16 +645,11 @@
   }
 
   async function fillChannels() {
-    const box = $('#channels');
-    if (!box) return;
-    const [a, s] = await Promise.all([Updater.latest(true), Updater.latest(false)]);
     if (!$('#channels')) return;
-    const card = (alpha, info) => `<div class="channel ${Updater.alpha === alpha ? 'on' : ''}">
-      <b>${Updater.channelName(alpha)}</b>
-      <span>${info ? esc(info.label) : '<span class="muted">받지 못함</span>'}</span>
-      ${info && info.code > VERSION_CODE ? '<span class="badge new">새 버전</span>' : info ? '<span class="muted small">설치됨 이하</span>' : ''}
-    </div>`;
-    $('#channels').innerHTML = card(true, a) + card(false, s);
+    const info = await Updater.latest();
+    const el = $('#channels');
+    if (!el) return;
+    el.textContent = info ? `서버 버전 ${info.label}${info.code > VERSION_CODE ? ' · 새 버전 있음' : ''}` : '서버 버전을 확인하지 못했습니다';
   }
 
   function viewChangelog() {
@@ -690,14 +683,14 @@
 
   const updateUi = {
     toast,
-    prompt(info, alpha) {
+    prompt(info) {
       infoModal(`새 버전 ${info.label}`, `
-        <p class="muted small">${Updater.channelName(alpha)} 채널 · 지금 빌드 ${esc(APP_VERSION_LABEL)}</p>
+        <p class="muted small">지금 빌드 ${esc(APP_VERSION_LABEL)}</p>
         ${info.notes ? `<p>${esc(info.notes)}</p>` : ''}
         <div class="progress" id="updProg" hidden><span style="width:0%"></span></div>`, '업데이트', () => {
         $('#modalOk').disabled = true;
         $('#updProg').hidden = false;
-        Updater.install(info, alpha, (p) => { $('#updProg span').style.width = `${p}%`; })
+        Updater.install(info, (p) => { $('#updProg span').style.width = `${p}%`; })
           .catch((e) => { $('#modalOk').disabled = false; toast(`업데이트에 실패했습니다: ${e.message}`); });
       });
     },
@@ -982,7 +975,6 @@
     if (el.dataset.act === 'sdvx-current') { sv(svKey()).current = el.value; commit(null); }
     if (el.dataset.act === 'theme-custom') { Theme.set({ accent: 'custom', custom: el.value }); render(); }
     if (el.dataset.act === 'update-auto') { Updater.auto = el.checked; toast(el.checked ? '자동 업데이트를 켰습니다' : '새 버전이 있으면 먼저 묻습니다'); }
-    if (el.dataset.act === 'update-alpha') { Updater.alpha = el.checked; render(); toast(`${Updater.channelName(el.checked)} 채널을 받습니다`); }
     if (el.dataset.act === 'comm-game') { commState.game = el.value; render(); }
     if (el.dataset.act === 'filter-game') { state.gameFilter = el.value; render(); }
     if (el.dataset.act === 'filter-period') { state.period = el.value; render(); }

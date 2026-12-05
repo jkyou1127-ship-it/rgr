@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 /* BEATLOG 배포 (ControlPad의 scripts/publish.sh와 같은 방식)
  *
- *   node scripts/publish.mjs "이번 버전에서 바뀐 점"          보통 빌드: 알파에 올리고, 알파에 있던 빌드는 최신으로 내려간다
- *   node scripts/publish.mjs --fix "고친 점"                 핫픽스: 이름을 HF년.월.일.시.분(한국 시간)으로 정하고 두 채널에 같이 올린다
+ *   node scripts/publish.mjs "이번 버전에서 바뀐 점"          보통 빌드
+ *   node scripts/publish.mjs --fix "고친 점"                 핫픽스: 이름을 HF년.월.일.시.분(한국 시간)으로 정해서 올린다
+ *
+ * 채널은 release/ 하나다(BEATLOG에는 알파 · 베타 채널이 없다).
  *
  * 보통 빌드 전에: js/version.js 의 VERSION_CODE 를 1 올리고, CODENAME(코드명) · BUILD(빌드 번호)를 정하고
  * (BEATLOG는 둘을 같게 하지 않는다), CHANGELOG 맨 위에 항목을 더한다.
  * 이 스크립트는 release/ 를 만들고 CHANGELOG.md 와 sw.js 의 sw-rev 를 맞춘다. 그다음 커밋 · 푸시한다.
- * 푸시하면 GitHub Actions(android.yml)가 채널의 웹 파일로 APK를 빌드해 release/<채널>/BEATLOG.apk · apk.json 을 올린다.
+ * 푸시하면 GitHub Actions가 APK(android.yml)와 Windows exe(windows.yml)를 빌드해 release/ 에 올린다.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -57,17 +59,6 @@ function copyApp(dest, files) {
   }
 }
 
-/** 알파 채널의 빌드(웹 파일 · version.json · APK)를 최신 채널로 옮긴다. */
-function moveChannel(from, to) {
-  fs.rmSync(path.join(to, 'app'), { recursive: true, force: true });
-  fs.mkdirSync(to, { recursive: true });
-  fs.renameSync(path.join(from, 'app'), path.join(to, 'app'));
-  for (const f of ['version.json', 'apk.json', 'BEATLOG.apk']) {
-    if (fs.existsSync(path.join(from, f))) fs.renameSync(path.join(from, f), path.join(to, f));
-    else fs.rmSync(path.join(to, f), { force: true });
-  }
-}
-
 function writeChangelogMd(v) {
   const label = (c) => (c.build && c.build !== c.version ? `${c.build} (${c.version})` : c.version);
   const md = [
@@ -109,12 +100,11 @@ if (!fix && v.CODENAME === v.BUILD) {
   process.exit(1);
 }
 
-const alphaDir = rel('release/alpha');
-const stableDir = rel('release');
-const alphaJson = path.join(alphaDir, 'version.json');
-const prev = fs.existsSync(alphaJson) ? JSON.parse(fs.readFileSync(alphaJson, 'utf8')) : null;
+const dir = rel('release');
+const jsonPath = path.join(dir, 'version.json');
+const prev = fs.existsSync(jsonPath) ? JSON.parse(fs.readFileSync(jsonPath, 'utf8')) : null;
 if (prev && prev.versionCode >= v.VERSION_CODE) {
-  console.error(`알파에 이미 코드 ${prev.versionCode}(${prev.versionName})가 있습니다. VERSION_CODE 를 올리세요.`);
+  console.error(`이미 코드 ${prev.versionCode}(${prev.versionName})가 올라가 있습니다. VERSION_CODE 를 올리세요.`);
   process.exit(1);
 }
 
@@ -123,20 +113,8 @@ writeChangelogMd(v);
 
 const files = APP_FILES();
 const info = { versionCode: v.VERSION_CODE, versionName: v.CODENAME, build: v.BUILD, notes, files };
-const writeChannel = (dir) => {
-  copyApp(path.join(dir, 'app'), files);
-  fs.writeFileSync(path.join(dir, 'version.json'), `${JSON.stringify(info, null, 2)}\n`);
-};
-
-if (fix) {
-  // 버그 수정은 기다리지 않고 두 채널에 같이 올린다.
-  writeChannel(alphaDir);
-  writeChannel(stableDir);
-  console.log(`핫픽스 ${v.BUILD} (${v.CODENAME}) → 알파 · 최신`);
-} else {
-  if (prev) moveChannel(alphaDir, stableDir); // 알파에 있던 빌드가 최신으로 내려간다
-  writeChannel(alphaDir);
-  if (!prev) writeChannel(stableDir);          // 첫 배포는 두 채널 모두
-  console.log(`${v.BUILD} (${v.CODENAME}) → 알파${prev ? ` · 최신은 ${prev.build} (${prev.versionName})` : ' · 최신 (첫 배포)'}`);
-}
+copyApp(path.join(dir, 'app'), files);
+fs.writeFileSync(jsonPath, `${JSON.stringify(info, null, 2)}\n`);
+fs.rmSync(rel('release/alpha'), { recursive: true, force: true }); // 예전 알파 채널 폴더 정리
+console.log(`${fix ? '핫픽스 ' : ''}${v.BUILD} (${v.CODENAME}) → release/${prev ? ` (이전 ${prev.build} (${prev.versionName}))` : ''}`);
 console.log('이제 커밋하고 푸시하세요.');

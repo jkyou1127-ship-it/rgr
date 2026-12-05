@@ -5,7 +5,8 @@
 ## 바로 열기
 
 - 웹: https://jkyou1127-ship-it.github.io/rgr/
-- Android APK: [최신](https://raw.githubusercontent.com/jkyou1127-ship-it/rgr/claude/upbeat-babbage-b0j4uy/release/BEATLOG.apk) · [알파](https://raw.githubusercontent.com/jkyou1127-ship-it/rgr/claude/upbeat-babbage-b0j4uy/release/alpha/BEATLOG.apk)
+- Android APK: https://raw.githubusercontent.com/jkyou1127-ship-it/rgr/claude/upbeat-babbage-b0j4uy/release/BEATLOG.apk
+- Windows 앱: https://raw.githubusercontent.com/jkyou1127-ship-it/rgr/claude/upbeat-babbage-b0j4uy/release/BEATLOG.exe
 - iOS: 웹만 됨. [[설치]] 참고
 
 ## 페이지

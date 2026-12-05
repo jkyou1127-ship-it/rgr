@@ -224,9 +224,6 @@ td.actions { text-align: right; width: 1%; }
 .swatch span { width: 12px; height: 12px; background: var(--c); }
 .swatch.on { border-color: var(--text); }
 .swatch input[type=color] { width: 20px; height: 20px; border: 0; padding: 0; background: none; cursor: pointer; }
-.channels { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
-.channel { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; display: flex; flex-direction: column; gap: 2px; font-size: .88rem; }
-.channel.on { border-color: var(--accent); }
 .changelog ul, .info-body ul { margin: 6px 0 0; padding-left: 20px; }
 .changelog li, .info-body li { margin: 3px 0; }
 .info-body h4 { margin: 12px 0 2px; }

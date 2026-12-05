@@ -12,7 +12,7 @@
 | 웹 (PC 화면 · 모바일 화면) | 브라우저에서 바로. 화면 폭에 맞춰 레이아웃이 바뀝니다 |
 | iOS | **웹 전용**. Safari → 공유 → 홈 화면에 추가 |
 | Android | Chrome에서 웹 앱 설치, 또는 APK 다운로드(`release/BEATLOG.apk`, 패키지 `com.beatlog.app`) |
-| PC | Chrome · Edge의 앱 설치, 또는 데스크톱 앱(`desktop/`, Windows · macOS · Linux) |
+| PC | Chrome · Edge의 앱 설치, 또는 Windows 앱 `release/BEATLOG.exe`(설치 없이 실행) |
 
 모든 기록은 기기 안(localStorage)에 저장되고, `설정 > 데이터 백업`의 JSON 파일로 기기 사이를 옮깁니다. 커뮤니티만 서버(Firebase)를 씁니다.
 
@@ -53,7 +53,7 @@ python3 -m http.server 8080
 
 ## 업데이트 (ControlPad와 같은 방식)
 
-**채널**: 가장 새 빌드는 `알파`(`release/alpha/`), 한 단계 전 빌드는 `최신`(`release/`)입니다. `설정 > 알파 빌드 받기`로 고릅니다.
+**채널**: `release/` 하나입니다. 이 앱에는 알파 · 베타 채널이 없습니다.
 
 **버전 이름**: `js/version.js`에 셋을 둡니다.
 
@@ -81,7 +81,7 @@ BEATLOG에서는 **코드명과 빌드 번호를 같게 하지 않습니다**(�
 scripts/publish.sh "이번 버전에서 바뀐 점"
 ```
 
-알파에 있던 빌드가 최신으로 내려가고, 새 빌드가 알파에 올라갑니다. 버그 수정은 기다리지 않고 두 채널에 같이 올립니다:
+급하게 고친 버전(핫픽스)은:
 
 ```bash
 scripts/publish.sh --fix "고친 점"
@@ -93,7 +93,7 @@ scripts/publish.sh --fix "고친 점"
 
 `android/`에 있는 WebView 앱입니다. 웹 앱 파일을 그대로 넣고, 버전(`versionCode` · `versionName`=코드명)은 `js/version.js`에서 읽습니다.
 
-APK는 **GitHub Actions**(`.github/workflows/android.yml`)가 빌드합니다. `publish.sh`로 배포하고 푸시하면, Actions가 채널의 웹 파일(`release/<채널>/app`)로 APK를 만들어 `release/<채널>/BEATLOG.apk`와 `apk.json`을 커밋합니다. 직접 빌드하려면 Android SDK가 있는 곳에서:
+APK는 **GitHub Actions**(`.github/workflows/android.yml`)가 빌드합니다. `publish.sh`로 배포하고 푸시하면, Actions가 `release/app`의 웹 파일로 APK를 만들어 `release/BEATLOG.apk`와 `apk.json`을 커밋합니다. 직접 빌드하려면 Android SDK가 있는 곳에서:
 
 ```bash
 cd android
@@ -110,7 +110,7 @@ npm install
 npm start
 ```
 
-설치 파일 만들기: `npm run dist:win`(Windows) · `npm run dist:mac`(macOS). `sync-web.mjs`가 웹 앱 파일을 `desktop/web/`으로 복사해 넣습니다.
+Windows exe는 GitHub Actions(`.github/workflows/windows.yml`)가 빌드해 `release/BEATLOG.exe`로 올립니다(`desktop/`이 바뀔 때만 다시 빌드, 웹 화면은 앱 안 업데이트로 최신이 됨). 직접 만들려면 Windows에서 `npm run dist:win`.
 
 ## 게임 더하기
 

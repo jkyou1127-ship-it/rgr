@@ -3,7 +3,7 @@
  * 웹 앱 파일을 그대로 넣어 WebView로 연다. 버전(versionCode · versionName=코드명)은 웹 앱의 js/version.js 에서 읽는다.
  *
  *   ./gradlew assembleRelease                              저장소의 지금 웹 앱 파일로 빌드
- *   ./gradlew assembleRelease -PwebDir=../release/alpha/app  배포된 채널의 파일로 빌드 (GitHub Actions가 쓴다)
+ *   ./gradlew assembleRelease -PwebDir=../release/app  배포된 파일로 빌드 (GitHub Actions가 쓴다)
  */
 plugins {
     id("com.android.application")
