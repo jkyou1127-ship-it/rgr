@@ -669,7 +669,7 @@
     }
     return `<section class="panel"><h3>계정</h3>
       <p><b>${esc(u.email)}</b> ${u.verified ? '<span class="badge">인증됨</span>' : '<span class="muted small">(메일 인증 전)</span>'}${Community.isAdmin ? ' <span class="badge admin">관리자</span>' : ''}</p>
-      ${u.verified ? '' : `<div class="notice"><span>받은 메일의 인증 링크를 누른 뒤 "인증 확인"을 누르세요. 메일이 안 보이면 스팸함도 확인하세요.${Community.verifyError ? `<br><span class="ng small">보내지 못했습니다: ${esc(Community.verifyError)}</span>` : ''}</span>
+      ${u.verified ? '' : `<div class="notice"><span>받은 메일의 인증 링크를 누른 뒤 "인증 확인"을 누르세요. ${MAIL_NOTE}${Community.verifyError ? `<br><span class="ng small">보내지 못했습니다: ${esc(Community.verifyError)}</span>` : ''}</span>
         <span class="row" style="margin:0"><button class="btn sm primary" data-act="auth-verify-check">인증 확인</button><button class="btn sm" data-act="auth-verify-send">인증 메일 다시 보내기</button></span></div>`}
       <div class="row">
         <button class="btn" data-act="auth-logout">로그아웃</button>
@@ -725,6 +725,18 @@
   }
 
   const emailField = (v) => ({ name: 'email', label: '이메일', type: 'email', required: true, placeholder: 'you@example.com' });
+  // 인증 · 로그인 메일은 Firebase 프로젝트(rdcmsg) 이름으로 간다
+  const MAIL_FROM = 'noreply@rdcmsg.firebaseapp.com';
+  const MAIL_NOTE = `메일은 <b>rdcmsg</b> (${MAIL_FROM}) 에서 갑니다. 안 보이면 스팸함도 확인하세요.`;
+
+  /** 메일을 보낸 뒤 보낸 주소를 알려 준다 */
+  const mailDo = (p, to, what) => p.then(() => {
+    render();
+    if (what === '가입 인증' && Community.verifyError) { toast(`가입했지만 인증 메일을 보내지 못했습니다: ${Community.verifyError}`); return; }
+    if ($('#modal').open) $('#modal').close();
+    infoModal('메일을 보냈습니다', `<p><b>${esc(to)}</b> 로 ${esc(what)} 메일을 보냈습니다.</p><p>${MAIL_NOTE}</p>`);
+  }).catch((e) => toast(e.message));
+
   const authDo = (p, ok) => p.then(() => { if (ok) toast(ok); render(); }).catch((e) => toast(e.message));
 
   function loginForm() {
@@ -736,7 +748,7 @@
     $('#forgotPw').onclick = () => {
       const email = $('#modalForm').elements.email.value.trim();
       if (!email) { toast('이메일을 먼저 입력해 주세요'); return; }
-      authDo(Community.resetPassword(email), `${email} 로 비밀번호 재설정 메일을 보냈습니다`);
+      mailDo(Community.resetPassword(email), email, '비밀번호 재설정');
     };
   }
 
@@ -749,17 +761,17 @@
     ], null, (v) => {
       if (v.password !== v.password2) { toast('비밀번호가 서로 다릅니다'); return; }
       if (!v.agree) { toast('개인정보 처리방침에 동의해야 가입할 수 있습니다'); return; }
-      authDo(Community.signUp(v.email, v.password), '가입했습니다. 받은 메일에서 인증해 주세요');
+      mailDo(Community.signUp(v.email, v.password), v.email, '가입 인증');
     }, '가입');
-    $('#modalBody').insertAdjacentHTML('beforeend', `<p class="small"><a href="#privacy" data-act="help-page" data-page="${PRIV}">개인정보 처리방침 보기</a></p>`);
+    $('#modalBody').insertAdjacentHTML('beforeend', `<p class="muted small">가입하면 인증 메일이 갑니다. ${MAIL_NOTE}</p><p class="small"><a href="#privacy" data-act="help-page" data-page="${PRIV}">개인정보 처리방침 보기</a></p>`);
   }
 
   function linkForm() {
     openForm('이메일 링크로 로그인', [emailField()], null, (v) => {
-      authDo(Community.sendLink(v.email), `${v.email} 로 로그인 링크를 보냈습니다`);
+      mailDo(Community.sendLink(v.email), v.email, '로그인 링크');
     }, '링크 보내기');
     const app = window.beatlogAndroid || window.beatlogDesktop;
-    $('#modalBody').insertAdjacentHTML('beforeend', `<p class="muted small">비밀번호 없이 메일의 링크를 누르면 로그인됩니다. 처음이면 그대로 가입됩니다.${app ? ' 링크는 브라우저로 열리니, 이 앱에서 로그인하려면 링크 주소를 복사해 설정 → 계정 → 받은 링크 붙여 넣기에 넣으세요.' : ''}</p>`);
+    $('#modalBody').insertAdjacentHTML('beforeend', `<p class="muted small">비밀번호 없이 메일의 링크를 누르면 로그인됩니다. 처음이면 그대로 가입됩니다. ${MAIL_NOTE}${app ? ' 링크는 브라우저로 열리니, 이 앱에서 로그인하려면 링크 주소를 복사해 설정 → 계정 → 받은 링크 붙여 넣기에 넣으세요.' : ''}</p>`);
   }
 
   function pasteLinkForm() {
@@ -1088,7 +1100,7 @@
     },
     'comm-retry': () => Community.retry(),
     'sync-now': () => Sync.syncNow(),
-    'auth-verify-send': () => authDo(Community.sendVerification(), `${Community.user.email} 로 인증 메일을 보냈습니다`),
+    'auth-verify-send': () => mailDo(Community.sendVerification(), Community.user.email, '인증'),
     'auth-verify-check': () => authDo(Community.refreshUser().then(() => { if (!Community.user.verified) throw new Error('아직 인증되지 않았습니다. 메일의 링크를 먼저 눌러 주세요'); }), '인증됐습니다'),
     'sync-resolve': () => conflictModal(Sync.remote),
     'auth-login': () => loginForm(),
@@ -1096,7 +1108,7 @@
     'auth-link': () => linkForm(),
     'auth-paste': () => pasteLinkForm(),
     'auth-logout': () => authDo(Community.signOut(), '로그아웃했습니다'),
-    'auth-reset-me': () => authDo(Community.resetPassword(Community.user.email), '비밀번호 변경 메일을 보냈습니다'),
+    'auth-reset-me': () => mailDo(Community.resetPassword(Community.user.email), Community.user.email, '비밀번호 변경'),
     'auth-delete': () => {
       if (!confirm('계정을 삭제할까요? 이메일 정보와 내가 쓴 커뮤니티 글이 지워집니다. 이 기기의 기록은 남습니다.')) return;
       authDo(Community.deleteAccount(), '계정을 삭제했습니다');
