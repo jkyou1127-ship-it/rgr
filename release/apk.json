@@ -1,7 +1,7 @@
 {
-  "versionCode": 12,
-  "versionName": "op12",
-  "build": "BEAT 12",
-  "beta": true,
-  "notes": "이메일 링크 로그인 고침"
+  "versionCode": 13,
+  "versionName": "op13",
+  "build": "BEAT 13",
+  "beta": false,
+  "notes": "베타 종료"
 }
