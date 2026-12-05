@@ -8,6 +8,8 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    // Firebase (google-services.json: 패키지 com.beatlog.app)
+    id("com.google.gms.google-services")
 }
 
 val webDir: File = rootProject.file((findProperty("webDir") as String?) ?: "..")
@@ -79,4 +81,8 @@ tasks.named("preBuild") { dependsOn(syncWeb) }
 
 dependencies {
     implementation("androidx.webkit:webkit:1.12.1")
+
+    // Firebase BoM. 커뮤니티는 웹 화면의 Firebase JS SDK로 동작하므로 지금은 따로 넣은 제품이 없다.
+    // 네이티브 기능(푸시 알림 등)이 필요해지면 버전 없이 여기에 더한다. 예: implementation("com.google.firebase:firebase-messaging")
+    implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
 }

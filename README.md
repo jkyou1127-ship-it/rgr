@@ -84,7 +84,7 @@ scripts/publish.sh "이번 버전에서 바뀐 점"
 scripts/publish.sh --fix "고친 점"
 ```
 
-3. 커밋 · 푸시. 앱은 `js/updater.js`의 `BASE`(현재 `claude/upbeat-babbage-b0j4uy` 브랜치의 `release/`)에서 받아 옵니다.
+3. 커밋 · 푸시. 앱은 `js/updater.js`의 `BASE`(현재 `jkyou1127-ship-it/rgr` 저장소 `claude/upbeat-babbage-b0j4uy` 브랜치의 `release/`)에서 받아 옵니다.
 
 ## Android 앱 (APK)
 

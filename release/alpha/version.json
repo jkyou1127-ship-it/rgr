@@ -1,8 +1,8 @@
 {
-  "versionCode": 1,
-  "versionName": "op01",
-  "build": "BEAT 01",
-  "notes": "첫 빌드",
+  "versionCode": 2,
+  "versionName": "op02",
+  "build": "BEAT 02",
+  "notes": "디자인 새로 함, made by cupompu, 저장소 이름 변경 반영",
   "files": [
     "index.html",
     "manifest.webmanifest",
@@ -17,6 +17,8 @@
     "js/version.js",
     "icons/icon-192.png",
     "icons/icon-512.png",
-    "icons/icon.svg"
+    "icons/icon.svg",
+    "icons/madeby.png",
+    "icons/madeby.svg"
   ]
 }

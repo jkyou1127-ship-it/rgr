@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "128434586042",
+    "project_id": "rdcmsg",
+    "storage_bucket": "rdcmsg.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:128434586042:android:a114471f1278cc79669d83",
+        "android_client_info": {
+          "package_name": "com.beatlog.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB3XzgBeENtOCTR4y44H0HUUx9iwo0x8rA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

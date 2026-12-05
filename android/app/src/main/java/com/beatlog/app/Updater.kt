@@ -16,7 +16,7 @@ import java.net.URL
  * 어느 채널 · 어느 버전을 받을지는 웹 화면(js/updater.js)이 release/<채널>/apk.json 을 보고 정한다.
  */
 object Updater {
-    const val ALLOWED_BASE = "https://raw.githubusercontent.com/jkyou1127-ship-it/rg-mtsg/"
+    const val ALLOWED_BASE = "https://raw.githubusercontent.com/jkyou1127-ship-it/rgr/"
     private const val ACTION = "com.beatlog.app.INSTALL_STATUS"
     private var receiverRegistered = false
 

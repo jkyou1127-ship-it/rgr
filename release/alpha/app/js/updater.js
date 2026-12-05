@@ -10,7 +10,7 @@
  *     APK는 GitHub Actions(.github/workflows/android.yml)가 빌드해 채널 폴더에 넣는다.
  */
 const Updater = (() => {
-  const BASE = 'https://raw.githubusercontent.com/jkyou1127-ship-it/rg-mtsg/claude/upbeat-babbage-b0j4uy/release/';
+  const BASE = 'https://raw.githubusercontent.com/jkyou1127-ship-it/rgr/claude/upbeat-babbage-b0j4uy/release/';
   const SHELL_CACHE = 'beatlog-shell';
   const RECHECK_MS = 10 * 60 * 1000;
   let lastCheck = 0;

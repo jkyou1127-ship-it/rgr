@@ -11,7 +11,7 @@ const path = require('node:path');
 
 const BUNDLED = fs.existsSync(path.join(__dirname, 'web', 'index.html')) ? path.join(__dirname, 'web') : path.join(__dirname, '..');
 const UPDATED = () => path.join(app.getPath('userData'), 'app');
-const ALLOWED_BASE = 'https://raw.githubusercontent.com/jkyou1127-ship-it/rg-mtsg/';
+const ALLOWED_BASE = 'https://raw.githubusercontent.com/jkyou1127-ship-it/rgr/';
 
 function versionCodeOf(dir) {
   try {
@@ -32,7 +32,7 @@ function createWindow() {
     minWidth: 380,
     minHeight: 560,
     title: 'BEATLOG',
-    backgroundColor: '#12131a',
+    backgroundColor: '#0f0f0e',
     icon: path.join(BUNDLED, 'icons', 'icon-512.png'),
     autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true },
