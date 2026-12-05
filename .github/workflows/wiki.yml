@@ -1,0 +1,38 @@
+name: Wiki
+
+# wiki/ 폴더를 GitHub 위키로 복사한다.
+# 위키는 처음에 한 번, GitHub 웹의 Wiki 탭에서 아무 페이지나 만들어 둬야 생긴다(그 뒤로는 이 작업이 덮어씀).
+
+on:
+  push:
+    paths:
+      - 'wiki/**'
+      - '.github/workflows/wiki.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  wiki:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Push wiki/ to the GitHub wiki
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! git clone "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" "$RUNNER_TEMP/wiki"; then
+            echo "::error::위키가 아직 없습니다. 저장소의 Wiki 탭에서 첫 페이지를 한 번 만든 뒤 이 작업을 다시 실행하세요."
+            exit 1
+          fi
+          cd "$RUNNER_TEMP/wiki"
+          git rm -rq --ignore-unmatch . 
+          cp -r "$GITHUB_WORKSPACE/wiki/." .
+          git add -A
+          if git diff --cached --quiet; then echo "바뀐 내용 없음"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "위키 업데이트 (${GITHUB_SHA::7})"
+          git push
