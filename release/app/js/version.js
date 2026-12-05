@@ -11,9 +11,9 @@
  * (맨 위 항목의 version은 CODENAME과 같아야 한다). 그다음 scripts/publish.sh "바뀐 점".
  */
 const APP_NAME = 'BEATLOG';
-const VERSION_CODE = 6;
-const CODENAME = 'op06';
-const BUILD = 'BEAT 06';
+const VERSION_CODE = 7;
+const CODENAME = 'op07';
+const BUILD = 'BEAT 07';
 /**
  * 베타 기간. 베타 종료를 선언하기 전까지 true 로 두고, 모든 빌드 이름에 BETA 를 붙여 보여 준다
  * (예: BEAT 03 BETA (op03)). 베타가 끝나면 false 로 바꾼다. 비교에는 쓰지 않는다(VERSION_CODE 로 비교).
@@ -29,6 +29,19 @@ const APP_VERSION_LABEL = versionLabel(BUILD, CODENAME, BETA);
 
 /** 버전별로 바뀐 점. code = VERSION_CODE, version = 코드명, build = 빌드 번호, date = 낸 날(한국 시간). */
 const CHANGELOG = [
+  {
+    code: 7,
+    version: 'op07',
+    build: 'BEAT 07',
+    beta: true,
+    date: '2026-12-05',
+    notes: [
+      '테마 새로 그림: 연습 노트 느낌. 제목 · 고른 탭에 형광펜, 칸 대신 점선, 모서리 각지게',
+      '라이트 모드는 "종이" — 모눈 노트 배경. 다크 모드는 "밤"',
+      '강조색은 형광펜 색으로: 형광 노랑 · 형광 분홍 · 형광 연두 · 하늘 · 빨간 펜 · 흰 분필 · 직접',
+      '주 버튼은 강조색 대신 먹색, 연습 메모는 포스트잇처럼',
+    ],
+  },
   {
     code: 6,
     version: 'op06',
