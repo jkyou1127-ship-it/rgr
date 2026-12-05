@@ -55,7 +55,7 @@ python3 -m http.server 8080
 
 **채널**: `release/` 하나입니다(알파 · 정식 구분 없음).
 
-**베타**: 베타 종료를 선언하기 전까지 `js/version.js`의 `BETA = true`로 두고, 모든 빌드 이름에 `BETA`가 붙습니다(예: `BEAT 04 BETA (op04)`). 베타가 끝나면 `false`로 바꿉니다.
+**베타**: 2026-12-05 10:26 (KST) 베타 종료. BEAT 12까지는 `js/version.js`의 `BETA = true`로 빌드 이름에 `BETA`가 붙었고(예: `BEAT 04 BETA (op04)`), BEAT 13부터 `BETA = false`입니다.
 
 **버전 이름**: `js/version.js`에 셋을 둡니다.
 

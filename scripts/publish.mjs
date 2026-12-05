@@ -4,7 +4,7 @@
  *   node scripts/publish.mjs "이번 버전에서 바뀐 점"          보통 빌드
  *   node scripts/publish.mjs --fix "고친 점"                 핫픽스: 이름을 HF년.월.일.시.분(한국 시간)으로 정해서 올린다
  *
- * 채널은 release/ 하나다(알파 · 정식 구분 없음). 베타 기간에는 js/version.js 의 BETA = true.
+ * 채널은 release/ 하나다(알파 · 정식 구분 없음). 베타 기간(BEAT 12까지)에는 js/version.js 의 BETA = true 였다. 2026-12-05 베타 종료.
  *
  * 보통 빌드 전에: js/version.js 의 VERSION_CODE 를 1 올리고, CODENAME(코드명) · BUILD(빌드 번호)를 정하고
  * (BEATLOG는 둘을 같게 하지 않는다), CHANGELOG 맨 위에 항목을 더한다.
