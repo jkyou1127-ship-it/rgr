@@ -1,0 +1,28 @@
+{
+  "name": "beatlog-desktop",
+  "productName": "BEATLOG",
+  "version": "1.0.0",
+  "description": "BEATLOG — 리듬게임 통합 성과·미션 트래커 (데스크톱)",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "sync": "node sync-web.mjs",
+    "dist": "node sync-web.mjs && electron-builder",
+    "dist:win": "node sync-web.mjs && electron-builder --win",
+    "dist:mac": "node sync-web.mjs && electron-builder --mac"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.beatlog.app",
+    "productName": "BEATLOG",
+    "files": ["main.js", "preload.js", "web/**/*"],
+    "win": { "target": ["nsis", "portable"], "icon": "web/icons/icon-512.png" },
+    "mac": { "target": ["dmg"], "icon": "web/icons/icon-512.png", "category": "public.app-category.music" },
+    "linux": { "target": ["AppImage"], "icon": "web/icons/icon-512.png" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+  }
+}

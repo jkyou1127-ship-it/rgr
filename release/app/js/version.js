@@ -1,0 +1,48 @@
+/* BEATLOG 버전 정보 & 업데이트 내역
+ *
+ * ControlPad(control)와 같은 방식:
+ *   VERSION_CODE — 정수. 업데이트 비교에 쓴다(클수록 새 버전).
+ *   CODENAME     — 코드명(versionName). 버전을 확인할 때 쓴다.
+ *   BUILD        — 빌드 번호. 화면에 보여 줄 때 쓴다. 'BEAT 01 (op01)' 처럼 표시.
+ * BEATLOG에서는 코드명과 빌드 번호를 같게 하지 않는다.
+ * 핫픽스(scripts/publish.sh --fix)는 코드명 · 빌드 번호 모두 HF년.월.일.시.분(한국 시간)으로 한다.
+ *
+ * 새 버전을 낼 때: VERSION_CODE를 1 올리고 CODENAME · BUILD를 정한 뒤 CHANGELOG 맨 위에 항목을 하나 더한다
+ * (맨 위 항목의 version은 CODENAME과 같아야 한다). 그다음 scripts/publish.sh "바뀐 점".
+ */
+const APP_NAME = 'BEATLOG';
+const VERSION_CODE = 1;
+const CODENAME = 'op01';
+const BUILD = 'BEAT 01';
+
+/** 화면에 보여 줄 이름: '빌드 번호 (코드명)' */
+const versionLabel = (build, codename) => (build && build !== codename ? `${build} (${codename})` : codename);
+const APP_VERSION_LABEL = versionLabel(BUILD, CODENAME);
+
+/** 버전별로 바뀐 점. code = VERSION_CODE, version = 코드명, build = 빌드 번호, date = 낸 날(한국 시간). */
+const CHANGELOG = [
+  {
+    code: 1,
+    version: 'op01',
+    build: 'BEAT 01',
+    date: '2026-12-05',
+    notes: [
+      '첫 빌드. 앱 이름은 BEATLOG(비트로그)',
+      '게임별 성과 기록을 아케이드 · PC · 모바일로 나눔, 플랫폼마다 게임을 직접 추가해 곡별 기록',
+      'DJMAX RESPECT V(PC): 시즌 번호 · 배치 결과 · 현재 티어(예: 시즌 21 브론즈 2), DLC별 · 스테이지별 미션 진행도(+/−)',
+      'SOUND VOLTEX(아케이드): 지금 도전 중인 단, 스킬 애널라이저 도전마다 합격 여부 · 달성률, 단별 클리어율 자동 계산',
+      'maimai(아케이드): 목표 곡별 달성률 · 랭크(SSS+ ~ D) 자동 판정 · 목표 랭크까지 남은 차이 · 풀콤보 여부 · 메모',
+      '오락실 체크리스트: 방문 예정 오락실을 고르고 오늘 깰 목표 곡을 등록, 현장에서 완료 체크, 지난 미완료 목표를 오늘로 가져오기',
+      '집에서 연습할 패턴 메모: 구간 · 우선순위 · 연습 중/완료',
+      '실패 원인 태그 기록(막노트 실수 · 점수 조건 미달 · 체력 저하 · 초견 억까 등 + 내 태그) → 연습 메모로 바로 만들기',
+      '약점 분석: 원인 태그 빈도, 자주 실패하는 곡, 게임별 실패 수 (기간 · 게임 필터)',
+      '커뮤니티(Firebase): 공략 · 질문 · 기록 자랑 · 자유 글, 내 기록 요약 첨부, 좋아요 · 댓글, 내 글 · 댓글 지우기',
+      '테마: 다크 · 라이트 · 시스템 설정, 강조색 6가지 + 직접 고르기',
+      'JSON 백업 내보내기 · 가져오기',
+      '업데이트: 알파 · 최신 두 채널, 앱을 켤 때 새 버전 확인 후 자동 업데이트(설정에서 끄면 먼저 물음)',
+      '업데이트 내역: 설정 > 업데이트 내역, 업데이트 뒤 처음 켜면 이번 버전에서 바뀐 점을 한 번 보여 줌',
+      '지원 환경: 웹(PC 화면 · 모바일 화면), iOS(웹 전용 · 홈 화면에 추가), Android(웹 앱 설치), PC(웹 앱 설치 또는 데스크톱 앱), 오프라인 동작',
+      '게임 목록을 플랫폼별로 나눔 — 아케이드: maimai · 츄니즘 · 사볼 · 유비트 · 기타도라 · DDR · 펌프 / PC: 투온 · 디맥 · 집볼 · 식스타게이트 / 모바일: 프세카',
+    ],
+  },
+];

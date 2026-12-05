@@ -1,0 +1,22 @@
+{
+  "versionCode": 1,
+  "versionName": "op01",
+  "build": "BEAT 01",
+  "notes": "첫 빌드 BEAT 01 (op01)",
+  "files": [
+    "index.html",
+    "manifest.webmanifest",
+    "css/style.css",
+    "js/app.js",
+    "js/community.js",
+    "js/config.js",
+    "js/games.js",
+    "js/store.js",
+    "js/theme.js",
+    "js/updater.js",
+    "js/version.js",
+    "icons/icon-192.png",
+    "icons/icon-512.png",
+    "icons/icon.svg"
+  ]
+}

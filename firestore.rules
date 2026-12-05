@@ -1,0 +1,50 @@
+rules_version = '2';
+
+// BEATLOG 커뮤니티 규칙 — Firebase 콘솔 > Firestore Database > 규칙 에 붙여 넣고 게시한다.
+// 누구나 읽고, 로그인(익명)한 사람만 쓰며, 자기 글 · 댓글만 지울 수 있다.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function text(s, max) { return s is string && s.size() > 0 && s.size() <= max; }
+
+    match /posts/{postId} {
+      allow read: if true;
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'nick', 'category', 'game', 'title', 'body', 'attach', 'createdAt', 'likes', 'commentCount'])
+        && request.resource.data.uid == request.auth.uid
+        && text(request.resource.data.nick, 20)
+        && text(request.resource.data.title, 80)
+        && text(request.resource.data.body, 4000)
+        && request.resource.data.category in ['tip', 'ask', 'brag', 'free']
+        && request.resource.data.game is string && request.resource.data.game.size() <= 30
+        && (!('attach' in request.resource.data) || (request.resource.data.attach is string && request.resource.data.attach.size() <= 2000))
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.likes == []
+        && request.resource.data.commentCount == 0;
+
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+
+      // 다른 사람은 좋아요(내 uid 하나 넣기/빼기)와 댓글 수(±1)만 바꿀 수 있다.
+      allow update: if signedIn() && (
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes'])
+          && (request.resource.data.likes.toSet().difference(resource.data.likes.toSet()) == [request.auth.uid].toSet()
+              || resource.data.likes.toSet().difference(request.resource.data.likes.toSet()) == [request.auth.uid].toSet()))
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['commentCount'])
+          && (request.resource.data.commentCount == resource.data.commentCount + 1
+              || request.resource.data.commentCount == resource.data.commentCount - 1))
+      );
+
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['uid', 'nick', 'text', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && text(request.resource.data.nick, 20)
+          && text(request.resource.data.text, 1000)
+          && request.resource.data.createdAt == request.time;
+        allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      }
+    }
+  }
+}

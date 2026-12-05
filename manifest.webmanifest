@@ -1,0 +1,17 @@
+{
+  "name": "BEATLOG — 리듬게임 통합 트래커",
+  "short_name": "BEATLOG",
+  "description": "DJMAX RESPECT V · SOUND VOLTEX · maimai 성과 · 미션 · 약점 트래커",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#12131a",
+  "theme_color": "#12131a",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
