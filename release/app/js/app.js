@@ -204,6 +204,7 @@
           <button class="btn" data-act="fail-add">+ 실패 기록</button>
         </div>
       </section>
+      ${isAndroidWeb() && !isStandalone() && !localStorage.getItem('beatlog.hideAndroidBox') ? `<div class="notice">📱 Android에서는 앱으로 설치할 수 있어요. <span class="row" style="margin:0"><button class="btn sm primary" data-act="pwa-install">웹 앱 설치</button><a class="btn sm" href="${Updater.apkUrl(false)}" download>APK 받기</a><button class="btn sm ghost" data-act="hide-android-box">닫기</button></span></div>` : ''}
       <div class="cards">
         <article class="card game-djmax" data-nav="records" data-tab="djmax">
           <h3>DJMAX RESPECT V</h3>
@@ -541,8 +542,27 @@
   }
 
   /* ---------- 뷰: 설정 / 버전 기록 ---------- */
+  let installPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; if (state.view === 'settings') render(); });
+  const isAndroidWeb = () => /Android/.test(navigator.userAgent) && !window.beatlogAndroid;
+  const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+
+  /** Android 웹: Chrome 웹 앱 설치 + APK 다운로드 */
+  function androidInstallBox() {
+    return `<div class="android-box">
+      <b>Android 앱</b>
+      <div class="row">
+        ${!isStandalone() ? `<button class="btn primary" data-act="pwa-install">Chrome 웹 앱 설치</button>` : ''}
+        <a class="btn" href="${Updater.apkUrl(false)}" download>APK 다운로드 (최신)</a>
+        <a class="btn ghost" href="${Updater.apkUrl(true)}" download>APK (알파)</a>
+      </div>
+      <p class="muted small">APK는 처음 설치할 때 "출처를 알 수 없는 앱 설치 허용"이 필요합니다. 설치한 뒤에는 앱 안에서 자동으로 업데이트됩니다.</p>
+    </div>`;
+  }
+
   function platformLabel() {
     const ua = navigator.userAgent;
+    if (window.beatlogAndroid) return 'Android 앱 (APK)';
     const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     if (window.beatlogDesktop) return 'PC 데스크톱 앱';
     if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return standalone ? 'iOS 웹 앱 (홈 화면)' : 'iOS 웹 (Safari)';
@@ -611,9 +631,10 @@
         <ul class="small install-help">
           <li><b>웹 (PC · 모바일)</b> — 브라우저에서 바로 사용. 화면 폭에 맞춰 PC/모바일 화면으로 바뀝니다.</li>
           <li><b>iOS</b> — 웹 전용. Safari에서 공유 → <b>홈 화면에 추가</b>하면 앱처럼 열립니다.</li>
-          <li><b>Android</b> — Chrome 메뉴 → <b>앱 설치</b> (또는 홈 화면에 추가).</li>
+          <li><b>Android</b> — Chrome에서 <b>웹 앱 설치</b>, 또는 <b>APK 다운로드</b>해서 설치.</li>
           <li><b>PC</b> — Chrome · Edge 주소창의 설치 버튼, 또는 데스크톱 앱(Windows · macOS).</li>
         </ul>
+        ${window.beatlogAndroid ? '' : androidInstallBox()}
       </section>
 
       <section class="panel danger">
@@ -865,7 +886,15 @@
     'post-del': () => { if (confirm('이 글을 지울까요?')) { Community.removePost(commState.open).then(() => { commState.open = null; toast('지웠습니다'); render(); }).catch((e) => toast(e.message)); } },
     'comment-add': () => { const t = $('#commentInput').value.trim(); if (!t) return; Community.addComment(commState.open, t).then(loadComments).catch((e) => toast(e.message)); },
     'comment-del': (el) => { if (confirm('댓글을 지울까요?')) Community.removeComment(commState.open, el.dataset.id).then(loadComments).catch((e) => toast(e.message)); },
+    'hide-android-box': () => { localStorage.setItem('beatlog.hideAndroidBox', '1'); render(); },
+    'pwa-install': async () => {
+      if (!installPrompt) { toast('브라우저 메뉴에서 "앱 설치" 또는 "홈 화면에 추가"를 누르세요'); return; }
+      installPrompt.prompt();
+      await installPrompt.userChoice;
+      installPrompt = null; render();
+    },
     'export': () => {
+      if (window.beatlogAndroid) { window.beatlogAndroid.saveText(`beatlog-backup-${today()}.json`, Store.exportJSON()); return; }
       const blob = new Blob([Store.exportJSON()], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);

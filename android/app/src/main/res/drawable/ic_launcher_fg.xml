@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 108dp 적응형 아이콘 전경: 웹 아이콘(icons/icon.svg)과 같은 막대 4개 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#338CED" android:pathData="M33,57h7v23h-7z" />
+    <path android:fillColor="#5C8AEE" android:pathData="M44,43h7v37h-7z" />
+    <path android:fillColor="#7A88EF" android:pathData="M55,51h7v29h-7z" />
+    <path android:fillColor="#9887EF" android:pathData="M66,36h7v44h-7z" />
+    <path android:fillColor="#EFEFEF" android:pathData="M31,83h44v2h-44z" />
+</vector>

@@ -2,7 +2,7 @@
   "versionCode": 1,
   "versionName": "op01",
   "build": "BEAT 01",
-  "notes": "첫 빌드 BEAT 01 (op01)",
+  "notes": "첫 빌드",
   "files": [
     "index.html",
     "manifest.webmanifest",

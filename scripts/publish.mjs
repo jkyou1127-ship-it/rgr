@@ -7,6 +7,7 @@
  * 보통 빌드 전에: js/version.js 의 VERSION_CODE 를 1 올리고, CODENAME(코드명) · BUILD(빌드 번호)를 정하고
  * (BEATLOG는 둘을 같게 하지 않는다), CHANGELOG 맨 위에 항목을 더한다.
  * 이 스크립트는 release/ 를 만들고 CHANGELOG.md 와 sw.js 의 sw-rev 를 맞춘다. 그다음 커밋 · 푸시한다.
+ * 푸시하면 GitHub Actions(android.yml)가 채널의 웹 파일로 APK를 빌드해 release/<채널>/BEATLOG.apk · apk.json 을 올린다.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -56,11 +57,15 @@ function copyApp(dest, files) {
   }
 }
 
+/** 알파 채널의 빌드(웹 파일 · version.json · APK)를 최신 채널로 옮긴다. */
 function moveChannel(from, to) {
   fs.rmSync(path.join(to, 'app'), { recursive: true, force: true });
   fs.mkdirSync(to, { recursive: true });
   fs.renameSync(path.join(from, 'app'), path.join(to, 'app'));
-  fs.renameSync(path.join(from, 'version.json'), path.join(to, 'version.json'));
+  for (const f of ['version.json', 'apk.json', 'BEATLOG.apk']) {
+    if (fs.existsSync(path.join(from, f))) fs.renameSync(path.join(from, f), path.join(to, f));
+    else fs.rmSync(path.join(to, f), { force: true });
+  }
 }
 
 function writeChangelogMd(v) {

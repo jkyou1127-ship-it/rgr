@@ -8,7 +8,7 @@
 |---|---|
 | 웹 (PC 화면 · 모바일 화면) | 브라우저에서 바로. 화면 폭에 맞춰 레이아웃이 바뀝니다 |
 | iOS | **웹 전용**. Safari → 공유 → 홈 화면에 추가 |
-| Android | Chrome 메뉴 → 앱 설치 |
+| Android | Chrome에서 웹 앱 설치, 또는 APK 다운로드(`release/BEATLOG.apk`, 패키지 `com.beatlog.app`) |
 | PC | Chrome · Edge의 앱 설치, 또는 데스크톱 앱(`desktop/`, Windows · macOS · Linux) |
 
 모든 기록은 기기 안(localStorage)에 저장되고, `설정 > 데이터 백업`의 JSON 파일로 기기 사이를 옮깁니다. 커뮤니티만 서버(Firebase)를 씁니다.
@@ -65,6 +65,7 @@ BEATLOG에서는 **코드명과 빌드 번호를 같게 하지 않습니다**(�
 앱을 켤 때와 화면이 다시 보일 때(10분에 한 번까지) 새 버전을 확인하고, 있으면 묻지 않고 바로 받아 설치합니다(`설정 > 자동 업데이트`, 기본 켜짐). 끄면 먼저 묻습니다. `설정 > 업데이트 확인`으로 직접 확인할 수도 있습니다.
 - 웹 · 모바일 · iOS: 새 파일을 받아 오프라인 캐시(서비스 워커)에 넣고 새로고침
 - 데스크톱 앱: 새 파일을 받아 저장하고 다시 시작
+- Android 앱(APK): 채널의 `apk.json`을 보고 `BEATLOG.apk`를 받아 설치(ControlPad와 같음). 안드로이드 12 이상은 두 번째 업데이트부터 확인 창 없이 설치
 
 **업데이트 내역**: `설정 > 업데이트 내역`(또는 위쪽 빌드 번호 배지). 업데이트한 뒤 처음 켜면 이번 버전에서 바뀐 점이 한 번 보입니다. 같은 내용이 `CHANGELOG.md`에도 만들어집니다.
 
@@ -84,6 +85,19 @@ scripts/publish.sh --fix "고친 점"
 ```
 
 3. 커밋 · 푸시. 앱은 `js/updater.js`의 `BASE`(현재 `claude/upbeat-babbage-b0j4uy` 브랜치의 `release/`)에서 받아 옵니다.
+
+## Android 앱 (APK)
+
+`android/`에 있는 WebView 앱입니다. 웹 앱 파일을 그대로 넣고, 버전(`versionCode` · `versionName`=코드명)은 `js/version.js`에서 읽습니다.
+
+APK는 **GitHub Actions**(`.github/workflows/android.yml`)가 빌드합니다. `publish.sh`로 배포하고 푸시하면, Actions가 채널의 웹 파일(`release/<채널>/app`)로 APK를 만들어 `release/<채널>/BEATLOG.apk`와 `apk.json`을 커밋합니다. 직접 빌드하려면 Android SDK가 있는 곳에서:
+
+```bash
+cd android
+./gradlew assembleRelease
+```
+
+서명 키(`android/app/beatlog.keystore`, 비밀번호 `beatlog`)는 어디서 빌드해도 업데이트 설치가 되도록 저장소에 넣어 둔 공개 키입니다.
 
 ## 데스크톱 앱
 

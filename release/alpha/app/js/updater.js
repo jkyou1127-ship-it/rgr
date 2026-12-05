@@ -6,6 +6,8 @@
  * 각 폴더의 version.json 을 보고 versionCode 가 지금보다 크면 app/ 아래 파일을 받아 바꾼다.
  *   - 웹 · 모바일(PWA): 받은 파일을 서비스 워커 캐시에 넣고 새로고침한다.
  *   - PC(Electron): 데스크톱 앱이 파일을 받아 저장하고 다시 시작한다.
+ *   - Android 앱(APK): apk.json 을 보고 BEATLOG.apk 를 받아 설치한다(ControlPad와 같음).
+ *     APK는 GitHub Actions(.github/workflows/android.yml)가 빌드해 채널 폴더에 넣는다.
  */
 const Updater = (() => {
   const BASE = 'https://raw.githubusercontent.com/jkyou1127-ship-it/rg-mtsg/claude/upbeat-babbage-b0j4uy/release/';
@@ -50,10 +52,15 @@ const Updater = (() => {
     channelName: (alpha) => (alpha ? '알파' : '최신'),
     base: (alpha) => (alpha ? `${BASE}alpha/` : BASE),
     installedLabel: () => APP_VERSION_LABEL,
+    isAndroidApp: () => !!window.beatlogAndroid,
+    /** 각 채널의 APK 주소 (웹에서 APK 다운로드 링크로도 쓴다) */
+    apkUrl: (alpha) => `${U.base(alpha)}BEATLOG.apk`,
 
     /** 그 채널의 최신 버전 정보 (받지 못하면 null). */
     async latest(alpha = U.alpha) {
-      try { return new Info(await (await fetchRaw(`${U.base(alpha)}version.json`)).json()); } catch (e) { return null; }
+      // 안드로이드 앱은 APK가 실제로 올라온 버전(apk.json)을 본다.
+      const file = U.isAndroidApp() ? 'apk.json' : 'version.json';
+      try { return new Info(await (await fetchRaw(`${U.base(alpha)}${file}`)).json()); } catch (e) { return null; }
     },
 
     /** 화면이 보일 때마다 조용히 확인한다(10분에 한 번까지). */
@@ -79,6 +86,13 @@ const Updater = (() => {
 
     /** 새 버전 파일을 받아 바꾼다. onProgress(0~100). */
     async install(info, alpha, onProgress = () => {}) {
+      if (U.isAndroidApp()) {
+        return new Promise((resolve, reject) => {
+          window.__beatlogUpdateProgress = (p) => { onProgress(Number(p)); if (Number(p) >= 100) resolve(); };
+          window.__beatlogUpdateError = (msg) => reject(new Error(msg));
+          window.beatlogAndroid.update(U.apkUrl(alpha));
+        });
+      }
       const base = `${U.base(alpha)}app/`;
       if (!info.files.length) throw new Error('받을 파일 목록이 없습니다');
       if (window.beatlogDesktop) {

@@ -1,0 +1,67 @@
+name: Android APK
+
+# 채널(release/alpha, release)의 version.json 과 apk.json 의 versionCode 가 다르면
+# 그 채널의 웹 파일(release/<채널>/app)로 APK를 빌드해 BEATLOG.apk · apk.json 을 올린다.
+# 웹 앱은 apk.json 을 보고 Android 앱 업데이트를 한다(js/updater.js).
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Build APK for channels that need one
+        id: build
+        run: |
+          set -euo pipefail
+          chmod +x android/gradlew
+          changed=0
+          for ch in release/alpha release; do
+            [ -f "$ch/version.json" ] || continue
+            want=$(jq -r .versionCode "$ch/version.json")
+            have=$(jq -r .versionCode "$ch/apk.json" 2>/dev/null || echo 0)
+            if [ "$want" = "$have" ]; then echo "$ch: APK 코드 $have 그대로"; continue; fi
+            apk="$RUNNER_TEMP/beatlog-$want.apk"
+            if [ ! -f "$apk" ]; then
+              echo "$ch: 코드 $want APK 빌드"
+              (cd android && ./gradlew --no-daemon assembleRelease -PwebDir="../$ch/app")
+              cp android/app/build/outputs/apk/release/app-release.apk "$apk"
+            fi
+            cp "$apk" "$ch/BEATLOG.apk"
+            jq '{versionCode, versionName, build, notes}' "$ch/version.json" > "$ch/apk.json"
+            changed=1
+          done
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+
+      - name: Build check (no release change)
+        if: steps.build.outputs.changed == '0'
+        run: cd android && ./gradlew --no-daemon assembleRelease
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BEATLOG-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Commit APK to release channels
+        if: steps.build.outputs.changed == '1'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add release
+          git commit -m "APK 빌드: $(jq -r '.build + " (" + .versionName + ")"' release/alpha/apk.json)"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
