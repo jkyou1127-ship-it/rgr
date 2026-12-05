@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -41,6 +42,15 @@ class MainActivity : Activity() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
                 loader.shouldInterceptRequest(request.url)
 
+            /**
+             * 화면(렌더러)이 죽으면 이걸 처리하지 않을 때 앱 전체가 강제 종료된다(전체화면 · 화면 크기 바뀔 때 GPU 문제 등).
+             * WebView 를 새로 만들어 다시 연다. 기록은 localStorage 에 있어 그대로다.
+             */
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                recreateWebView()
+                return true
+            }
+
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 if (request.url.host == HOST) return false
                 // 바깥 링크(APK 다운로드 등)는 브라우저로
@@ -64,12 +74,16 @@ class MainActivity : Activity() {
         }
         web.addJavascriptInterface(Bridge(), "beatlogAndroid")
 
-        if (savedInstanceState != null) web.restoreState(savedInstanceState) else web.loadUrl(START)
+        // WebView 상태를 Bundle 에 저장하지 않는다: 커지면 TransactionTooLargeException 으로 강제 종료된다.
+        web.loadUrl(START)
     }
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        web.saveState(outState)
+    private fun recreateWebView() {
+        runOnUiThread {
+            (web.parent as? android.view.ViewGroup)?.removeView(web)
+            web.destroy()
+            recreate()
+        }
     }
 
     @Deprecated("Deprecated in Java")

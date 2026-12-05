@@ -283,3 +283,7 @@ dialog h2 { margin-bottom: 14px; }
   .help-nav { display: none; }
   .view-head select[data-act=help-select] { display: block; }
 }
+
+/* 사용법 본문: 표가 화면 밖으로 밀어내지 않게 */
+.help > * { min-width: 0; }
+.help-body td { white-space: normal; font-family: inherit; min-width: 90px; }

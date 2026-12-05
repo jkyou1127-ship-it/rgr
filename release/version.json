@@ -1,9 +1,9 @@
 {
-  "versionCode": 5,
-  "versionName": "op05",
-  "build": "BEAT 05",
+  "versionCode": 6,
+  "versionName": "op06",
+  "build": "BEAT 06",
   "beta": true,
-  "notes": "앱 안 사용법",
+  "notes": "로그인(이메일 · 이메일 링크), 개인정보 처리방침, 전체화면 강제 종료 수정",
   "files": [
     "index.html",
     "manifest.webmanifest",

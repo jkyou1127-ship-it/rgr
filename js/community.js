@@ -1,5 +1,8 @@
-/* BEATLOG 커뮤니티 (Firebase: 익명 로그인 + Firestore)
+/* BEATLOG 계정 · 커뮤니티 (Firebase Auth + Firestore)
  * 설정은 js/config.js, 접근 규칙은 firestore.rules.
+ *
+ * 로그인: 처음엔 익명. 이메일+비밀번호 가입 / 로그인, 이메일 링크 로그인.
+ * 익명 상태에서 가입하거나 링크로 로그인하면 같은 계정(uid)에 이메일을 붙여서 지금까지 쓴 글이 그대로 내 글로 남는다.
  *
  * posts/{id}: uid, nick, category, game, title, body, attach?, createdAt, likes[uid], commentCount
  * posts/{id}/comments/{id}: uid, nick, text, createdAt
@@ -9,9 +12,14 @@ const Community = (() => {
   const CATEGORIES = [['tip', '공략'], ['ask', '질문'], ['brag', '기록 자랑'], ['free', '자유']];
   const PAGE = 50;
 
+  const LINK_EMAIL = 'beatlog.linkEmail';
+  const CONTINUE_URL = 'https://jkyou1127-ship-it.github.io/rgr/';
+
   let fb = null;          // 불러온 SDK 함수들
   let db = null;
+  let auth = null;
   let unsub = null;
+  let ready = null;       // ensure() 가 한 번만 돌게
   const listeners = new Set();
 
   const C = {
@@ -20,6 +28,8 @@ const Community = (() => {
     status: 'off',        // off | connecting | ready | error
     error: '',
     uid: '',
+    user: null,           // { uid, email, anon, verified }
+    authReady: false,
     posts: [],
 
     get nick() { return localStorage.getItem('beatlog.nick') || ''; },
@@ -27,26 +37,130 @@ const Community = (() => {
 
     onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
 
+    /** Firebase 를 불러오고 로그인 상태를 잡는다(없으면 익명 로그인). 여러 번 불러도 한 번만 돈다. */
+    ensure() {
+      if (!C.configured) return Promise.reject(new Error('서버 설정이 없습니다'));
+      if (!ready) {
+        ready = (async () => {
+          const [app, a, fs] = await Promise.all([
+            import(`${SDK}firebase-app.js`), import(`${SDK}firebase-auth.js`), import(`${SDK}firebase-firestore.js`),
+          ]);
+          fb = { ...a, ...fs };
+          const fapp = app.getApps().length ? app.getApp() : app.initializeApp(FIREBASE_CONFIG);
+          db = fs.getFirestore(fapp);
+          auth = a.getAuth(fapp);
+          a.useDeviceLanguage(auth);
+          await new Promise((res) => {
+            let first = true;
+            a.onAuthStateChanged(auth, (u) => {
+              setUser(u);
+              if (first) { first = false; res(); }
+            });
+          });
+          if (!auth.currentUser) setUser((await a.signInAnonymously(auth)).user);
+        })();
+        ready.catch(() => { ready = null; });
+      }
+      return ready;
+    },
+
     /** 처음 커뮤니티 탭을 열 때 부른다. */
     async start() {
       // 한 번만 시도한다. 실패하면 retry() 로 다시.
       if (!C.configured || C.status !== 'off') return;
       C.status = 'connecting'; emit();
       try {
-        const [app, auth, fs] = await Promise.all([
-          import(`${SDK}firebase-app.js`), import(`${SDK}firebase-auth.js`), import(`${SDK}firebase-firestore.js`),
-        ]);
-        fb = { ...auth, ...fs };
-        const fapp = app.initializeApp(FIREBASE_CONFIG);
-        db = fs.getFirestore(fapp);
-        const cred = await auth.signInAnonymously(auth.getAuth(fapp));
-        C.uid = cred.user.uid;
-        const q = fs.query(fs.collection(db, 'posts'), fs.orderBy('createdAt', 'desc'), fs.limit(PAGE));
-        unsub = fs.onSnapshot(q, (snap) => {
+        await C.ensure();
+        const q = fb.query(fb.collection(db, 'posts'), fb.orderBy('createdAt', 'desc'), fb.limit(PAGE));
+        unsub = fb.onSnapshot(q, (snap) => {
           C.posts = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
           C.status = 'ready'; emit();
         }, (err) => fail(err));
       } catch (err) { fail(err); }
+    },
+
+    /* ----- 계정 ----- */
+
+    /** 이메일 + 비밀번호로 가입. 익명 상태면 그 계정에 이메일을 붙인다. */
+    async signUp(email, password) {
+      await C.ensure();
+      const cur = auth.currentUser;
+      let user;
+      try {
+        if (cur && cur.isAnonymous) user = (await fb.linkWithCredential(cur, fb.EmailAuthProvider.credential(email, password))).user;
+        else user = (await fb.createUserWithEmailAndPassword(auth, email, password)).user;
+      } catch (e) { throw authError(e); }
+      setUser(user);
+      try { await fb.sendEmailVerification(user, { url: CONTINUE_URL }); } catch (e) { /* 인증 메일은 실패해도 가입은 됐다 */ }
+    },
+
+    async signIn(email, password) {
+      await C.ensure();
+      try { setUser((await fb.signInWithEmailAndPassword(auth, email, password)).user); } catch (e) { throw authError(e); }
+    },
+
+    async resetPassword(email) {
+      await C.ensure();
+      try { await fb.sendPasswordResetEmail(auth, email, { url: CONTINUE_URL }); } catch (e) { throw authError(e); }
+    },
+
+    /** 로그인 링크를 메일로 보낸다. 메일의 링크를 누르면(또는 앱에 붙여 넣으면) 로그인된다. */
+    async sendLink(email) {
+      await C.ensure();
+      try {
+        await fb.sendSignInLinkToEmail(auth, email, { url: CONTINUE_URL, handleCodeInApp: true });
+      } catch (e) { throw authError(e); }
+      localStorage.setItem(LINK_EMAIL, email);
+    },
+
+    /** 주소가 로그인 링크인지. Firebase 를 불러오기 전에도 쓸 수 있게 간단히 본다. */
+    isLink(url) { return /[?&]mode=signIn\b/.test(url) && /[?&]oobCode=/.test(url); },
+
+    /** 링크 메일을 보낸 이메일 (같은 기기에서 열면 다시 묻지 않는다) */
+    get linkEmail() { return localStorage.getItem(LINK_EMAIL) || ''; },
+
+    async completeLink(url, email) {
+      await C.ensure();
+      if (!fb.isSignInWithEmailLink(auth, url)) throw new Error('로그인 링크가 아닙니다. 메일에 있는 링크 주소 전체를 붙여 넣어 주세요');
+      const cur = auth.currentUser;
+      let user;
+      try {
+        if (cur && cur.isAnonymous) {
+          try {
+            user = (await fb.linkWithCredential(cur, fb.EmailAuthProvider.credentialWithLink(email, url))).user;
+          } catch (e) {
+            // 이미 가입된 이메일이면 그 계정으로 로그인한다
+            if (e && (e.code === 'auth/email-already-in-use' || e.code === 'auth/credential-already-in-use' || e.code === 'auth/provider-already-linked')) {
+              user = (await fb.signInWithEmailLink(auth, email, url)).user;
+            } else throw e;
+          }
+        } else user = (await fb.signInWithEmailLink(auth, email, url)).user;
+      } catch (e) { throw authError(e); }
+      localStorage.removeItem(LINK_EMAIL);
+      setUser(user);
+    },
+
+    async signOut() {
+      await C.ensure();
+      await fb.signOut(auth);
+      // 커뮤니티는 계속 읽고 쓸 수 있게 다시 익명으로
+      setUser((await fb.signInAnonymously(auth)).user);
+    },
+
+    /** 계정 삭제: 내가 쓴 글을 지우고 계정을 없앤다. 오래전에 로그인했으면 다시 로그인하라고 한다. */
+    async deleteAccount() {
+      await C.ensure();
+      const u = auth.currentUser;
+      if (!u || u.isAnonymous) throw new Error('로그인한 계정이 없습니다');
+      const mine = await fb.getDocs(fb.query(fb.collection(db, 'posts'), fb.where('uid', '==', u.uid), fb.limit(500)));
+      for (const d of mine.docs) {
+        const cs = await fb.getDocs(fb.collection(db, 'posts', d.id, 'comments'));
+        for (const c of cs.docs) { if (c.data().uid === u.uid) await fb.deleteDoc(c.ref).catch(() => {}); }
+        await fb.deleteDoc(d.ref);
+      }
+      try { await fb.deleteUser(u); } catch (e) { throw authError(e); }
+      localStorage.removeItem('beatlog.nick');
+      setUser((await fb.signInAnonymously(auth)).user);
     },
 
     retry() { C.stop(); C.status = 'off'; C.error = ''; return C.start(); },
@@ -89,6 +203,38 @@ const Community = (() => {
       await fb.updateDoc(fb.doc(db, 'posts', postId), { commentCount: fb.increment(-1) });
     },
   };
+
+  function setUser(u) {
+    C.user = u ? { uid: u.uid, email: u.email || '', anon: u.isAnonymous, verified: !!u.emailVerified } : null;
+    C.uid = u ? u.uid : '';
+    C.authReady = true;
+    emit();
+  }
+
+  const AUTH_MSG = {
+    'auth/invalid-email': '이메일 주소 형식이 맞지 않습니다',
+    'auth/missing-email': '이메일을 입력해 주세요',
+    'auth/email-already-in-use': '이미 가입된 이메일입니다. 로그인해 주세요',
+    'auth/credential-already-in-use': '이미 다른 계정에 쓰인 이메일입니다',
+    'auth/weak-password': '비밀번호는 6자 이상으로 해 주세요',
+    'auth/missing-password': '비밀번호를 입력해 주세요',
+    'auth/invalid-credential': '이메일 또는 비밀번호가 맞지 않습니다',
+    'auth/wrong-password': '이메일 또는 비밀번호가 맞지 않습니다',
+    'auth/user-not-found': '이메일 또는 비밀번호가 맞지 않습니다',
+    'auth/user-disabled': '사용이 정지된 계정입니다',
+    'auth/too-many-requests': '시도가 너무 많습니다. 잠시 뒤에 다시 해 주세요',
+    'auth/invalid-action-code': '링크가 만료됐거나 이미 쓴 링크입니다. 다시 보내 주세요',
+    'auth/expired-action-code': '링크가 만료됐습니다. 다시 보내 주세요',
+    'auth/requires-recent-login': '보안을 위해 로그아웃 후 다시 로그인한 다음 해 주세요',
+    'auth/operation-not-allowed': 'Firebase 콘솔에서 이 로그인 방법이 꺼져 있습니다',
+    'auth/unauthorized-continue-uri': 'Firebase 콘솔의 승인된 도메인에 웹 앱 주소가 없습니다',
+    'auth/network-request-failed': '인터넷에 연결되지 않았습니다',
+  };
+  function authError(e) {
+    const err = new Error((e && AUTH_MSG[e.code]) || (e && e.message) || '실패했습니다');
+    err.code = e && e.code;
+    return err;
+  }
 
   function need() { if (C.status !== 'ready' || !db) throw new Error('커뮤니티 서버에 연결되지 않았습니다'); }
   function emit() { listeners.forEach((fn) => fn()); }

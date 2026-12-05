@@ -12,6 +12,10 @@ const path = require('node:path');
 const BUNDLED = fs.existsSync(path.join(__dirname, 'web', 'index.html')) ? path.join(__dirname, 'web') : path.join(__dirname, '..');
 const UPDATED = () => path.join(app.getPath('userData'), 'app');
 const ALLOWED_BASE = 'https://raw.githubusercontent.com/jkyou1127-ship-it/rgr/';
+const GPU_OFF_FLAG = () => path.join(app.getPath('userData'), 'gpu-off');
+
+// 그래픽 드라이버 문제로 전체화면 · 창 크기 바꿀 때 꺼진 적이 있으면 하드웨어 가속 없이 켠다.
+if (fs.existsSync(GPU_OFF_FLAG())) app.disableHardwareAcceleration();
 
 function versionCodeOf(dir) {
   try {
@@ -38,6 +42,14 @@ function createWindow() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true },
   });
   win.loadFile(path.join(appDir(), 'index.html'));
+  // F11 전체화면
+  win.webContents.on('before-input-event', (e, input) => {
+    if (input.type === 'keyDown' && input.key === 'F11') { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); }
+  });
+  // 화면이 죽으면 앱을 닫지 말고 다시 연다
+  win.webContents.on('render-process-gone', (_e, d) => {
+    if (d.reason !== 'clean-exit' && !win.isDestroyed()) win.webContents.reload();
+  });
   // 바깥 링크는 기본 브라우저로
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
 }
@@ -61,6 +73,14 @@ ipcMain.handle('beatlog:update', async (_e, base, files, info) => {
   fs.renameSync(tmp, UPDATED());
   setTimeout(() => { app.relaunch(); app.exit(0); }, 300);
   return true;
+});
+
+// GPU 프로세스가 죽으면(전체화면 강제 종료의 흔한 원인) 다음부터 하드웨어 가속을 끄고 바로 다시 시작한다.
+app.on('child-process-gone', (_e, d) => {
+  if (d.type === 'GPU' && d.reason !== 'clean-exit' && !fs.existsSync(GPU_OFF_FLAG())) {
+    try { fs.mkdirSync(app.getPath('userData'), { recursive: true }); fs.writeFileSync(GPU_OFF_FLAG(), d.reason); } catch (e) { /* 무시 */ }
+    app.relaunch(); app.exit(0);
+  }
 });
 
 app.whenReady().then(() => {

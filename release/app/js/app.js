@@ -609,6 +609,8 @@
         <div class="row"><input type="text" id="newTag" placeholder="새 태그"><button class="btn" data-act="tag-add">추가</button></div>
       </section>
 
+      ${accountPanel()}
+
       <section class="panel">
         <h3>커뮤니티 닉네임</h3>
         <div class="row"><input type="text" id="nickInput" maxlength="20" value="${esc(Community.nick)}" placeholder="닉네임 (최대 20자)"><button class="btn" data-act="nick-save">저장</button></div>
@@ -642,6 +644,100 @@
         <h3>초기화</h3>
         <button class="btn danger" data-act="reset">모든 데이터 삭제</button>
       </section>`;
+  }
+
+  /* ---------- 계정 (이메일 로그인 · 이메일 링크 로그인) ---------- */
+  function accountPanel() {
+    if (!Community.configured) return '';
+    const u = Community.user;
+    const policy = `<p class="muted small">로그인하면 이메일 주소가 Firebase(Google)에 저장됩니다. <a href="#privacy" data-act="help-page" data-page="${PRIV}">개인정보 처리방침</a></p>`;
+    if (!Community.authReady) {
+      Community.ensure().catch(() => {});
+      return `<section class="panel"><h3>계정</h3><p class="muted">로그인 상태 확인 중…</p>${policy}</section>`;
+    }
+    if (!u || u.anon) {
+      return `<section class="panel"><h3>계정</h3>
+        <p>로그인하지 않음 <span class="muted small">(익명으로 커뮤니티 이용 중)</span></p>
+        <div class="row">
+          <button class="btn primary" data-act="auth-login">이메일 로그인</button>
+          <button class="btn" data-act="auth-signup">가입</button>
+          <button class="btn" data-act="auth-link">이메일 링크로 로그인</button>
+        </div>
+        <div class="row"><button class="btn sm" data-act="auth-paste">받은 링크 붙여 넣기</button></div>
+        <p class="muted small">기록은 로그인과 상관없이 이 기기에 저장됩니다. 지금 익명으로 쓴 글은 가입하거나 링크로 로그인하면 그 계정으로 옮겨집니다.</p>
+        ${policy}</section>`;
+    }
+    return `<section class="panel"><h3>계정</h3>
+      <p><b>${esc(u.email)}</b> ${u.verified ? '<span class="badge">인증됨</span>' : '<span class="muted small">(메일 인증 전)</span>'}</p>
+      <div class="row">
+        <button class="btn" data-act="auth-logout">로그아웃</button>
+        <button class="btn" data-act="auth-reset-me">비밀번호 변경 메일</button>
+        <button class="btn danger" data-act="auth-delete">계정 삭제</button>
+      </div>
+      ${policy}</section>`;
+  }
+
+  const emailField = (v) => ({ name: 'email', label: '이메일', type: 'email', required: true, placeholder: 'you@example.com' });
+  const authDo = (p, ok) => p.then(() => { if (ok) toast(ok); render(); }).catch((e) => toast(e.message));
+
+  function loginForm() {
+    openForm('이메일 로그인', [emailField(), { name: 'password', label: '비밀번호', type: 'password', required: true }], null, (v) => {
+      authDo(Community.signIn(v.email, v.password), '로그인했습니다');
+    }, '로그인');
+    const box = $('#modalBody');
+    box.insertAdjacentHTML('beforeend', '<p class="small"><button type="button" class="btn sm" id="forgotPw">비밀번호를 잊었어요</button></p>');
+    $('#forgotPw').onclick = () => {
+      const email = $('#modalForm').elements.email.value.trim();
+      if (!email) { toast('이메일을 먼저 입력해 주세요'); return; }
+      authDo(Community.resetPassword(email), `${email} 로 비밀번호 재설정 메일을 보냈습니다`);
+    };
+  }
+
+  function signupForm() {
+    openForm('가입', [
+      emailField(),
+      { name: 'password', label: '비밀번호 (6자 이상)', type: 'password', required: true },
+      { name: 'password2', label: '비밀번호 확인', type: 'password', required: true },
+      { name: 'agree', type: 'checkbox', checkLabel: '개인정보 처리방침에 동의합니다' },
+    ], null, (v) => {
+      if (v.password !== v.password2) { toast('비밀번호가 서로 다릅니다'); return; }
+      if (!v.agree) { toast('개인정보 처리방침에 동의해야 가입할 수 있습니다'); return; }
+      authDo(Community.signUp(v.email, v.password), '가입했습니다. 받은 메일에서 인증해 주세요');
+    }, '가입');
+    $('#modalBody').insertAdjacentHTML('beforeend', `<p class="small"><a href="#privacy" data-act="help-page" data-page="${PRIV}">개인정보 처리방침 보기</a></p>`);
+  }
+
+  function linkForm() {
+    openForm('이메일 링크로 로그인', [emailField()], null, (v) => {
+      authDo(Community.sendLink(v.email), `${v.email} 로 로그인 링크를 보냈습니다`);
+    }, '링크 보내기');
+    const app = window.beatlogAndroid || window.beatlogDesktop;
+    $('#modalBody').insertAdjacentHTML('beforeend', `<p class="muted small">비밀번호 없이 메일의 링크를 누르면 로그인됩니다. 처음이면 그대로 가입됩니다.${app ? ' 링크는 브라우저로 열리니, 이 앱에서 로그인하려면 링크 주소를 복사해 설정 → 계정 → 받은 링크 붙여 넣기에 넣으세요.' : ''}</p>`);
+  }
+
+  function pasteLinkForm() {
+    openForm('받은 링크 붙여 넣기', [
+      { name: 'url', label: '메일의 로그인 링크 주소', type: 'textarea', required: true, placeholder: 'https://rdcmsg.firebaseapp.com/__/auth/action?...' },
+      { name: 'email', label: '링크를 받은 이메일', type: 'email', required: true },
+    ], { email: Community.linkEmail }, (v) => finishLink(v.url, v.email), '로그인');
+  }
+
+  function finishLink(url, email) {
+    authDo(Community.completeLink(url, email), '로그인했습니다');
+  }
+
+  /** 메일의 로그인 링크로 웹 앱이 열렸을 때 */
+  function handleLinkOnStart() {
+    if (!Community.configured || !Community.isLink(location.href)) return;
+    const url = location.href;
+    history.replaceState(null, '', location.pathname + '#settings');
+    state.view = 'settings';
+    const email = Community.linkEmail;
+    if (email) finishLink(url, email);
+    else {
+      openForm('이메일 확인', [emailField()], null, (v) => finishLink(url, v.email), '로그인');
+      $('#modalBody').insertAdjacentHTML('beforeend', '<p class="muted small">다른 기기에서 링크를 열었습니다. 링크를 받은 이메일을 한 번 더 입력해 주세요.</p>');
+    }
   }
 
   async function fillChannels() {
@@ -716,6 +812,7 @@
     if (commState.open) return head + postDetail();
     const posts = Community.posts.filter((p) => (commState.cat === 'all' || p.category === commState.cat) && (commState.game === 'all' || p.game === commState.game));
     return `${head}
+      ${Community.user && Community.user.anon ? '<div class="notice">익명으로 이용 중입니다. 기기를 바꿔도 내 글을 지우려면 로그인하세요. <button class="btn sm" data-nav="settings">로그인</button></div>' : ''}
       ${!Community.nick ? '<div class="notice">닉네임이 없으면 "익명"으로 올라갑니다. <button class="btn sm" data-nav="settings">닉네임 정하기</button></div>' : ''}
       <div class="filters">
         <div class="seg">${[['all', '전체']].concat(Community.CATEGORIES).map(([k, l]) => `<button class="${commState.cat === k ? 'on' : ''}" data-act="comm-cat" data-cat="${k}">${l}</button>`).join('')}</div>
@@ -794,6 +891,7 @@
 
   /* ---------- 뷰: 사용법 (wiki/ 와 같은 내용, js/help.js) ---------- */
   const helpState = { page: 'Home' };
+  const PRIV = '개인정보-처리방침';
 
   /** 위키에 쓰는 만큼만 되는 작은 마크다운 변환기 */
   function md2html(md) {
@@ -851,7 +949,8 @@
   }
 
   /* ---------- 렌더 ---------- */
-  const VIEWS = { home: viewHome, goals: viewGoals, records: viewRecords, memos: viewMemos, weak: viewWeak, community: viewCommunity, settings: viewSettings, changelog: viewChangelog, help: viewHelp };
+  const viewPrivacy = () => { helpState.page = PRIV; return viewHelp(); };
+  const VIEWS = { privacy: viewPrivacy, home: viewHome, goals: viewGoals, records: viewRecords, memos: viewMemos, weak: viewWeak, community: viewCommunity, settings: viewSettings, changelog: viewChangelog, help: viewHelp };
 
   function renderNav() {
     const html = NAV.map((n) => `<button data-nav="${n.id}" class="${state.view === n.id ? 'on' : ''}" ${state.view === n.id ? 'aria-current="page"' : ''}><span class="ni">${n.icon}</span><span class="nl">${n.label}</span></button>`).join('');
@@ -932,7 +1031,17 @@
     'update-check': () => Updater.check(updateUi, false),
     'nick-save': () => { Community.nick = $('#nickInput').value; toast('닉네임을 저장했습니다'); },
     'comm-retry': () => Community.retry(),
-    'help-page': (el) => { helpState.page = el.dataset.page; if (state.view !== 'help') go('help'); else { render(); window.scrollTo(0, 0); } },
+    'auth-login': () => loginForm(),
+    'auth-signup': () => signupForm(),
+    'auth-link': () => linkForm(),
+    'auth-paste': () => pasteLinkForm(),
+    'auth-logout': () => authDo(Community.signOut(), '로그아웃했습니다'),
+    'auth-reset-me': () => authDo(Community.resetPassword(Community.user.email), '비밀번호 변경 메일을 보냈습니다'),
+    'auth-delete': () => {
+      if (!confirm('계정을 삭제할까요? 이메일 정보와 내가 쓴 커뮤니티 글이 지워집니다. 이 기기의 기록은 남습니다.')) return;
+      authDo(Community.deleteAccount(), '계정을 삭제했습니다');
+    },
+    'help-page': (el) => { if ($('#modal').open) $('#modal').close(); helpState.page = el.dataset.page; if (state.view !== 'help') go('help'); else { render(); window.scrollTo(0, 0); } },
     'comm-cat': (el) => { commState.cat = el.dataset.cat; render(); },
     'post-add': () => postForm(),
     'post-open': (el) => { commState.open = el.dataset.id; commState.comments = []; loadComments(); },
@@ -1024,6 +1133,7 @@
     if (nav) { ev.preventDefault(); go(nav.dataset.nav, nav.dataset.tab); return; }
     const act = ev.target.closest('[data-act]');
     if (act && ACTIONS[act.dataset.act] && act.tagName !== 'SELECT' && !(act.tagName === 'INPUT' && act.type !== 'checkbox')) {
+      if (act.tagName === 'A') ev.preventDefault();
       ACTIONS[act.dataset.act](act);
     }
   });
@@ -1054,7 +1164,8 @@
   const initial = location.hash.slice(1);
   if (VIEWS[initial]) state.view = initial;
   render();
-  Community.onChange(() => { if (state.view === 'community') render(); });
+  Community.onChange(() => { if (state.view === 'community' || state.view === 'settings') render(); });
+  handleLinkOnStart();
   showWhatsNew();
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {

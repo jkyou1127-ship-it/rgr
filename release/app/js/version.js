@@ -11,9 +11,9 @@
  * (맨 위 항목의 version은 CODENAME과 같아야 한다). 그다음 scripts/publish.sh "바뀐 점".
  */
 const APP_NAME = 'BEATLOG';
-const VERSION_CODE = 5;
-const CODENAME = 'op05';
-const BUILD = 'BEAT 05';
+const VERSION_CODE = 6;
+const CODENAME = 'op06';
+const BUILD = 'BEAT 06';
 /**
  * 베타 기간. 베타 종료를 선언하기 전까지 true 로 두고, 모든 빌드 이름에 BETA 를 붙여 보여 준다
  * (예: BEAT 03 BETA (op03)). 베타가 끝나면 false 로 바꾼다. 비교에는 쓰지 않는다(VERSION_CODE 로 비교).
@@ -29,6 +29,21 @@ const APP_VERSION_LABEL = versionLabel(BUILD, CODENAME, BETA);
 
 /** 버전별로 바뀐 점. code = VERSION_CODE, version = 코드명, build = 빌드 번호, date = 낸 날(한국 시간). */
 const CHANGELOG = [
+  {
+    code: 6,
+    version: 'op06',
+    build: 'BEAT 06',
+    beta: true,
+    date: '2026-12-05',
+    notes: [
+      '로그인 추가: 이메일 + 비밀번호, 이메일 링크(비밀번호 없이). 설정 > 계정',
+      '앱(APK · exe)에서는 메일의 로그인 링크를 복사해 "받은 링크 붙여 넣기"로 로그인',
+      '익명으로 쓴 글은 가입하거나 링크로 처음 로그인하면 그 계정으로 옮겨짐',
+      '로그아웃, 비밀번호 재설정, 계정 삭제',
+      '개인정보 처리방침 추가 (설정 > 계정, 사용법)',
+      '전체화면으로 바꿀 때 앱이 강제 종료되던 문제 수정 (Android, PC). PC는 F11로 전체화면',
+    ],
+  },
   {
     code: 5,
     version: 'op05',
