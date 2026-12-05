@@ -1,7 +1,7 @@
 {
-  "versionCode": 7,
-  "versionName": "op07",
-  "build": "BEAT 07",
+  "versionCode": 8,
+  "versionName": "op08",
+  "build": "BEAT 08",
   "beta": true,
-  "notes": "테마 새로 그림 (연습 노트 · 형광펜)"
+  "notes": "계정 동기화, 메일 인증 고침"
 }
