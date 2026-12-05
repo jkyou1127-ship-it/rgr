@@ -1,9 +1,9 @@
 {
-  "versionCode": 4,
-  "versionName": "op04",
-  "build": "BEAT 04",
+  "versionCode": 5,
+  "versionName": "op05",
+  "build": "BEAT 05",
   "beta": true,
-  "notes": "베타 표시",
+  "notes": "앱 안 사용법",
   "files": [
     "index.html",
     "manifest.webmanifest",
@@ -12,6 +12,7 @@
     "js/community.js",
     "js/config.js",
     "js/games.js",
+    "js/help.js",
     "js/store.js",
     "js/theme.js",
     "js/updater.js",

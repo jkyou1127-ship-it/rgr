@@ -262,3 +262,24 @@ dialog h2 { margin-bottom: 14px; }
 .madeby .by { margin-bottom: 1px; }
 .madeby .mark { margin-right: 4px; }
 .madeby-img { display: block; margin: 8px 0; max-width: 100%; height: auto; }
+
+/* 사용법 */
+.help-link { border: 0; background: none; color: var(--text-2); font: inherit; font-size: .78rem; cursor: pointer; padding: 2px 4px; }
+.help-link:hover { color: var(--accent); }
+.help { display: grid; grid-template-columns: 180px 1fr; gap: 28px; align-items: start; }
+.help-nav { display: flex; flex-direction: column; border-left: 1px solid var(--line); position: sticky; top: 70px; }
+.help-nav a { color: var(--text-2); text-decoration: none; padding: 5px 12px; font-size: .88rem; border-left: 2px solid transparent; margin-left: -1px; }
+.help-nav a:hover { color: var(--text); }
+.help-nav a.on { color: var(--text); border-left-color: var(--accent); }
+.help-body { max-width: 680px; line-height: 1.7; }
+.help-body h2 { font-size: 1.2rem; margin: 0 0 12px; }
+.help-body h3 { font-size: 1rem; color: var(--text); margin: 22px 0 6px; }
+.help-body ul, .help-body ol { padding-left: 20px; }
+.help-body .table-wrap { margin: 10px 0; }
+.help-body a { overflow-wrap: anywhere; }
+.view-head select[data-act=help-select] { display: none; width: auto; }
+@media (max-width: 760px) {
+  .help { grid-template-columns: 1fr; }
+  .help-nav { display: none; }
+  .view-head select[data-act=help-select] { display: block; }
+}

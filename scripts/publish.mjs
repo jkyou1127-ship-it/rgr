@@ -14,6 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -110,6 +111,7 @@ if (prev && prev.versionCode >= v.VERSION_CODE) {
 
 bumpSwRev(v.VERSION_CODE);
 writeChangelogMd(v);
+execFileSync(process.execPath, [rel('scripts/build-help.mjs')], { stdio: 'inherit' }); // wiki/ → 앱 안 사용법
 
 const files = APP_FILES();
 const info = { versionCode: v.VERSION_CODE, versionName: v.CODENAME, build: v.BUILD, beta: !!v.BETA, notes, files };

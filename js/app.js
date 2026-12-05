@@ -575,7 +575,7 @@
     const counts = `래더 ${D.djmax.ladder.length} · 미션 ${D.djmax.missions.length} · 사볼 ${sv('sdvx').attempts.length} · 집볼 ${sv('sdvxpc').attempts.length} · maimai ${D.maimai.songs.length} · 직접 추가 게임 ${D.customGames.length}(기록 ${D.customRecords.length}) · 목표 ${D.goals.length} · 메모 ${D.memos.length} · 실패 ${D.fails.length}`;
     const th = Theme.current;
     return `
-      <div class="view-head"><h1>설정</h1></div>
+      <div class="view-head"><h1>설정</h1><button class="btn" data-act="help-page" data-page="Home">사용법</button></div>
 
       <section class="panel">
         <h3>테마</h3>
@@ -792,8 +792,66 @@
     }, '올리기');
   }
 
+  /* ---------- 뷰: 사용법 (wiki/ 와 같은 내용, js/help.js) ---------- */
+  const helpState = { page: 'Home' };
+
+  /** 위키에 쓰는 만큼만 되는 작은 마크다운 변환기 */
+  function md2html(md) {
+    const inline = (t) => esc(t)
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+      .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (m, a, b) => {
+        const target = (b || a).trim().replace(/ /g, '-');
+        return `<a href="#help" data-act="help-page" data-page="${target}">${a}</a>`;
+      })
+      .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+      .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+    const lines = md.replace(/\r/g, '').split('\n');
+    const out = [];
+    let i = 0;
+    while (i < lines.length) {
+      const l = lines[i];
+      if (!l.trim()) { i++; continue; }
+      let m;
+      if ((m = l.match(/^(#{1,3}) (.+)/))) { const n = m[1].length + 1; out.push(`<h${n}>${inline(m[2])}</h${n}>`); i++; continue; }
+      if (/^\|/.test(l)) {
+        const rows = [];
+        while (i < lines.length && /^\|/.test(lines[i])) { rows.push(lines[i]); i++; }
+        const cells = (r) => r.replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+        const body = rows.filter((r) => !/^\|[\s:|-]+\|$/.test(r));
+        out.push(`<div class="table-wrap"><table><thead><tr>${cells(body[0]).map((c) => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${body.slice(1).map((r) => `<tr>${cells(r).map((c) => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+        continue;
+      }
+      if (/^(- |\d+\. )/.test(l)) {
+        const ordered = /^\d+\. /.test(l);
+        const items = [];
+        while (i < lines.length && /^(- |\d+\. )/.test(lines[i])) { items.push(lines[i].replace(/^(- |\d+\. )/, '')); i++; }
+        out.push(`<${ordered ? 'ol' : 'ul'}>${items.map((x) => `<li>${inline(x)}</li>`).join('')}</${ordered ? 'ol' : 'ul'}>`);
+        continue;
+      }
+      const para = [];
+      while (i < lines.length && lines[i].trim() && !/^(#|\||- |\d+\. )/.test(lines[i])) { para.push(lines[i]); i++; }
+      out.push(`<p>${para.map(inline).join('<br>')}</p>`);
+    }
+    return out.join('\n');
+  }
+
+  function viewHelp() {
+    const pages = typeof HELP_PAGES !== 'undefined' ? HELP_PAGES : [];
+    const page = pages.find((p) => p.slug === helpState.page) || pages[0];
+    if (!page) return '<div class="view-head"><h1>사용법</h1></div><p class="empty">사용법이 없습니다</p>';
+    return `
+      <div class="view-head"><h1>사용법</h1>
+        <select data-act="help-select" aria-label="페이지">${pages.map((p) => `<option value="${p.slug}" ${p === page ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select>
+      </div>
+      <div class="help">
+        <nav class="help-nav">${pages.map((p) => `<a href="#help" class="${p === page ? 'on' : ''}" data-act="help-page" data-page="${p.slug}">${esc(p.title)}</a>`).join('')}</nav>
+        <article class="help-body">${md2html(page.md)}</article>
+      </div>`;
+  }
+
   /* ---------- 렌더 ---------- */
-  const VIEWS = { home: viewHome, goals: viewGoals, records: viewRecords, memos: viewMemos, weak: viewWeak, community: viewCommunity, settings: viewSettings, changelog: viewChangelog };
+  const VIEWS = { home: viewHome, goals: viewGoals, records: viewRecords, memos: viewMemos, weak: viewWeak, community: viewCommunity, settings: viewSettings, changelog: viewChangelog, help: viewHelp };
 
   function renderNav() {
     const html = NAV.map((n) => `<button data-nav="${n.id}" class="${state.view === n.id ? 'on' : ''}" ${state.view === n.id ? 'aria-current="page"' : ''}><span class="ni">${n.icon}</span><span class="nl">${n.label}</span></button>`).join('');
@@ -874,6 +932,7 @@
     'update-check': () => Updater.check(updateUi, false),
     'nick-save': () => { Community.nick = $('#nickInput').value; toast('닉네임을 저장했습니다'); },
     'comm-retry': () => Community.retry(),
+    'help-page': (el) => { helpState.page = el.dataset.page; if (state.view !== 'help') go('help'); else { render(); window.scrollTo(0, 0); } },
     'comm-cat': (el) => { commState.cat = el.dataset.cat; render(); },
     'post-add': () => postForm(),
     'post-open': (el) => { commState.open = el.dataset.id; commState.comments = []; loadComments(); },
@@ -975,6 +1034,7 @@
     if (el.dataset.act === 'sdvx-current') { sv(svKey()).current = el.value; commit(null); }
     if (el.dataset.act === 'theme-custom') { Theme.set({ accent: 'custom', custom: el.value }); render(); }
     if (el.dataset.act === 'update-auto') { Updater.auto = el.checked; toast(el.checked ? '자동 업데이트를 켰습니다' : '새 버전이 있으면 먼저 묻습니다'); }
+    if (el.dataset.act === 'help-select') { helpState.page = el.value; render(); window.scrollTo(0, 0); }
     if (el.dataset.act === 'comm-game') { commState.game = el.value; render(); }
     if (el.dataset.act === 'filter-game') { state.gameFilter = el.value; render(); }
     if (el.dataset.act === 'filter-period') { state.period = el.value; render(); }
