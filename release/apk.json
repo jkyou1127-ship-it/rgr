@@ -1,7 +1,7 @@
 {
-  "versionCode": 11,
-  "versionName": "op11",
-  "build": "BEAT 11",
+  "versionCode": 12,
+  "versionName": "op12",
+  "build": "BEAT 12",
   "beta": true,
-  "notes": "사용법 말투 정리"
+  "notes": "이메일 링크 로그인 고침"
 }
