@@ -664,7 +664,7 @@
           <button class="btn" data-act="auth-link">이메일 링크로 로그인</button>
         </div>
         <div class="row"><button class="btn sm" data-act="auth-paste">받은 링크 붙여 넣기</button></div>
-        <p class="muted small">이메일로 로그인하면 기록이 계정에 올라가 웹 · PC 앱 · 모바일 앱에서 같이 쓸 수 있습니다. 지금 익명으로 쓴 글은 가입하거나 링크로 로그인하면 그 계정으로 옮겨집니다.</p>
+        <p class="muted small">이메일로 로그인하면 기록이 계정에 올라가 웹 · PC 앱 · 모바일 앱에서 같이 쓸 수 있습니다. 지금 익명으로 쓴 글은 이 기기에서 이메일 + 비밀번호로 가입하면 그 계정으로 옮겨집니다.</p>
         ${policy}</section>`;
     }
     return `<section class="panel"><h3>계정</h3>
@@ -782,7 +782,12 @@
   }
 
   function finishLink(url, email) {
-    authDo(Community.completeLink(url, email), '로그인했습니다');
+    Community.completeLink(url, email).then(() => { render(); toast('로그인했습니다'); }).catch((e) => {
+      render();
+      if ($('#modal').open) $('#modal').close();
+      infoModal('링크로 로그인하지 못했습니다', `<p class="ng">${esc(e.message)}</p>
+        <p class="small muted">${e.code ? `오류 코드: ${esc(e.code)}<br>` : ''}링크는 한 번만 쓸 수 있고, 시간이 지나면 만료됩니다. 메일 보안 검사가 링크를 미리 열어 버리는 경우도 있어요. 그럴 때는 링크를 새로 받거나 이메일 + 비밀번호로 로그인해 주세요.</p>`);
+    });
   }
 
   /** 메일의 로그인 링크로 웹 앱이 열렸을 때 */

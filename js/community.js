@@ -160,20 +160,10 @@ const Community = (() => {
     async completeLink(url, email) {
       await C.ensure();
       if (!fb.isSignInWithEmailLink(auth, url)) throw new Error('로그인 링크가 아닙니다. 메일에 있는 링크 주소 전체를 붙여 넣어 주세요');
-      const cur = auth.currentUser;
+      // 링크(oobCode)는 한 번만 쓸 수 있다. 익명 계정에 붙이기를 먼저 시도하면 이미 가입된 이메일일 때
+      // 그 시도에서 링크가 소모되어 로그인까지 실패할 수 있어서, 항상 바로 로그인한다.
       let user;
-      try {
-        if (cur && cur.isAnonymous) {
-          try {
-            user = (await fb.linkWithCredential(cur, fb.EmailAuthProvider.credentialWithLink(email, url))).user;
-          } catch (e) {
-            // 이미 가입된 이메일이면 그 계정으로 로그인한다
-            if (e && (e.code === 'auth/email-already-in-use' || e.code === 'auth/credential-already-in-use' || e.code === 'auth/provider-already-linked')) {
-              user = (await fb.signInWithEmailLink(auth, email, url)).user;
-            } else throw e;
-          }
-        } else user = (await fb.signInWithEmailLink(auth, email, url)).user;
-      } catch (e) { throw authError(e); }
+      try { user = (await fb.signInWithEmailLink(auth, email.trim(), url.trim())).user; } catch (e) { throw authError(e); }
       localStorage.removeItem(LINK_EMAIL);
       setUser(user);
     },

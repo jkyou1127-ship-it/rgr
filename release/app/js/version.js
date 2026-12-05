@@ -11,9 +11,9 @@
  * (맨 위 항목의 version은 CODENAME과 같아야 한다). 그다음 scripts/publish.sh "바뀐 점".
  */
 const APP_NAME = 'BEATLOG';
-const VERSION_CODE = 11;
-const CODENAME = 'op11';
-const BUILD = 'BEAT 11';
+const VERSION_CODE = 12;
+const CODENAME = 'op12';
+const BUILD = 'BEAT 12';
 /**
  * 베타 기간. 베타 종료를 선언하기 전까지 true 로 두고, 모든 빌드 이름에 BETA 를 붙여 보여 준다
  * (예: BEAT 03 BETA (op03)). 베타가 끝나면 false 로 바꾼다. 비교에는 쓰지 않는다(VERSION_CODE 로 비교).
@@ -29,6 +29,17 @@ const APP_VERSION_LABEL = versionLabel(BUILD, CODENAME, BETA);
 
 /** 버전별로 바뀐 점. code = VERSION_CODE, version = 코드명, build = 빌드 번호, date = 낸 날(한국 시간). */
 const CHANGELOG = [
+  {
+    code: 12,
+    version: 'op12',
+    build: 'BEAT 12',
+    beta: true,
+    date: '2026-12-05',
+    notes: [
+      '이메일 링크 로그인 고침: 이미 가입된 이메일이면 링크가 먼저 소모돼 로그인이 실패하던 문제',
+      '링크 로그인이 실패하면 이유와 오류 코드를 창으로 보여 줌',
+    ],
+  },
   {
     code: 11,
     version: 'op11',
