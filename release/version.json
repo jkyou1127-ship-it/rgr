@@ -1,8 +1,9 @@
 {
-  "versionCode": 3,
-  "versionName": "op03",
-  "build": "BEAT 03",
-  "notes": "알파 채널 없앰, Windows 앱(exe) 추가",
+  "versionCode": 4,
+  "versionName": "op04",
+  "build": "BEAT 04",
+  "beta": true,
+  "notes": "베타 표시",
   "files": [
     "index.html",
     "manifest.webmanifest",

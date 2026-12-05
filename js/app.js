@@ -658,7 +658,7 @@
       <p class="muted">지금 빌드 ${esc(APP_VERSION_LABEL)}</p>
       ${CHANGELOG.map((c) => `
         <section class="panel changelog">
-          <h3>${esc(versionLabel(c.build, c.version))} <span class="muted small">${esc(c.date || '')}</span>${c.version === CODENAME ? ' <span class="badge new">지금 빌드</span>' : ''}</h3>
+          <h3>${esc(versionLabel(c.build, c.version, c.beta))} <span class="muted small">${esc(c.date || '')}</span>${c.version === CODENAME ? ' <span class="badge new">지금 빌드</span>' : ''}</h3>
           <ul>${c.notes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
         </section>`).join('')}`;
   }
@@ -670,7 +670,7 @@
     if (!seen || seen >= VERSION_CODE) return;
     const fresh = CHANGELOG.filter((c, i) => i === 0 || c.code > seen).slice(0, 5);
     infoModal(`${APP_VERSION_LABEL}(으)로 업데이트했습니다`, fresh.map((c) => `
-      <h4>${esc(versionLabel(c.build, c.version))}</h4><ul>${c.notes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`).join(''));
+      <h4>${esc(versionLabel(c.build, c.version, c.beta))}</h4><ul>${c.notes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`).join(''));
   }
 
   function infoModal(title, html, okLabel = '확인', onOk) {
@@ -799,7 +799,7 @@
     const html = NAV.map((n) => `<button data-nav="${n.id}" class="${state.view === n.id ? 'on' : ''}" ${state.view === n.id ? 'aria-current="page"' : ''}><span class="ni">${n.icon}</span><span class="nl">${n.label}</span></button>`).join('');
     $('#tabs').innerHTML = html;
     $('#bottomnav').innerHTML = html;
-    $('#versionChip').textContent = BUILD;
+    $('#versionChip').textContent = `${BUILD}${BETA ? ' BETA' : ''}`;
     $('#versionChip').title = `업데이트 내역 · ${APP_VERSION_LABEL}`;
   }
 

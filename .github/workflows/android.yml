@@ -43,7 +43,7 @@ jobs:
               cp android/app/build/outputs/apk/release/app-release.apk "$apk"
             fi
             cp "$apk" "$ch/BEATLOG.apk"
-            jq '{versionCode, versionName, build, notes}' "$ch/version.json" > "$ch/apk.json"
+            jq '{versionCode, versionName, build, beta, notes}' "$ch/version.json" > "$ch/apk.json"
             changed=1
           done
           echo "changed=$changed" >> "$GITHUB_OUTPUT"

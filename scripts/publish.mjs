@@ -4,7 +4,7 @@
  *   node scripts/publish.mjs "이번 버전에서 바뀐 점"          보통 빌드
  *   node scripts/publish.mjs --fix "고친 점"                 핫픽스: 이름을 HF년.월.일.시.분(한국 시간)으로 정해서 올린다
  *
- * 채널은 release/ 하나다(BEATLOG에는 알파 · 베타 채널이 없다).
+ * 채널은 release/ 하나다(알파 · 정식 구분 없음). 베타 기간에는 js/version.js 의 BETA = true.
  *
  * 보통 빌드 전에: js/version.js 의 VERSION_CODE 를 1 올리고, CODENAME(코드명) · BUILD(빌드 번호)를 정하고
  * (BEATLOG는 둘을 같게 하지 않는다), CHANGELOG 맨 위에 항목을 더한다.
@@ -29,7 +29,7 @@ const APP_FILES = () => [
 
 function readVersion() {
   const src = fs.readFileSync(VERSION_FILE, 'utf8');
-  return new vm.Script(`${src}\n;({ VERSION_CODE, CODENAME, BUILD, CHANGELOG })`).runInNewContext({});
+  return new vm.Script(`${src}\n;({ VERSION_CODE, CODENAME, BUILD, BETA, CHANGELOG })`).runInNewContext({});
 }
 
 /** 한국 시간 기준 핫픽스 이름: 빌드 번호 HF2026.12.05.21.39, 코드명 hf2612052139 (둘은 다르다) */
@@ -47,7 +47,7 @@ function writeHotfixVersion(v, notes) {
   src = src.replace(/const VERSION_CODE = \d+;/, `const VERSION_CODE = ${code};`)
     .replace(/const CODENAME = '[^']*';/, `const CODENAME = '${hf.codename}';`)
     .replace(/const BUILD = '[^']*';/, `const BUILD = '${hf.build}';`)
-    .replace('const CHANGELOG = [\n', `const CHANGELOG = [\n  {\n    code: ${code},\n    version: '${hf.codename}',\n    build: '${hf.build}',\n    date: '${hf.date}',\n    notes: [\n      '핫픽스: ${notes.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, ' ')}',\n    ],\n  },\n`);
+    .replace('const CHANGELOG = [\n', `const CHANGELOG = [\n  {\n    code: ${code},\n    version: '${hf.codename}',\n    build: '${hf.build}',\n    beta: ${!!v.BETA},\n    date: '${hf.date}',\n    notes: [\n      '핫픽스: ${notes.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, ' ')}',\n    ],\n  },\n`);
   fs.writeFileSync(VERSION_FILE, src);
 }
 
@@ -60,7 +60,7 @@ function copyApp(dest, files) {
 }
 
 function writeChangelogMd(v) {
-  const label = (c) => (c.build && c.build !== c.version ? `${c.build} (${c.version})` : c.version);
+  const label = (c) => `${c.build || c.version}${c.beta ? ' BETA' : ''}${c.build && c.build !== c.version ? ` (${c.version})` : ''}`;
   const md = [
     '# BEATLOG 업데이트 내역',
     '',
@@ -112,9 +112,9 @@ bumpSwRev(v.VERSION_CODE);
 writeChangelogMd(v);
 
 const files = APP_FILES();
-const info = { versionCode: v.VERSION_CODE, versionName: v.CODENAME, build: v.BUILD, notes, files };
+const info = { versionCode: v.VERSION_CODE, versionName: v.CODENAME, build: v.BUILD, beta: !!v.BETA, notes, files };
 copyApp(path.join(dir, 'app'), files);
 fs.writeFileSync(jsonPath, `${JSON.stringify(info, null, 2)}\n`);
 fs.rmSync(rel('release/alpha'), { recursive: true, force: true }); // 예전 알파 채널 폴더 정리
-console.log(`${fix ? '핫픽스 ' : ''}${v.BUILD} (${v.CODENAME}) → release/${prev ? ` (이전 ${prev.build} (${prev.versionName}))` : ''}`);
+console.log(`${fix ? '핫픽스 ' : ''}${v.BUILD}${v.BETA ? ' BETA' : ''} (${v.CODENAME}) → release/${prev ? ` (이전 ${prev.build} (${prev.versionName}))` : ''}`);
 console.log('이제 커밋하고 푸시하세요.');

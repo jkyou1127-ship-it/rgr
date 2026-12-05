@@ -11,23 +11,42 @@
  * (맨 위 항목의 version은 CODENAME과 같아야 한다). 그다음 scripts/publish.sh "바뀐 점".
  */
 const APP_NAME = 'BEATLOG';
-const VERSION_CODE = 3;
-const CODENAME = 'op03';
-const BUILD = 'BEAT 03';
+const VERSION_CODE = 4;
+const CODENAME = 'op04';
+const BUILD = 'BEAT 04';
+/**
+ * 베타 기간. 베타 종료를 선언하기 전까지 true 로 두고, 모든 빌드 이름에 BETA 를 붙여 보여 준다
+ * (예: BEAT 03 BETA (op03)). 베타가 끝나면 false 로 바꾼다. 비교에는 쓰지 않는다(VERSION_CODE 로 비교).
+ */
+const BETA = true;
 
-/** 화면에 보여 줄 이름: '빌드 번호 (코드명)' */
-const versionLabel = (build, codename) => (build && build !== codename ? `${build} (${codename})` : codename);
-const APP_VERSION_LABEL = versionLabel(BUILD, CODENAME);
+/** 화면에 보여 줄 이름: '빌드 번호 BETA (코드명)' */
+const versionLabel = (build, codename, beta) => {
+  const b = `${build || ''}${beta ? ' BETA' : ''}`.trim();
+  return b && build !== codename ? `${b} (${codename})` : `${codename}${beta ? ' BETA' : ''}`;
+};
+const APP_VERSION_LABEL = versionLabel(BUILD, CODENAME, BETA);
 
 /** 버전별로 바뀐 점. code = VERSION_CODE, version = 코드명, build = 빌드 번호, date = 낸 날(한국 시간). */
 const CHANGELOG = [
   {
+    code: 4,
+    version: 'op04',
+    build: 'BEAT 04',
+    beta: true,
+    date: '2026-12-05',
+    notes: [
+      '베타 표시. 베타 종료 전까지 빌드 이름 뒤에 BETA가 붙음 (예: BEAT 04 BETA)',
+    ],
+  },
+  {
     code: 3,
     version: 'op03',
     build: 'BEAT 03',
+    beta: true,
     date: '2026-12-05',
     notes: [
-      '알파 채널 없앰. 업데이트는 한 곳에서만 받음',
+      '알파 · 정식 채널 없앰. 업데이트는 한 곳에서만 받음',
       'Windows 앱(BEATLOG.exe) 추가. 설치 없이 바로 실행, 켤 때 알아서 업데이트',
       '설정 > 앱 정보에 Windows 앱 받는 링크',
     ],
@@ -36,6 +55,7 @@ const CHANGELOG = [
     code: 2,
     version: 'op02',
     build: 'BEAT 02',
+    beta: true,
     date: '2026-12-05',
     notes: [
       '화면 디자인 새로 함. 어두운 배경에 노란색 하나, 각진 모서리, 숫자는 고정폭 글꼴',
@@ -51,6 +71,7 @@ const CHANGELOG = [
     code: 1,
     version: 'op01',
     build: 'BEAT 01',
+    beta: true,
     date: '2026-12-05',
     notes: [
       '첫 빌드. 앱 이름은 BEATLOG(비트로그)',

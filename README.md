@@ -53,7 +53,9 @@ python3 -m http.server 8080
 
 ## 업데이트 (ControlPad와 같은 방식)
 
-**채널**: `release/` 하나입니다. 이 앱에는 알파 · 베타 채널이 없습니다.
+**채널**: `release/` 하나입니다(알파 · 정식 구분 없음).
+
+**베타**: 베타 종료를 선언하기 전까지 `js/version.js`의 `BETA = true`로 두고, 모든 빌드 이름에 `BETA`가 붙습니다(예: `BEAT 04 BETA (op04)`). 베타가 끝나면 `false`로 바꿉니다.
 
 **버전 이름**: `js/version.js`에 셋을 둡니다.
 

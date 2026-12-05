@@ -1,6 +1,6 @@
 /* BEATLOG 업데이트 (ControlPad와 같은 방식)
  *
- * 채널은 하나(release/)다. BEATLOG에는 알파 · 베타 채널이 없다.
+ * 채널은 하나(release/)다(알파 · 정식 구분 없음). 베타 기간에는 이름에 BETA 가 붙는다(js/version.js 의 BETA).
  * release/version.json 을 보고 versionCode 가 지금보다 크면 app/ 아래 파일을 받아 바꾼다.
  *   - 웹 · 모바일(PWA): 받은 파일을 서비스 워커 캐시에 넣고 새로고침한다.
  *   - PC(Electron): 데스크톱 앱이 파일을 받아 저장하고 다시 시작한다.
@@ -27,10 +27,11 @@ const Updater = (() => {
       this.code = Number(o.versionCode) || 0;
       this.name = o.versionName || '';
       this.build = o.build || '';
+      this.beta = !!o.beta;
       this.notes = o.notes || '';
       this.files = Array.isArray(o.files) ? o.files : [];
     }
-    get label() { return versionLabel(this.build, this.name); }
+    get label() { return versionLabel(this.build, this.name, this.beta); }
   }
 
   async function fetchRaw(url) {
