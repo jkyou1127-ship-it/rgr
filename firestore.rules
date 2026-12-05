@@ -1,11 +1,23 @@
 rules_version = '2';
 
 // BEATLOG 커뮤니티 규칙 — Firebase 콘솔 > Firestore Database > 규칙 에 붙여 넣고 게시한다.
-// 누구나 읽고, 로그인(익명)한 사람만 쓰며, 자기 글 · 댓글만 지울 수 있다.
+// 커뮤니티: 누구나 읽고, 로그인(익명 포함)한 사람만 쓰며, 자기 글 · 댓글만 지울 수 있다.
+// 동기화(users/{uid}): 이메일로 로그인한 본인만 읽고 쓴다.
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function text(s, max) { return s is string && s.size() > 0 && s.size() <= max; }
+
+    match /users/{uid} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && request.resource.data.keys().hasOnly(['json', 'rev', 'device', 'app', 'updatedAt'])
+        && request.resource.data.json is string && request.resource.data.json.size() <= 1000000
+        && request.resource.data.rev is int
+        && request.resource.data.device is string && request.resource.data.device.size() <= 40
+        && request.resource.data.updatedAt == request.time;
+    }
 
     match /posts/{postId} {
       allow read: if true;

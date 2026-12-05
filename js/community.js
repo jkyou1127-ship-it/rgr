@@ -37,6 +37,9 @@ const Community = (() => {
 
     onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
 
+    /** 동기화(js/sync.js)가 쓰는 SDK · DB */
+    _fs() { if (!db) throw new Error('서버에 연결되지 않았습니다'); return { fb, db }; },
+
     /** Firebase 를 불러오고 로그인 상태를 잡는다(없으면 익명 로그인). 여러 번 불러도 한 번만 돈다. */
     ensure() {
       if (!C.configured) return Promise.reject(new Error('서버 설정이 없습니다'));
@@ -91,7 +94,35 @@ const Community = (() => {
         else user = (await fb.createUserWithEmailAndPassword(auth, email, password)).user;
       } catch (e) { throw authError(e); }
       setUser(user);
-      try { await fb.sendEmailVerification(user, { url: CONTINUE_URL }); } catch (e) { /* 인증 메일은 실패해도 가입은 됐다 */ }
+      // 인증 메일은 실패해도 가입은 됐다. 실패하면 설정 > 계정에서 다시 보낼 수 있다.
+      try { await C.sendVerification(); } catch (e) { console.warn('인증 메일', e); C.verifyError = e.message; emit(); }
+    },
+
+    verifyError: '',
+
+    /** 인증 메일 (다시) 보내기. 돌아올 주소가 Firebase 승인된 도메인에 없으면 주소 없이 한 번 더 보낸다. */
+    async sendVerification() {
+      await C.ensure();
+      const u = auth.currentUser;
+      if (!u || u.isAnonymous) throw new Error('로그인한 계정이 없습니다');
+      try {
+        await fb.sendEmailVerification(u, { url: CONTINUE_URL });
+      } catch (e) {
+        if (e && (e.code === 'auth/unauthorized-continue-uri' || e.code === 'auth/invalid-continue-uri')) {
+          try { await fb.sendEmailVerification(u); } catch (e2) { throw authError(e2); }
+        } else throw authError(e);
+      }
+      C.verifyError = '';
+    },
+
+    /** 메일에서 인증 링크를 누른 뒤 상태 새로 받기 */
+    async refreshUser() {
+      await C.ensure();
+      const u = auth.currentUser;
+      if (!u) return;
+      await u.reload();
+      if (u.emailVerified) await u.getIdToken(true);
+      setUser(auth.currentUser);
     },
 
     async signIn(email, password) {
@@ -158,8 +189,18 @@ const Community = (() => {
         for (const c of cs.docs) { if (c.data().uid === u.uid) await fb.deleteDoc(c.ref).catch(() => {}); }
         await fb.deleteDoc(d.ref);
       }
-      try { await fb.deleteUser(u); } catch (e) { throw authError(e); }
+      // 동기화를 멈추고 계정에 올린 기록을 지운 뒤 계정을 없앤다(계정이 먼저 없어지면 규칙상 문서를 못 지운다).
+      // 계정 삭제가 실패하면 동기화를 다시 켜서 기록을 다시 올린다.
+      if (typeof Sync !== 'undefined') Sync.authChanged(null);
+      await fb.deleteDoc(fb.doc(db, 'users', u.uid)).catch(() => {});
+      try {
+        await fb.deleteUser(u);
+      } catch (e) {
+        if (typeof Sync !== 'undefined') Sync.authChanged(C.user);
+        throw authError(e);
+      }
       localStorage.removeItem('beatlog.nick');
+      if (typeof Sync !== 'undefined') Sync.forget();
       setUser((await fb.signInAnonymously(auth)).user);
     },
 
@@ -208,6 +249,7 @@ const Community = (() => {
     C.user = u ? { uid: u.uid, email: u.email || '', anon: u.isAnonymous, verified: !!u.emailVerified } : null;
     C.uid = u ? u.uid : '';
     C.authReady = true;
+    if (typeof Sync !== 'undefined') Sync.authChanged(C.user);
     emit();
   }
 

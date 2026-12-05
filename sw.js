@@ -1,12 +1,12 @@
 /* BEATLOG 서비스 워커: 앱 파일을 캐시에 두고 오프라인에서도 열리게 한다.
  * 앱 안 업데이트(js/updater.js)는 새 버전 파일을 같은 캐시(beatlog-shell)에 넣는다.
  * 이 파일이 바뀌면(호스팅된 파일이 바뀌면) 캐시를 호스팅된 파일로 다시 채운다.
- * sw-rev: 7
+ * sw-rev: 8
  */
 const SHELL_CACHE = 'beatlog-shell';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
-  'js/version.js', 'js/games.js', 'js/help.js', 'js/config.js', 'js/store.js', 'js/updater.js', 'js/theme.js', 'js/community.js', 'js/app.js',
+  'js/version.js', 'js/games.js', 'js/help.js', 'js/config.js', 'js/store.js', 'js/updater.js', 'js/theme.js', 'js/community.js', 'js/sync.js', 'js/app.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/madeby.png',
 ];
 

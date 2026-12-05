@@ -313,3 +313,9 @@ dialog h2 { margin-bottom: 14px; }
 .memo:nth-child(3n+2) { --tilt: .3deg; }
 .memo:hover { --tilt: 0deg; }
 @media (prefers-reduced-motion: reduce) { .memo { transform: none; } }
+
+/* 계정 동기화 */
+.panel h4.sub { margin: 18px 0 4px; font-size: .88rem; }
+.choice { display: flex; flex-direction: column; gap: 8px; margin: 14px 0; }
+.choice .btn { justify-content: space-between; white-space: normal; text-align: left; padding: 10px 13px; }
+.choice .btn small { font-weight: 400; opacity: .75; }

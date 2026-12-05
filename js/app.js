@@ -618,7 +618,7 @@
 
       <section class="panel">
         <h3>데이터 백업</h3>
-        <p class="muted">기록은 이 기기 안에만 저장됩니다. 기기를 바꾸거나 PC ↔ 모바일로 옮길 때 백업 파일을 쓰세요.</p>
+        <p class="muted">${Sync.active ? '로그인해 있어서 기록이 계정에도 저장됩니다. 백업 파일은 따로 보관하고 싶을 때 쓰세요.' : '로그인하지 않으면 기록은 이 기기 안에만 저장됩니다. 기기를 옮길 때는 로그인하거나 백업 파일을 쓰세요.'}</p>
         <p class="small">${counts}</p>
         <div class="row">
           <button class="btn primary" data-act="export">백업 내보내기 (JSON)</button>
@@ -664,17 +664,64 @@
           <button class="btn" data-act="auth-link">이메일 링크로 로그인</button>
         </div>
         <div class="row"><button class="btn sm" data-act="auth-paste">받은 링크 붙여 넣기</button></div>
-        <p class="muted small">기록은 로그인과 상관없이 이 기기에 저장됩니다. 지금 익명으로 쓴 글은 가입하거나 링크로 로그인하면 그 계정으로 옮겨집니다.</p>
+        <p class="muted small">이메일로 로그인하면 기록이 계정에 올라가 웹 · PC 앱 · 모바일 앱에서 같이 쓸 수 있습니다. 지금 익명으로 쓴 글은 가입하거나 링크로 로그인하면 그 계정으로 옮겨집니다.</p>
         ${policy}</section>`;
     }
     return `<section class="panel"><h3>계정</h3>
       <p><b>${esc(u.email)}</b> ${u.verified ? '<span class="badge">인증됨</span>' : '<span class="muted small">(메일 인증 전)</span>'}</p>
+      ${u.verified ? '' : `<div class="notice"><span>받은 메일의 인증 링크를 누른 뒤 "인증 확인"을 누르세요. 메일이 안 보이면 스팸함도 확인하세요.${Community.verifyError ? `<br><span class="ng small">보내지 못했습니다: ${esc(Community.verifyError)}</span>` : ''}</span>
+        <span class="row" style="margin:0"><button class="btn sm primary" data-act="auth-verify-check">인증 확인</button><button class="btn sm" data-act="auth-verify-send">인증 메일 다시 보내기</button></span></div>`}
       <div class="row">
         <button class="btn" data-act="auth-logout">로그아웃</button>
         <button class="btn" data-act="auth-reset-me">비밀번호 변경 메일</button>
         <button class="btn danger" data-act="auth-delete">계정 삭제</button>
       </div>
+      <h4 class="sub">기기 간 동기화</h4>
+      <p class="small">이 계정으로 로그인한 웹 · PC 앱 · 모바일 앱이 같은 기록을 씁니다. 바꾸면 바로 계정에 올라가고, 다른 기기는 켜거나 화면으로 돌아올 때 받습니다.</p>
+      <p class="small" id="syncStatus">${esc(syncText())}</p>
+      <div class="row">
+        <button class="btn primary" data-act="sync-now">지금 동기화</button>
+        ${Sync.status === 'conflict' ? '<button class="btn" data-act="sync-resolve">어느 기록을 쓸지 고르기</button>' : ''}
+      </div>
+      <label class="check"><input type="checkbox" data-act="sync-auto" ${Sync.auto ? 'checked' : ''}> 자동 동기화 <span class="muted small">(끄면 "지금 동기화"를 누를 때만)</span></label>
       ${policy}</section>`;
+  }
+
+  function syncText() {
+    const t = Sync.lastAt ? new Date(Sync.lastAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+    switch (Sync.status) {
+      case 'syncing': return '동기화 중…';
+      case 'idle': return t ? `동기화됨 · 마지막 ${t}` : '동기화됨';
+      case 'offline': return `오프라인 · ${Sync.error}`;
+      case 'error': return `동기화 실패 · ${Sync.error}`;
+      case 'conflict': return '이 기기와 다른 기기에서 둘 다 기록이 바뀌었습니다. 어느 기록을 쓸지 골라 주세요';
+      default: return '연결 중…';
+    }
+  }
+
+  /** 이 기기와 서버 둘 다 바뀌었을 때 고르게 한다 */
+  function conflictModal(remote) {
+    const when = remote && remote.rev ? new Date(remote.rev).toLocaleString('ko-KR') : '';
+    $('#modalTitle').textContent = '어느 기록을 쓸까요?';
+    $('#modalBody').innerHTML = `<div class="info-body">
+      <p>계정에 있는 기록과 이 기기의 기록이 서로 다릅니다.</p>
+      <p class="small muted">계정 쪽: ${esc(remote && remote.device ? remote.device : '다른 기기')}${when ? ` · ${esc(when)}` : ''}</p>
+      <div class="choice">
+        <button type="button" class="btn primary" data-sync="merge">합치기 <small>둘 다 남김 (추천)</small></button>
+        <button type="button" class="btn" data-sync="remote">계정 기록 쓰기 <small>이 기기 기록은 버림</small></button>
+        <button type="button" class="btn" data-sync="local">이 기기 기록 쓰기 <small>계정 기록을 덮어씀</small></button>
+      </div>
+      <p class="small muted">헷갈리면 먼저 설정 &gt; 데이터 백업으로 이 기기 기록을 내보내 두세요.</p></div>`;
+    $('#modalOk').style.display = 'none';
+    $('#modalBody').querySelectorAll('[data-sync]').forEach((b) => b.addEventListener('click', () => {
+      const c = b.dataset.sync;
+      if (c === 'remote' && !confirm('이 기기 기록을 버리고 계정 기록으로 바꿀까요?')) return;
+      if (c === 'local' && !confirm('계정 기록을 이 기기 기록으로 덮어쓸까요?')) return;
+      $('#modal').close();
+      Sync.resolve(c).then(() => toast('동기화했습니다')).catch((e) => toast(e.message));
+    }));
+    $('#modal').addEventListener('close', () => { $('#modalOk').style.display = ''; }, { once: true });
+    $('#modal').showModal();
   }
 
   const emailField = (v) => ({ name: 'email', label: '이메일', type: 'email', required: true, placeholder: 'you@example.com' });
@@ -1031,6 +1078,10 @@
     'update-check': () => Updater.check(updateUi, false),
     'nick-save': () => { Community.nick = $('#nickInput').value; toast('닉네임을 저장했습니다'); },
     'comm-retry': () => Community.retry(),
+    'sync-now': () => Sync.syncNow(),
+    'auth-verify-send': () => authDo(Community.sendVerification(), `${Community.user.email} 로 인증 메일을 보냈습니다`),
+    'auth-verify-check': () => authDo(Community.refreshUser().then(() => { if (!Community.user.verified) throw new Error('아직 인증되지 않았습니다. 메일의 링크를 먼저 눌러 주세요'); }), '인증됐습니다'),
+    'sync-resolve': () => conflictModal(Sync.remote),
     'auth-login': () => loginForm(),
     'auth-signup': () => signupForm(),
     'auth-link': () => linkForm(),
@@ -1143,6 +1194,7 @@
     if (el.dataset.act === 'arcade-pick') { D.prefs.arcade = el.value; commit(); }
     if (el.dataset.act === 'sdvx-current') { sv(svKey()).current = el.value; commit(null); }
     if (el.dataset.act === 'theme-custom') { Theme.set({ accent: 'custom', custom: el.value }); render(); }
+    if (el.dataset.act === 'sync-auto') { Sync.auto = el.checked; toast(el.checked ? '자동 동기화를 켰습니다' : '"지금 동기화"를 누를 때만 동기화합니다'); }
     if (el.dataset.act === 'update-auto') { Updater.auto = el.checked; toast(el.checked ? '자동 업데이트를 켰습니다' : '새 버전이 있으면 먼저 묻습니다'); }
     if (el.dataset.act === 'help-select') { helpState.page = el.value; render(); window.scrollTo(0, 0); }
     if (el.dataset.act === 'comm-game') { commState.game = el.value; render(); }
@@ -1166,6 +1218,17 @@
   render();
   Community.onChange(() => { if (state.view === 'community' || state.view === 'settings') render(); });
   handleLinkOnStart();
+
+  // 계정 동기화
+  Sync.deviceLabel = platformLabel;
+  Sync.onApplied = () => { D = Store.data; render(); toast('다른 기기의 기록을 받았습니다'); };
+  Sync.onConflict = (remote) => { if (!$('#modal').open) conflictModal(remote); };
+  Sync.onChange(() => { const el = $('#syncStatus'); if (el) el.textContent = syncText(); });
+  if (Sync.wasSignedIn && Community.configured) Community.ensure().catch(() => {});
+  // 메일에서 인증하고 돌아오면 바로 반영
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && Community.user && !Community.user.anon && !Community.user.verified) Community.refreshUser().catch(() => {});
+  });
   showWhatsNew();
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {

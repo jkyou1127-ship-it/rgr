@@ -11,9 +11,9 @@
  * (맨 위 항목의 version은 CODENAME과 같아야 한다). 그다음 scripts/publish.sh "바뀐 점".
  */
 const APP_NAME = 'BEATLOG';
-const VERSION_CODE = 7;
-const CODENAME = 'op07';
-const BUILD = 'BEAT 07';
+const VERSION_CODE = 8;
+const CODENAME = 'op08';
+const BUILD = 'BEAT 08';
 /**
  * 베타 기간. 베타 종료를 선언하기 전까지 true 로 두고, 모든 빌드 이름에 BETA 를 붙여 보여 준다
  * (예: BEAT 03 BETA (op03)). 베타가 끝나면 false 로 바꾼다. 비교에는 쓰지 않는다(VERSION_CODE 로 비교).
@@ -29,6 +29,20 @@ const APP_VERSION_LABEL = versionLabel(BUILD, CODENAME, BETA);
 
 /** 버전별로 바뀐 점. code = VERSION_CODE, version = 코드명, build = 빌드 번호, date = 낸 날(한국 시간). */
 const CHANGELOG = [
+  {
+    code: 8,
+    version: 'op08',
+    build: 'BEAT 08',
+    beta: true,
+    date: '2026-12-05',
+    notes: [
+      '계정 동기화: 이메일로 로그인하면 기록이 계정에 저장되고 웹 · PC 앱 · 모바일 앱이 같은 기록을 씀',
+      '처음 로그인한 기기에 기록이 있으면 합치기 / 계정 기록 쓰기 / 이 기기 기록 쓰기 중에서 고름',
+      '설정 > 계정: 지금 동기화, 자동 동기화 켜고 끄기',
+      '메일 인증 고침: 인증 메일을 못 보냈을 때 알려 주고 다시 보내기, 인증 링크 누른 뒤 "인증 확인"',
+      '개인정보 처리방침: 동기화 내용 추가, 문의 항목 삭제',
+    ],
+  },
   {
     code: 7,
     version: 'op07',

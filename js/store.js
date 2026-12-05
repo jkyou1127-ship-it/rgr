@@ -1,4 +1,4 @@
-/* 로컬 저장소 (localStorage). 모든 데이터는 기기 안에만 저장됩니다. */
+/* 로컬 저장소 (localStorage). 로그인하면 js/sync.js 가 계정으로 동기화한다. */
 const STORE_KEY = 'beatlog.v1';
 
 const DEFAULT_TAGS = [
@@ -26,6 +26,10 @@ function emptyData() {
 
 const Store = {
   data: emptyData(),
+  _listeners: [],
+
+  /** 이 기기에서 기록이 바뀔 때마다 부른다 (동기화용) */
+  onSave(fn) { this._listeners.push(fn); },
 
   load() {
     try {
@@ -51,6 +55,37 @@ const Store = {
 
   save() {
     localStorage.setItem(STORE_KEY, JSON.stringify(this.data));
+    this._listeners.forEach((fn) => { try { fn(); } catch (e) { console.warn(e); } });
+  },
+
+  /** 서버에서 받은 기록으로 바꾼다. 다시 올리지 않게 onSave 는 부르지 않는다. */
+  replaceFromSync(data) {
+    this.data = this.normalize(data);
+    localStorage.setItem(STORE_KEY, JSON.stringify(this.data));
+  },
+
+  /** 기록이 하나라도 있는지 */
+  hasRecords(d = this.data) {
+    return !!(d.djmax.ladder.length || d.djmax.missions.length || d.sdvx.attempts.length || d.sdvxpc.attempts.length
+      || d.maimai.songs.length || d.customGames.length || d.customRecords.length || d.goals.length || d.memos.length
+      || d.fails.length || d.arcades.length);
+  },
+
+  /** 두 기록 합치기: 같은 id 는 a(이 기기) 쪽을 남기고, 없는 건 b(서버)에서 더한다. */
+  merge(a, b) {
+    a = this.normalize(JSON.parse(JSON.stringify(a)));
+    b = this.normalize(b);
+    const byId = (x, y) => { const ids = new Set(x.map((i) => i.id)); return x.concat(y.filter((i) => !ids.has(i.id))); };
+    const uniq = (x, y) => [...new Set(x.concat(y))];
+    a.djmax.ladder = byId(a.djmax.ladder, b.djmax.ladder);
+    a.djmax.missions = byId(a.djmax.missions, b.djmax.missions);
+    for (const k of ['sdvx', 'sdvxpc']) { a[k].attempts = byId(a[k].attempts, b[k].attempts); a[k].current = a[k].current || b[k].current; }
+    a.maimai.songs = byId(a.maimai.songs, b.maimai.songs);
+    for (const k of ['customGames', 'customRecords', 'goals', 'memos', 'fails']) a[k] = byId(a[k], b[k]);
+    a.arcades = uniq(a.arcades, b.arcades);
+    a.tags = uniq(a.tags, b.tags);
+    a.prefs.arcade = a.prefs.arcade || b.prefs.arcade;
+    return a;
   },
 
   uid() {
