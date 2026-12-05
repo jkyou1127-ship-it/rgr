@@ -1,7 +1,7 @@
 {
-  "versionCode": 6,
-  "versionName": "op06",
-  "build": "BEAT 06",
+  "versionCode": 7,
+  "versionName": "op07",
+  "build": "BEAT 07",
   "beta": true,
-  "notes": "로그인(이메일 · 이메일 링크), 개인정보 처리방침, 전체화면 강제 종료 수정"
+  "notes": "테마 새로 그림 (연습 노트 · 형광펜)"
 }
