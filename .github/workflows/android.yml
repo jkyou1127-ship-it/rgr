@@ -24,6 +24,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      # 받은 라이브러리를 캐시해서 Maven Central 요청을 줄인다 (429 Too Many Requests 방지)
+      - uses: gradle/actions/setup-gradle@v4
 
       - name: Build APK for channels that need one
         id: build
@@ -39,7 +41,12 @@ jobs:
             apk="$RUNNER_TEMP/beatlog-$want.apk"
             if [ ! -f "$apk" ]; then
               echo "$ch: 코드 $want APK 빌드"
-              (cd android && ./gradlew --no-daemon assembleRelease -PwebDir="../$ch/app")
+              ok=0
+              for try in 1 2 3; do
+                if (cd android && ./gradlew --no-daemon assembleRelease -PwebDir="../$ch/app"); then ok=1; break; fi
+                echo "빌드 실패, $((try * 60))초 뒤 다시 시도"; sleep $((try * 60))
+              done
+              [ "$ok" = 1 ] || exit 1
               cp android/app/build/outputs/apk/release/app-release.apk "$apk"
             fi
             cp "$apk" "$ch/BEATLOG.apk"
