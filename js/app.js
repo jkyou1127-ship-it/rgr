@@ -764,7 +764,7 @@
 
   function pasteLinkForm() {
     openForm('받은 링크 붙여 넣기', [
-      { name: 'url', label: '메일의 로그인 링크 주소', type: 'textarea', required: true, placeholder: 'https://rdcmsg.firebaseapp.com/__/auth/action?...' },
+      { name: 'url', label: '메일의 로그인 링크 주소', type: 'textarea', required: true, placeholder: '메일의 "로그인" 링크 주소 전체' },
       { name: 'email', label: '링크를 받은 이메일', type: 'email', required: true },
     ], { email: Community.linkEmail }, (v) => finishLink(v.url, v.email), '로그인');
   }
