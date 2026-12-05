@@ -3,10 +3,19 @@ rules_version = '2';
 // BEATLOG 커뮤니티 규칙 — Firebase 콘솔 > Firestore Database > 규칙 에 붙여 넣고 게시한다.
 // 커뮤니티: 누구나 읽고, 로그인(익명 포함)한 사람만 쓰며, 자기 글 · 댓글만 지울 수 있다.
 // 동기화(users/{uid}): 이메일로 로그인한 본인만 읽고 쓴다.
+// 관리자: 인증된 관리자 이메일로 로그인한 계정(이메일은 SHA-256 으로만 적는다). 모든 글 · 댓글 삭제, 공지 쓰기,
+//         관리자 표시, 운영자 닉네임(cupompu)은 관리자만.
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function text(s, max) { return s is string && s.size() > 0 && s.size() <= max; }
+    function isAdmin() {
+      return signedIn() && request.auth.token.email_verified == true
+        && hashing.sha256(request.auth.token.email.lower()).toHexString().lower()
+           == 'c6afec76c663b9bd88d682558545d5379d76314772e18818f871876d04c49009';
+    }
+    function nickOk(n) { return !(n.trim().lower() in ['cupompu']) || isAdmin(); }
+    function adminFlagOk(d) { return !('admin' in d) || (d.admin == true && isAdmin()); }
 
     match /users/{uid} {
       allow read, delete: if signedIn() && request.auth.uid == uid;
@@ -23,19 +32,21 @@ service cloud.firestore {
       allow read: if true;
 
       allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['uid', 'nick', 'category', 'game', 'title', 'body', 'attach', 'createdAt', 'likes', 'commentCount'])
+        && request.resource.data.keys().hasOnly(['uid', 'nick', 'category', 'game', 'title', 'body', 'attach', 'createdAt', 'likes', 'commentCount', 'admin'])
         && request.resource.data.uid == request.auth.uid
-        && text(request.resource.data.nick, 20)
+        && text(request.resource.data.nick, 20) && nickOk(request.resource.data.nick)
+        && adminFlagOk(request.resource.data)
         && text(request.resource.data.title, 80)
         && text(request.resource.data.body, 4000)
-        && request.resource.data.category in ['tip', 'ask', 'brag', 'free']
+        && (request.resource.data.category in ['tip', 'ask', 'brag', 'free']
+            || (request.resource.data.category == 'notice' && isAdmin()))
         && request.resource.data.game is string && request.resource.data.game.size() <= 30
         && (!('attach' in request.resource.data) || (request.resource.data.attach is string && request.resource.data.attach.size() <= 2000))
         && request.resource.data.createdAt == request.time
         && request.resource.data.likes == []
         && request.resource.data.commentCount == 0;
 
-      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
 
       // 다른 사람은 좋아요(내 uid 하나 넣기/빼기)와 댓글 수(±1)만 바꿀 수 있다.
       allow update: if signedIn() && (
@@ -50,12 +61,13 @@ service cloud.firestore {
       match /comments/{commentId} {
         allow read: if true;
         allow create: if signedIn()
-          && request.resource.data.keys().hasOnly(['uid', 'nick', 'text', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['uid', 'nick', 'text', 'createdAt', 'admin'])
           && request.resource.data.uid == request.auth.uid
-          && text(request.resource.data.nick, 20)
+          && text(request.resource.data.nick, 20) && nickOk(request.resource.data.nick)
+          && adminFlagOk(request.resource.data)
           && text(request.resource.data.text, 1000)
           && request.resource.data.createdAt == request.time;
-        allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+        allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
       }
     }
   }

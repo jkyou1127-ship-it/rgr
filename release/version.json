@@ -1,9 +1,9 @@
 {
-  "versionCode": 8,
-  "versionName": "op08",
-  "build": "BEAT 08",
+  "versionCode": 9,
+  "versionName": "op09",
+  "build": "BEAT 09",
   "beta": true,
-  "notes": "계정 동기화, 메일 인증 고침",
+  "notes": "관리자 · 공지",
   "files": [
     "index.html",
     "manifest.webmanifest",

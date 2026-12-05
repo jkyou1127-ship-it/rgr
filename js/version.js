@@ -11,9 +11,9 @@
  * (맨 위 항목의 version은 CODENAME과 같아야 한다). 그다음 scripts/publish.sh "바뀐 점".
  */
 const APP_NAME = 'BEATLOG';
-const VERSION_CODE = 8;
-const CODENAME = 'op08';
-const BUILD = 'BEAT 08';
+const VERSION_CODE = 9;
+const CODENAME = 'op09';
+const BUILD = 'BEAT 09';
 /**
  * 베타 기간. 베타 종료를 선언하기 전까지 true 로 두고, 모든 빌드 이름에 BETA 를 붙여 보여 준다
  * (예: BEAT 03 BETA (op03)). 베타가 끝나면 false 로 바꾼다. 비교에는 쓰지 않는다(VERSION_CODE 로 비교).
@@ -29,6 +29,18 @@ const APP_VERSION_LABEL = versionLabel(BUILD, CODENAME, BETA);
 
 /** 버전별로 바뀐 점. code = VERSION_CODE, version = 코드명, build = 빌드 번호, date = 낸 날(한국 시간). */
 const CHANGELOG = [
+  {
+    code: 9,
+    version: 'op09',
+    build: 'BEAT 09',
+    beta: true,
+    date: '2026-12-05',
+    notes: [
+      '관리자 추가: 관리자 계정은 모든 글 · 댓글 삭제, 공지 쓰기',
+      '커뮤니티 "공지" 분류 (목록 맨 위), 관리자 글 · 댓글에 관리자 표시',
+      '닉네임 cupompu는 운영자 전용',
+    ],
+  },
   {
     code: 8,
     version: 'op08',

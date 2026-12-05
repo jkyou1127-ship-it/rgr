@@ -668,7 +668,7 @@
         ${policy}</section>`;
     }
     return `<section class="panel"><h3>계정</h3>
-      <p><b>${esc(u.email)}</b> ${u.verified ? '<span class="badge">인증됨</span>' : '<span class="muted small">(메일 인증 전)</span>'}</p>
+      <p><b>${esc(u.email)}</b> ${u.verified ? '<span class="badge">인증됨</span>' : '<span class="muted small">(메일 인증 전)</span>'}${Community.isAdmin ? ' <span class="badge admin">관리자</span>' : ''}</p>
       ${u.verified ? '' : `<div class="notice"><span>받은 메일의 인증 링크를 누른 뒤 "인증 확인"을 누르세요. 메일이 안 보이면 스팸함도 확인하세요.${Community.verifyError ? `<br><span class="ng small">보내지 못했습니다: ${esc(Community.verifyError)}</span>` : ''}</span>
         <span class="row" style="margin:0"><button class="btn sm primary" data-act="auth-verify-check">인증 확인</button><button class="btn sm" data-act="auth-verify-send">인증 메일 다시 보내기</button></span></div>`}
       <div class="row">
@@ -857,7 +857,8 @@
     if (Community.status === 'error') return `${head}<section class="panel danger"><h3>연결하지 못했습니다</h3><p>${esc(Community.error)}</p><button class="btn" data-act="comm-retry">다시 연결</button></section>`;
 
     if (commState.open) return head + postDetail();
-    const posts = Community.posts.filter((p) => (commState.cat === 'all' || p.category === commState.cat) && (commState.game === 'all' || p.game === commState.game));
+    const posts = Community.posts.filter((p) => (commState.cat === 'all' || p.category === commState.cat) && (commState.game === 'all' || p.game === commState.game))
+      .sort((a, b) => (b.category === 'notice') - (a.category === 'notice')); // 공지는 위로
     return `${head}
       ${Community.user && Community.user.anon ? '<div class="notice">익명으로 이용 중입니다. 기기를 바꿔도 내 글을 지우려면 로그인하세요. <button class="btn sm" data-nav="settings">로그인</button></div>' : ''}
       ${!Community.nick ? '<div class="notice">닉네임이 없으면 "익명"으로 올라갑니다. <button class="btn sm" data-nav="settings">닉네임 정하기</button></div>' : ''}
@@ -866,10 +867,10 @@
         <select data-act="comm-game" aria-label="게임">${[['all', '전체 게임']].concat(COMM_GAMES).map(([k, l]) => `<option value="${k}" ${commState.game === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
       </div>
       ${posts.length ? `<ul class="list">${posts.map((p) => `
-        <li class="item post" data-act="post-open" data-id="${p.id}">
+        <li class="item post ${p.category === 'notice' ? 'notice-post' : ''}" data-act="post-open" data-id="${p.id}">
           <div class="item-main">
             <div class="item-title"><span class="chip">${esc(catName(p.category))}</span> <span class="badge ${badgeClass(p.game)}">${esc(gameName(p.game))}</span> ${esc(p.title)}</div>
-            <div class="item-sub">${esc(p.nick)}${p.uid === Community.uid ? ' (나)' : ''} · ${fmtTime(p.createdAt)} · 좋아요 ${(p.likes || []).length} · 댓글 ${p.commentCount || 0}</div>
+            <div class="item-sub">${nickHtml(p)}${p.uid === Community.uid ? ' (나)' : ''} · ${fmtTime(p.createdAt)} · 좋아요 ${(p.likes || []).length} · 댓글 ${p.commentCount || 0}</div>
           </div>
         </li>`).join('')}</ul>` : '<p class="empty">글 없음</p>'}`;
   }
@@ -883,19 +884,19 @@
       <article class="panel post-detail">
         <div class="item-sub"><span class="chip">${esc(catName(p.category))}</span> <span class="badge ${badgeClass(p.game)}">${esc(gameName(p.game))}</span></div>
         <h2>${esc(p.title)}</h2>
-        <p class="muted small">${esc(p.nick)} · ${fmtTime(p.createdAt)}</p>
+        <p class="muted small">${nickHtml(p)} · ${fmtTime(p.createdAt)}</p>
         <div class="post-body">${esc(p.body).replace(/\n/g, '<br>')}</div>
         ${p.attach ? `<pre class="attach">${esc(p.attach)}</pre>` : ''}
         <div class="row">
           <button class="btn ${liked ? 'primary' : ''}" data-act="post-like">좋아요 ${(p.likes || []).length}</button>
-          ${p.uid === Community.uid ? '<button class="btn danger" data-act="post-del">글 지우기</button>' : ''}
+          ${p.uid === Community.uid || Community.isAdmin ? `<button class="btn danger" data-act="post-del">글 지우기${p.uid !== Community.uid ? ' (관리자)' : ''}</button>` : ''}
         </div>
       </article>
       <section class="panel">
         <h3>댓글 ${p.commentCount || 0}</h3>
         ${commState.loading ? '<p class="muted">불러오는 중…</p>' : commState.comments.map((c) => `
-          <div class="comment"><b>${esc(c.nick)}</b> <span class="muted small">${fmtTime(c.createdAt)}</span>
-            ${c.uid === Community.uid ? `<button class="icon" data-act="comment-del" data-id="${c.id}" aria-label="댓글 삭제">✕</button>` : ''}
+          <div class="comment"><b>${nickHtml(c)}</b> <span class="muted small">${fmtTime(c.createdAt)}</span>
+            ${c.uid === Community.uid || Community.isAdmin ? `<button class="icon" data-act="comment-del" data-id="${c.id}" aria-label="댓글 삭제">✕</button>` : ''}
             <div>${esc(c.text)}</div></div>`).join('') || '<p class="muted small">댓글 없음</p>'}
         <div class="row"><input type="text" id="commentInput" maxlength="1000" placeholder="댓글"><button class="btn" data-act="comment-add">등록</button></div>
       </section>`;
@@ -921,9 +922,13 @@
     return '';
   }
 
+  /** 닉네임 + 관리자 표시 (admin 은 서버 규칙이 관리자만 넣게 막는다) */
+  const nickHtml = (x) => `${esc(x.nick)}${x.admin ? ' <span class="badge admin">관리자</span>' : ''}`;
+
   function postForm() {
+    if (!Community.nickAllowed(Community.nick)) { toast('운영자 닉네임은 쓸 수 없습니다. 설정에서 닉네임을 바꿔 주세요'); return; }
     openForm('글쓰기', [
-      { name: 'category', label: '분류', type: 'select', options: Community.CATEGORIES, half: true },
+      { name: 'category', label: '분류', type: 'select', options: Community.CATEGORIES.filter(([k]) => k !== 'notice' || Community.isAdmin), half: true },
       { name: 'game', label: '게임', type: 'select', options: COMM_GAMES, half: true },
       { name: 'title', label: '제목', required: true },
       { name: 'body', label: '내용', type: 'textarea', required: true },
@@ -1076,7 +1081,11 @@
     'theme-mode': (el) => { Theme.set({ mode: el.dataset.mode }); render(); },
     'theme-accent': (el) => { Theme.set({ accent: el.dataset.accent }); render(); },
     'update-check': () => Updater.check(updateUi, false),
-    'nick-save': () => { Community.nick = $('#nickInput').value; toast('닉네임을 저장했습니다'); },
+    'nick-save': () => {
+      const n = $('#nickInput').value;
+      if (!Community.nickAllowed(n)) { toast('운영자 닉네임은 관리자 계정만 쓸 수 있습니다'); return; }
+      Community.nick = n; toast('닉네임을 저장했습니다');
+    },
     'comm-retry': () => Community.retry(),
     'sync-now': () => Sync.syncNow(),
     'auth-verify-send': () => authDo(Community.sendVerification(), `${Community.user.email} 로 인증 메일을 보냈습니다`),

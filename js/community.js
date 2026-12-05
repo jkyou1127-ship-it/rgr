@@ -9,7 +9,11 @@
  */
 const Community = (() => {
   const SDK = 'https://www.gstatic.com/firebasejs/11.0.2/';
-  const CATEGORIES = [['tip', '공략'], ['ask', '질문'], ['brag', '기록 자랑'], ['free', '자유']];
+  const CATEGORIES = [['notice', '공지'], ['tip', '공략'], ['ask', '질문'], ['brag', '기록 자랑'], ['free', '자유']];
+  // 관리자: 인증된 이 이메일로 로그인한 계정 (이메일 자체는 앱에 넣지 않고 SHA-256 만 둔다).
+  // 서버에서는 firestore.rules 의 isAdmin() 이 같은 걸 검사한다.
+  const ADMIN_HASH = 'c6afec76c663b9bd88d682558545d5379d76314772e18818f871876d04c49009';
+  const RESERVED_NICKS = ['cupompu']; // 관리자만 쓸 수 있는 닉네임
   const PAGE = 50;
 
   const LINK_EMAIL = 'beatlog.linkEmail';
@@ -28,11 +32,14 @@ const Community = (() => {
     status: 'off',        // off | connecting | ready | error
     error: '',
     uid: '',
+    isAdmin: false,
     user: null,           // { uid, email, anon, verified }
     authReady: false,
     posts: [],
 
     get nick() { return localStorage.getItem('beatlog.nick') || ''; },
+    /** 관리자 전용 닉네임(cupompu)은 관리자만 */
+    nickAllowed(n) { return C.isAdmin || !RESERVED_NICKS.includes(String(n || '').trim().toLowerCase()); },
     set nick(v) { localStorage.setItem('beatlog.nick', String(v).trim().slice(0, 20)); },
 
     onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
@@ -210,11 +217,14 @@ const Community = (() => {
 
     async createPost({ category, game, title, body, attach }) {
       need();
+      if (!C.nickAllowed(C.nick)) throw new Error('운영자 닉네임은 쓸 수 없습니다. 설정에서 닉네임을 바꿔 주세요');
+      if (category === 'notice' && !C.isAdmin) throw new Error('공지는 관리자만 쓸 수 있습니다');
       const doc = {
         uid: C.uid, nick: C.nick || '익명', category, game, title, body,
         createdAt: fb.serverTimestamp(), likes: [], commentCount: 0,
       };
       if (attach) doc.attach = attach.slice(0, 2000);
+      if (C.isAdmin) doc.admin = true;
       await fb.addDoc(fb.collection(db, 'posts'), doc);
     },
 
@@ -234,7 +244,10 @@ const Community = (() => {
 
     async addComment(postId, text) {
       need();
-      await fb.addDoc(fb.collection(db, 'posts', postId, 'comments'), { uid: C.uid, nick: C.nick || '익명', text, createdAt: fb.serverTimestamp() });
+      if (!C.nickAllowed(C.nick)) throw new Error('운영자 닉네임은 쓸 수 없습니다. 설정에서 닉네임을 바꿔 주세요');
+      const c = { uid: C.uid, nick: C.nick || '익명', text, createdAt: fb.serverTimestamp() };
+      if (C.isAdmin) c.admin = true;
+      await fb.addDoc(fb.collection(db, 'posts', postId, 'comments'), c);
       await fb.updateDoc(fb.doc(db, 'posts', postId), { commentCount: fb.increment(1) });
     },
 
@@ -249,8 +262,17 @@ const Community = (() => {
     C.user = u ? { uid: u.uid, email: u.email || '', anon: u.isAnonymous, verified: !!u.emailVerified } : null;
     C.uid = u ? u.uid : '';
     C.authReady = true;
+    C.isAdmin = false;
+    checkAdmin(u);
     if (typeof Sync !== 'undefined') Sync.authChanged(C.user);
     emit();
+  }
+
+  async function checkAdmin(u) {
+    if (!u || u.isAnonymous || !u.emailVerified || !u.email || !(window.crypto && crypto.subtle)) return;
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(u.email.trim().toLowerCase()));
+    const hex = [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    if (hex === ADMIN_HASH && auth.currentUser && auth.currentUser.uid === u.uid) { C.isAdmin = true; emit(); }
   }
 
   const AUTH_MSG = {

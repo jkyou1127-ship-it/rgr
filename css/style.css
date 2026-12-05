@@ -319,3 +319,8 @@ dialog h2 { margin-bottom: 14px; }
 .choice { display: flex; flex-direction: column; gap: 8px; margin: 14px 0; }
 .choice .btn { justify-content: space-between; white-space: normal; text-align: left; padding: 10px 13px; }
 .choice .btn small { font-weight: 400; opacity: .75; }
+
+/* 관리자 · 공지 */
+.badge.admin { background: var(--text); color: var(--bg); border-left: 0; }
+.item.notice-post .item-title { font-weight: 800; }
+.item.notice-post { background: color-mix(in srgb, var(--accent) 8%, transparent); }
