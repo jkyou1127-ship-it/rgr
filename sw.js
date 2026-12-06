@@ -1,7 +1,6 @@
-/* BEATLOG 서비스 워커: 앱 파일을 캐시에 두고 오프라인에서도 열리게 한다.
- * 앱 안 업데이트(js/updater.js)는 새 버전 파일을 같은 캐시(beatlog-shell)에 넣는다.
- * 이 파일이 바뀌면(호스팅된 파일이 바뀌면) 캐시를 호스팅된 파일로 다시 채운다.
- * sw-rev: 14
+/* BEATLOG 서비스 워커: 웹은 항상 서버의 최신 파일을 쓰고(네트워크 먼저), 인터넷이 없을 때만 저장해 둔 파일로 연다.
+ * 그래서 웹에는 따로 업데이트 기능이 없다. 서버에서 받을 때마다 캐시(beatlog-shell)를 새 파일로 바꿔 둔다.
+ * sw-rev: 15
  */
 const SHELL_CACHE = 'beatlog-shell';
 const SHELL = [
@@ -23,10 +22,11 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  // 네트워크 먼저 (브라우저 HTTP 캐시도 건너뛰고 서버에 확인). 안 되면 저장해 둔 파일.
   e.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req).then((res) => {
-      if (res.ok) caches.open(SHELL_CACHE).then((c) => c.put(req, res.clone()));
+    fetch(req, { cache: 'no-cache' }).then((res) => {
+      if (res.ok) { const copy = res.clone(); caches.open(SHELL_CACHE).then((c) => c.put(req, copy)); }
       return res;
-    }).catch(() => caches.match('index.html'))),
+    }).catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || caches.match('index.html'))),
   );
 });

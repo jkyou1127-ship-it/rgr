@@ -586,7 +586,12 @@
         </div>
       </section>
 
-      <section class="panel">
+      ${Updater.isWeb() ? `<section class="panel">
+        <h3>버전</h3>
+        <p>지금 빌드 <b>${esc(APP_VERSION_LABEL)}</b> <span class="muted small">· 코드 ${VERSION_CODE}</span></p>
+        <p class="muted small">웹은 열 때마다 알아서 최신 버전으로 열려요. 따로 업데이트할 필요 없어요.</p>
+        <div class="row"><a class="btn" href="#changelog" data-nav="changelog">업데이트 내역</a></div>
+      </section>` : `<section class="panel">
         <h3>업데이트</h3>
         <p>지금 빌드 <b>${esc(APP_VERSION_LABEL)}</b> <span class="muted small">· 코드 ${VERSION_CODE}</span></p>
         <div class="row">
@@ -595,7 +600,7 @@
         </div>
         <label class="check"><input type="checkbox" data-act="update-auto" ${Updater.auto ? 'checked' : ''}> 자동 업데이트 <span class="muted small">(켜면 앱을 켤 때 묻지 않고 바로 설치)</span></label>
         <p class="muted small" id="channels">서버 버전 확인 중…</p>
-      </section>
+      </section>`}
 
       <section class="panel">
         <h3>오락실</h3>
@@ -1309,9 +1314,14 @@
   showWhatsNew();
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    // 웹: 서비스 워커는 인터넷이 없을 때만 저장해 둔 파일을 준다(평소엔 항상 서버의 최신 파일). 업데이트 기능은 따로 없다.
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+    }).catch(() => {});
   }
-  // ControlPad처럼: 켤 때와 화면이 다시 보일 때(10분에 한 번까지) 새 버전을 조용히 확인한다.
-  Updater.autoCheck(updateUi);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) Updater.autoCheck(updateUi); });
+  // APK · PC 앱만: 켤 때와 화면이 다시 보일 때(10분에 한 번까지) 새 버전을 조용히 확인한다(ControlPad 방식).
+  if (!Updater.isWeb()) {
+    Updater.autoCheck(updateUi);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) Updater.autoCheck(updateUi); });
+  }
 })();

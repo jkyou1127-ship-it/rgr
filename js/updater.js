@@ -2,7 +2,8 @@
  *
  * 채널은 하나(release/)다(알파 · 정식 구분 없음). 베타 기간(BEAT 12까지)에는 이름에 BETA 가 붙었다(js/version.js 의 BETA). 2026-12-05 베타 종료.
  * release/version.json 을 보고 versionCode 가 지금보다 크면 app/ 아래 파일을 받아 바꾼다.
- *   - 웹 · 모바일(PWA): 받은 파일을 서비스 워커 캐시에 넣고 새로고침한다.
+ *   - 웹 · 모바일(PWA): 앱 안 업데이트를 하지 않는다. 열 때마다 서버(GitHub Pages)의 최신 파일을 쓴다(sw.js 가 네트워크 먼저).
+ *     (아래 install() 의 웹 경로는 남아 있지만 부르지 않는다)
  *   - PC(Electron): 데스크톱 앱이 파일을 받아 저장하고 다시 시작한다.
  *   - Android 앱(APK): apk.json 을 보고 BEATLOG.apk 를 받아 설치한다(ControlPad와 같음).
  *     APK는 GitHub Actions(.github/workflows/android.yml)가 빌드해 채널 폴더에 넣는다.
@@ -67,6 +68,8 @@ const Updater = (() => {
     base: () => BASE,
     installedLabel: () => APP_VERSION_LABEL,
     isAndroidApp: () => !!window.beatlogAndroid,
+    /** 웹(브라우저 · 설치한 웹 앱 · iOS): 앱 안 업데이트 없이 열 때마다 서버의 최신 파일을 쓴다 */
+    isWeb: () => !window.beatlogAndroid && !window.beatlogDesktop,
     /** 각 채널의 APK 주소 (웹에서 APK 다운로드 링크로도 쓴다) */
     apkUrl: () => `${BASE}BEATLOG.apk`,
     /** Windows PC 앱 (설치 없이 실행하는 exe) */
