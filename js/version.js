@@ -12,9 +12,9 @@
  * (맨 위 항목의 version은 CODENAME과 같아야 한다). 그다음 scripts/publish.sh "바뀐 점".
  */
 const APP_NAME = 'BEATLOG';
-const VERSION_CODE = 20;
-const CODENAME = 'op20';
-const BUILD = '1.6';
+const VERSION_CODE = 21;
+const CODENAME = 'op21';
+const BUILD = '1.7';
 /**
  * 베타 기간 표시. 베타 동안 true 로 두고 빌드 이름에 BETA 를 붙였다(예: BEAT 03 BETA (op03)).
  * 2026-12-05 10:26 (KST) 베타 종료 선언. 마지막 베타는 BEAT 13 BETA (op13), 정식은 1.0 (op14) 부터. 비교에는 쓰지 않는다(VERSION_CODE 로 비교).
@@ -30,6 +30,18 @@ const APP_VERSION_LABEL = versionLabel(BUILD, CODENAME, BETA);
 
 /** 버전별로 바뀐 점. code = VERSION_CODE, version = 코드명, build = 빌드 번호, date = 낸 날(한국 시간). */
 const CHANGELOG = [
+  {
+    code: 21,
+    version: 'op21',
+    build: '1.7',
+    beta: false,
+    date: '2026-12-06',
+    notes: [
+      '홈 대시보드에 최근 2주 실패 원인 Top 3 (비율 막대)',
+      '오늘 각 잡으면 바로 깰 수 있는 곡: 목표까지 1% 이내인 곡을 골라 보여 주고(🔥 0.5% 이내), 눌러서 오늘 목표에 바로 넣기',
+      '기본 실패 태그에 노브 미스 추가 (새로 시작할 때)',
+    ],
+  },
   {
     code: 20,
     version: 'op20',

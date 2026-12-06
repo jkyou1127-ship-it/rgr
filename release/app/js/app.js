@@ -228,6 +228,62 @@
   }
 
   /* ---------- 뷰: 홈 ---------- */
+  /* ---------- 대시보드: 실패 태그 Top 3 · 오늘의 추천 연습곡 ---------- */
+  /** 최근 n일 실패 태그 비율 (태그가 붙은 횟수 전체 중 몇 %) */
+  function tagTop(days = 14, n = 3) {
+    const rows = countBy(D.fails.filter((f) => daysAgo(f.date) < days), (f) => f.tags);
+    const total = rows.reduce((t, [, c]) => t + c, 0);
+    return { total, top: rows.slice(0, n).map(([tag, c]) => ({ tag, count: c, pct: Math.round((c / total) * 100) })) };
+  }
+
+  /** 목표까지 1% 이내로 남은 곡: maimai(목표 랭크), 사볼 · 집볼(다음 등급), 직접 추가 게임(% 점수와 % 목표) */
+  function nearGoals(limit = 8) {
+    const out = [];
+    for (const m of D.maimai.songs) {
+      if (!m.goalRank || maiMet(m)) continue;
+      const gap = rankMin(m.goalRank) - (m.achievement || 0);
+      if (gap > 0 && gap <= 1) out.push({ game: 'maimai', song: m.title, chart: m.chart, target: m.goalRank, now: `${(m.achievement || 0).toFixed(4)}%`, gap, gapText: `−${gap.toFixed(4)}%` });
+    }
+    for (const x of sv().songs) {
+      if (x.score == null) continue;
+      const next = [...SV_GRADES].reverse().find(([min]) => min > x.score);
+      if (!next) continue;
+      const gap = (next[0] - x.score) / 100000; // 1,000만 점 = 100%
+      if (gap > 0 && gap <= 1) out.push({ game: x.platform === 'arcade' ? 'sdvx' : 'sdvxpc', song: x.song, chart: `${x.chart}${x.level ? ' ' + x.level : ''}`, target: next[1], now: x.score.toLocaleString(), gap, gapText: `−${(next[0] - x.score).toLocaleString()}점` });
+    }
+    const num = (t) => { const m = String(t || '').replace(/,/g, '').match(/(\d+(?:\.\d+)?)\s*%/); return m ? Number(m[1]) : null; };
+    for (const r of D.customRecords) {
+      const a = num(r.score); const g = num(r.goal);
+      if (a == null || g == null) continue;
+      const gap = g - a;
+      if (gap > 0 && gap <= 1) out.push({ game: r.game, song: r.song, chart: r.chart, target: r.goal, now: r.score, gap, gapText: `−${gap.toFixed(2)}%` });
+    }
+    return out.sort((a, b) => a.gap - b.gap).slice(0, limit);
+  }
+
+  function dashTop() {
+    const tt = tagTop();
+    const near = nearGoals();
+    return `<section class="dash">
+      <div class="dash-box">
+        <h3>최근 2주 실패 원인 Top 3</h3>
+        ${tt.top.length ? `<ol class="tag-top">${tt.top.map((t) => `<li><span class="tt-name">${esc(t.tag)}</span><span class="tt-bar"><i style="width:${t.pct}%"></i></span><b class="num">${t.pct}%</b></li>`).join('')}</ol>
+          <p class="muted small">태그 ${tt.total}개 기준 · <a href="#weak" data-nav="weak">약점 분석 보기</a></p>`
+          : '<p class="muted small">최근 2주 실패 기록이 없어요. 실패할 때 태그를 달아 두면 여기에 모여요.</p>'}
+      </div>
+      <div class="dash-box">
+        <h3>오늘 각 잡으면 바로 깰 수 있는 곡</h3>
+        ${near.length ? `<ul class="near">${near.map((n, i) => `<li>
+            <span class="badge ${badgeClass(n.game)}">${esc(gameName(n.game))}</span>
+            <span class="near-main"><b>${esc(n.song)}</b> ${n.chart ? `<span class="muted">${esc(n.chart)}</span>` : ''}<br><span class="small">${esc(n.now)} → ${esc(n.target)} <b class="${n.gap <= 0.5 ? 'ng' : ''}">${esc(n.gapText)}</b>${n.gap <= 0.5 ? ' 🔥' : ''}</span></span>
+            <button class="btn sm" data-act="near-goal" data-i="${i}" title="오늘 목표에 넣기">+ 오늘 목표</button>
+          </li>`).join('')}</ul>
+          <p class="muted small">목표까지 1% 이내로 남은 곡이에요. 🔥 는 0.5% 이내.</p>`
+          : '<p class="muted small">목표까지 1% 이내인 곡이 아직 없어요. maimai 목표 랭크, 사볼 · 집볼 점수, 직접 추가 게임의 % 점수와 % 목표를 기록하면 여기에 떠요.</p>'}
+      </div>
+    </section>`;
+  }
+
   function viewHome() {
     const lastLadder = [...D.djmax.ladder].sort(bySeasonDesc)[0];
     const mDone = D.djmax.missions.reduce((s, m) => s + (m.done || 0), 0);
@@ -253,6 +309,7 @@
           <button class="btn" data-act="fail-add">실패 기록</button>
         </div>
       </section>
+      ${dashTop()}
       ${isAndroidWeb() && !isStandalone() && !localStorage.getItem('beatlog.hideAndroidBox') ? `<div class="notice">Android 앱으로도 쓸 수 있습니다 <span class="row" style="margin:0"><button class="btn sm primary" data-act="pwa-install">웹 앱 설치</button><a class="btn sm" href="${Updater.apkUrl()}" download>APK 받기</a><button class="btn sm ghost" data-act="hide-android-box">닫기</button></span></div>` : ''}
       <div class="cards">
         <article class="card game-djmax" data-nav="records" data-tab="djmax">
@@ -1411,6 +1468,13 @@
     'svs-edit': (el) => svSongForm(find(sv().songs, el.dataset.id)),
     'svs-del': (el) => confirmDelete('곡 기록', () => { remove(sv().songs, el.dataset.id); commit('삭제했습니다'); }),
     'photo-view': (el) => viewPhoto(el.dataset.photo),
+    'near-goal': (el) => {
+      const n = nearGoals()[Number(el.dataset.i)];
+      if (!n) return;
+      if (D.goals.some((g) => g.date === today() && g.song === n.song && g.game === n.game && !g.done)) { toast('이미 오늘 목표에 있어요'); return; }
+      D.goals.push({ id: Store.uid(), done: false, date: today(), game: n.game, song: n.song, chart: n.chart || '', target: n.target, arcade: D.prefs.arcade || '' });
+      commit(`${n.song} 을(를) 오늘 목표에 넣었어요`);
+    },
     'sv-server': (el) => { D.prefs.svServer = el.dataset.tab; commit(null); },
     'mai-add': () => maiForm(),
     'mai-edit': (el) => maiForm(find(D.maimai.songs, el.dataset.id)),

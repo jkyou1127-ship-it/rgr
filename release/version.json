@@ -1,9 +1,9 @@
 {
-  "versionCode": 20,
-  "versionName": "op20",
-  "build": "1.6",
+  "versionCode": 21,
+  "versionName": "op21",
+  "build": "1.7",
   "beta": false,
-  "notes": "공지 게임 칸 기본 공지, 공지는 관리자 표시 있을 때만",
+  "notes": "실패 태그 Top 3, 오늘의 추천 연습곡",
   "files": [
     "index.html",
     "manifest.webmanifest",
