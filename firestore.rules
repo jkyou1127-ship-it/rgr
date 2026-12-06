@@ -2,7 +2,7 @@ rules_version = '2';
 
 // BEATLOG 커뮤니티 규칙 — Firebase 콘솔 > Firestore Database > 규칙 에 붙여 넣고 게시한다.
 // 커뮤니티: 누구나 읽고, 로그인(익명 포함)한 사람만 쓰며, 자기 글 · 댓글만 지울 수 있다.
-// 동기화(users/{uid}): 이메일로 로그인한 본인만 읽고 쓴다.
+// 동기화(users/{uid}, 성과 사진 users/{uid}/photos): 이메일로 로그인한 본인만 읽고 쓴다.
 // 관리자: 인증된 관리자 이메일로 로그인한 계정(이메일은 SHA-256 으로만 적는다). 모든 글 · 댓글 삭제, 공지 쓰기,
 //         관리자 표시, cupompu 가 들어간 닉네임은 관리자만. (관리자 표시는 앱이 닉네임에 cupompu 가 있을 때만 붙인다)
 service cloud.firestore {
@@ -16,6 +16,22 @@ service cloud.firestore {
     }
     function nickOk(n) { return !n.lower().matches('.*cupompu.*') || isAdmin(); }
     function adminFlagOk(d) { return !('admin' in d) || (d.admin == true && isAdmin()); }
+    // 서버 점검(업데이트 중): 켜져 있으면 관리자 말고는 글 · 댓글을 못 쓴다.
+    function maint() {
+      return exists(/databases/$(database)/documents/config/status)
+        && get(/databases/$(database)/documents/config/status).data.maintenance == true;
+    }
+    function writable() { return !maint() || isAdmin(); }
+
+    // 서버 점검 상태: 누구나 읽고, 관리자만 바꾼다.
+    match /config/status {
+      allow read: if true;
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['maintenance', 'message', 'updatedAt'])
+        && request.resource.data.maintenance is bool
+        && request.resource.data.message is string && request.resource.data.message.size() <= 200
+        && request.resource.data.updatedAt == request.time;
+    }
 
     match /users/{uid} {
       allow read, delete: if signedIn() && request.auth.uid == uid;
@@ -28,10 +44,21 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
     }
 
+    // 성과 사진(users/{uid}/photos/{photoId}): 본인만. 사진은 JPEG 를 base64 글자로 넣는다(1MB 미만).
+    match /users/{uid}/photos/{photoId} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && request.resource.data.keys().hasOnly(['data', 'type', 'createdAt'])
+        && request.resource.data.data is string && request.resource.data.data.size() <= 1000000
+        && request.resource.data.type is string && request.resource.data.type.size() <= 40
+        && request.resource.data.createdAt is int;
+    }
+
     match /posts/{postId} {
       allow read: if true;
 
-      allow create: if signedIn()
+      allow create: if signedIn() && writable()
         && request.resource.data.keys().hasOnly(['uid', 'nick', 'category', 'game', 'title', 'body', 'attach', 'createdAt', 'likes', 'commentCount', 'admin'])
         && request.resource.data.uid == request.auth.uid
         && text(request.resource.data.nick, 20) && nickOk(request.resource.data.nick)
@@ -60,7 +87,7 @@ service cloud.firestore {
 
       match /comments/{commentId} {
         allow read: if true;
-        allow create: if signedIn()
+        allow create: if signedIn() && writable()
           && request.resource.data.keys().hasOnly(['uid', 'nick', 'text', 'createdAt', 'admin'])
           && request.resource.data.uid == request.auth.uid
           && text(request.resource.data.nick, 20) && nickOk(request.resource.data.nick)

@@ -12,7 +12,22 @@ const Theme = (() => {
   ];
   const MODES = [['dark', '밤 (다크)'], ['light', '종이 (라이트)'], ['system', '기기 설정 따라']];
 
-  let cur = { mode: 'dark', accent: 'yellow', custom: '#f2c200' };
+  /* 테마 10종. base = 밝은지 어두운지(나머지 색은 그쪽 기본값을 쓴다). 고르면 모드 · 강조색 대신 테마 색을 쓴다. */
+  const SKINS = [
+    { id: 'arcade', name: '오락실 밤', base: 'dark', accent: '#27e1ff', bg: '#0b0e1a', surface: '#11162a', surface2: '#19203a', line: '#2a3358', text: '#e6ecff', text2: '#8590b8' },
+    { id: 'blueprint', name: '설계도', base: 'dark', accent: '#ffffff', bg: '#123a7a', surface: '#164489', surface2: '#1c4f9c', line: '#5b86c9', text: '#f2f6ff', text2: '#b4c8ec' },
+    { id: 'chalk', name: '칠판', base: 'dark', accent: '#f5e663', bg: '#1f3a2e', surface: '#244236', surface2: '#2b4d3f', line: '#4d6e5f', text: '#eef2ea', text2: '#a9bcae' },
+    { id: 'terminal', name: '터미널', base: 'dark', accent: '#39ff6a', bg: '#050805', surface: '#0a100a', surface2: '#101a10', line: '#1f3a22', text: '#b8ffc4', text2: '#5fae6d' },
+    { id: 'sunset', name: '노을', base: 'dark', accent: '#ff8a3d', bg: '#1d1226', surface: '#261831', surface2: '#311f3f', line: '#4a3258', text: '#f6e9f2', text2: '#b49ab9' },
+    { id: 'coffee', name: '커피', base: 'dark', accent: '#e0a458', bg: '#1b1410', surface: '#231a15', surface2: '#2d221b', line: '#46362b', text: '#f1e6da', text2: '#a8968a' },
+    { id: 'soda', name: '크림 소다', base: 'light', accent: '#e8453c', bg: '#e9f6ef', surface: '#f6fbf8', surface2: '#d6eee1', line: '#a9d3bd', text: '#16302a', text2: '#557568' },
+    { id: 'news', name: '신문', base: 'light', accent: '#111111', bg: '#ecebe6', surface: '#f6f5f1', surface2: '#dddbd3', line: '#a9a69c', text: '#141414', text2: '#5e5c55' },
+    { id: 'sakura', name: '벚꽃', base: 'light', accent: '#d63c78', bg: '#fbeff3', surface: '#fff8fa', surface2: '#f5dde6', line: '#e5b6c7', text: '#3a1d29', text2: '#8a6474' },
+    { id: 'sea', name: '바다', base: 'light', accent: '#00838f', bg: '#e8f3f8', surface: '#f5fafc', surface2: '#d3e7f0', line: '#a5c9d8', text: '#0f2a36', text2: '#4f7282' },
+  ];
+  const VARS = { bg: '--bg', surface: '--surface', surface2: '--surface-2', line: '--line', text: '--text', text2: '--text-2' };
+
+  let cur = { mode: 'dark', accent: 'yellow', custom: '#f2c200', skin: '' };
   try { cur = Object.assign(cur, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* 기본값 */ }
 
   const mq = window.matchMedia('(prefers-color-scheme: light)');
@@ -26,17 +41,24 @@ const Theme = (() => {
     return (ACCENTS.find((a) => a.id === cur.accent) || ACCENTS[0]).color;
   }
 
+  const skinOf = () => SKINS.find((s) => s.id === cur.skin) || null;
+
   function apply() {
     const root = document.documentElement;
-    const mode = resolvedMode();
+    const skin = skinOf();
+    const mode = skin ? skin.base : resolvedMode();
     root.dataset.theme = mode;
-    const c = accentColor();
+    if (skin) root.dataset.skin = skin.id; else delete root.dataset.skin;
+    for (const [k, v] of Object.entries(VARS)) {
+      if (skin) root.style.setProperty(v, skin[k]); else root.style.removeProperty(v);
+    }
+    const c = skin ? skin.accent : accentColor();
     root.style.setProperty('--accent', c);
     // 밝은 강조색 위에는 검은 글자, 어두운 강조색 위에는 흰 글자
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255);
     root.style.setProperty('--on-accent', 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.45 ? '#111' : '#fff');
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = mode === 'light' ? '#f3f0e6' : '#0f0f0e';
+    if (meta) meta.content = skin ? skin.bg : mode === 'light' ? '#f3f0e6' : '#0f0f0e';
   }
 
   function set(patch) {
@@ -48,5 +70,5 @@ const Theme = (() => {
   mq.addEventListener('change', () => cur.mode === 'system' && apply());
   apply();
 
-  return { ACCENTS, MODES, get current() { return { ...cur }; }, set, apply };
+  return { ACCENTS, MODES, SKINS, get current() { return { ...cur }; }, set, apply };
 })();

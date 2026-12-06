@@ -177,11 +177,11 @@
 
   /** 사진이 있는 기록에 붙는 📷 버튼 */
   const photoBtn = (r) => (r && r.photo ? `<button class="icon photo-btn" data-act="photo-view" data-photo="${esc(r.photo)}" aria-label="사진 보기" title="사진 보기">📷</button>` : '');
-  const photoField = () => ({ name: 'photo', label: '성과 사진', type: 'photo', hint: '결과 화면 사진을 붙여 두세요. 사진은 이 기기에만 저장돼요.' });
+  const photoField = () => ({ name: 'photo', label: '성과 사진', type: 'photo', hint: '결과 화면 사진을 붙여 두세요. 로그인해 두면 계정에도 올라가서 다른 기기에서도 보여요.' });
   function fillPhotos(root) {
     root.querySelectorAll('img[data-photo]').forEach((img) => Photos.url(img.dataset.photo).then((u) => {
       if (u) img.src = u;
-      else img.replaceWith(Object.assign(document.createElement('p'), { className: 'muted small', textContent: '이 기기에는 사진이 없어요. 다른 기기에서 붙인 사진이에요.' }));
+      else img.replaceWith(Object.assign(document.createElement('p'), { className: 'muted small', textContent: '사진을 불러오지 못했어요. 다른 기기에서 붙인 사진이면, 같은 계정으로 로그인하고 인터넷에 연결된 상태로 다시 열어 보세요.' }));
     }).catch(() => {}));
   }
   function viewPhoto(pid) {
@@ -194,17 +194,21 @@
   /* ---------- 집계 ---------- */
   /** 사볼 · 집볼은 기록을 같이 쓴다. 기록마다 platform('arcade' | 'pc')이 붙는다. */
   const sv = () => D.sdvx;
-  const svPlat = () => (state.recordsTab === 'sdvxpc' ? 'pc' : 'arcade');
-  const platChip = (p) => `<span class="chip">${p === 'pc' ? '집볼' : '사볼'}</span>`;
-  const SV_PLATS = [['arcade', '사볼 (아케이드)'], ['pc', '집볼 (PC)']];
+  /* 스킬 애널라이저는 사볼 · 집볼 USTA(한섭) · 집볼 코나스테(일섭) 따로, 곡별 성과는 같이 쌓는다 */
+  const SV_PLATS = [['arcade', '사볼 (아케이드)'], ['usta', '집볼 USTA (한섭)'], ['konaste', '집볼 코나스테 (일섭)']];
+  const SV_SHORT = { arcade: '사볼', usta: '집볼 USTA', konaste: '집볼 코나스테' };
+  const svPlat = () => (state.recordsTab === 'sdvxpc' ? (D.prefs.svServer === 'konaste' ? 'konaste' : 'usta') : 'arcade');
+  const platChip = (p) => `<span class="chip">${esc(SV_SHORT[p] || '사볼')}</span>`;
+  const svCur = (p = svPlat()) => (D.sdvx.currentBy || {})[p] || '';
+  function setSvCur(p, v) { D.sdvx.currentBy[p] = v; if (p === 'arcade') D.sdvx.current = v; }
   const SV_CHARTS = ['NOV', 'ADV', 'EXH', 'MXM', 'INF', 'GRV', 'HVN', 'VVD', 'XCD', 'ULT'];
   const SV_MARKS = [['', '-'], ['crash', '실패'], ['comp', '클리어'], ['ex', '하드 클리어'], ['uc', 'UC'], ['puc', 'PUC']];
   const SV_GRADES = [[9900000, 'S'], [9800000, 'AAA+'], [9700000, 'AAA'], [9500000, 'AA+'], [9300000, 'AA'], [9000000, 'A+'], [8700000, 'A'], [7500000, 'B'], [6500000, 'C'], [0, 'D']];
   const svGrade = (score) => (score == null ? '-' : SV_GRADES.find(([m]) => score >= m)[1]);
 
-  function sdvxStats() {
+  function sdvxStats(p = svPlat()) {
     return SDVX_LEVELS.map((lv) => {
-      const at = sv().attempts.filter((a) => a.level === lv);
+      const at = sv().attempts.filter((a) => a.platform === p && a.level === lv);
       const clears = at.filter((a) => a.cleared).length;
       return { level: lv, tries: at.length, clears, rate: pct(clears, at.length) };
     }).filter((s) => s.tries > 0);
@@ -227,8 +231,8 @@
     const lastLadder = [...D.djmax.ladder].sort(bySeasonDesc)[0];
     const mDone = D.djmax.missions.reduce((s, m) => s + (m.done || 0), 0);
     const mTotal = D.djmax.missions.reduce((s, m) => s + (m.total || 0), 0);
-    const svStats = sdvxStats();
-    const bestClear = [...SDVX_LEVELS].reverse().find((lv) => sv().attempts.some((a) => a.level === lv && a.cleared));
+    const svStats = sdvxStats('arcade');
+    const bestClear = [...SDVX_LEVELS].reverse().find((lv) => sv().attempts.some((a) => a.platform === 'arcade' && a.level === lv && a.cleared));
     const mai = D.maimai.songs;
     const maiAvg = mai.length ? (mai.reduce((s, x) => s + (x.achievement || 0), 0) / mai.length).toFixed(4) : null;
     const sssp = mai.filter((x) => x.achievement >= 100.5).length;
@@ -258,7 +262,7 @@
         </article>
         <article class="card game-sdvx" data-nav="records" data-tab="sdvx">
           <h3><i class="dot"></i>사볼 · 스킬 애널라이저</h3>
-          <div class="stat">${sv().current ? `${fmtLevel(sv().current)} 도전 중` : bestClear ? fmtLevel(bestClear) : '-'}</div>
+          <div class="stat">${svCur('arcade') ? `${fmtLevel(svCur('arcade'))} 도전 중` : bestClear ? fmtLevel(bestClear) : '-'}</div>
           <p>${bestClear ? `최고 합격 ${fmtLevel(bestClear)}` : '합격 기록 없음'}</p>
           <p>${svStats.length ? svStats.slice(-1).map((s) => `${fmtLevel(s.level)} 클리어율 ${s.rate}%`)[0] : '도전 기록 없음'}</p>
         </article>
@@ -440,31 +444,34 @@
 
   function recSdvx() {
     const S = sv();
-    const stats = sdvxStats();
-    const recent = [...S.attempts].sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 30);
+    const P = svPlat();
+    const cur = svCur(P);
+    const stats = sdvxStats(P);
+    const mine = S.attempts.filter((a) => a.platform === P);
+    const recent = [...mine].sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 30);
     const songs = [...S.songs].sort((a, b) => (b.score || 0) - (a.score || 0));
     const markLabel = Object.fromEntries(SV_MARKS);
     const gradeRows = SV_GRADES.map(([, g]) => ({ label: g, value: songs.filter((x) => svGrade(x.score) === g).length })).filter((r) => r.value);
-    const nPc = S.attempts.filter((a) => a.platform === 'pc').length + S.songs.filter((a) => a.platform === 'pc').length;
-    const nAll = S.attempts.length + S.songs.length;
     return `
-      <p class="muted small">사볼(아케이드)과 집볼(PC) 기록은 같이 쌓여요. 기록마다 어디서 했는지 표시돼요.${nAll ? ` 사볼 ${nAll - nPc}개 · 집볼 ${nPc}개` : ''}</p>
+      ${state.recordsTab === 'sdvxpc' ? `<div class="seg sv-server" role="tablist">${[['usta', 'USTA (한섭)'], ['konaste', '코나스테 (일섭)']].map(([k, l]) => `<button role="tab" class="${P === k ? 'on' : ''}" data-act="sv-server" data-tab="${k}">${l}</button>`).join('')}</div>` : ''}
+      <h2 class="sv-title">${esc(SV_SHORT[P])} 스킬 애널라이저</h2>
       <div class="current-box">
         <label for="sdvxCurrent">지금 도전 중인 단</label>
-        <select id="sdvxCurrent" data-act="sdvx-current"><option value="">선택 안 함</option>${SDVX_LEVELS.map((l) => `<option value="${l}" ${S.current === l ? 'selected' : ''}>${fmtLevel(l)}</option>`).join('')}</select>
-        ${S.current ? (() => { const st = stats.find((x) => x.level === S.current); const best = Math.max(0, ...S.attempts.filter((a) => a.level === S.current).map((a) => a.rate || 0)); return `<span class="muted">${st ? `${st.tries}회 도전 · ${st.clears}회 합격 · 최고 달성률 ${best}%` : '아직 도전 기록 없음'}</span>`; })() : ''}
+        <select id="sdvxCurrent" data-act="sdvx-current"><option value="">선택 안 함</option>${SDVX_LEVELS.map((l) => `<option value="${l}" ${cur === l ? 'selected' : ''}>${fmtLevel(l)}</option>`).join('')}</select>
+        ${cur ? (() => { const st = stats.find((x) => x.level === cur); const best = Math.max(0, ...mine.filter((a) => a.level === cur).map((a) => a.rate || 0)); return `<span class="muted">${st ? `${st.tries}회 도전 · ${st.clears}회 합격 · 최고 달성률 ${best}%` : '아직 도전 기록 없음'}</span>`; })() : ''}
       </div>
-      <div class="sub-head"><h2>스킬 애널라이저 단별 클리어율</h2><button class="btn sm primary" data-act="sdvx-add">+ 도전 기록</button></div>
-      ${barChart(stats.map((x) => ({ label: fmtLevel(x.level), value: x.rate, sub: `${x.clears}/${x.tries}` })), { unit: '%', max: 100, empty: '도전 기록을 추가하면 단별 클리어율이 계산됩니다.' })}
+      <div class="sub-head"><h2>단별 클리어율</h2><button class="btn sm primary" data-act="sdvx-add">+ 도전 기록</button></div>
+      ${barChart(stats.map((x) => ({ label: fmtLevel(x.level), value: x.rate, sub: `${x.clears}/${x.tries}` })), { unit: '%', max: 100, empty: `${SV_SHORT[P]} 도전 기록을 추가하면 단별 클리어율이 계산됩니다.` })}
       ${recent.length ? `<h3 class="section-title">최근 도전</h3><div class="table-wrap"><table>
-        <thead><tr><th>날짜</th><th>단</th><th>결과</th><th>달성률</th><th>도달</th><th>어디서</th><th>메모</th><th></th></tr></thead>
+        <thead><tr><th>날짜</th><th>단</th><th>결과</th><th>달성률</th><th>도달</th><th>메모</th><th></th></tr></thead>
         <tbody>${recent.map((a) => `<tr>
           <td>${esc(a.date)}</td><td>${fmtLevel(a.level)}</td>
           <td>${a.cleared ? '<span class="ok">✔ 합격</span>' : '<span class="ng">✕ 불합격</span>'}</td>
-          <td>${a.rate != null ? a.rate + '%' : '-'}</td><td>${a.cleared ? '-' : `${a.reached || '-'}곡째`}</td><td>${platChip(a.platform)}</td><td class="muted">${esc(a.note)}</td>
+          <td>${a.rate != null ? a.rate + '%' : '-'}</td><td>${a.cleared ? '-' : `${a.reached || '-'}곡째`}</td><td class="muted">${esc(a.note)}</td>
           <td class="actions">${photoBtn(a)}<button class="icon" data-act="sdvx-edit" data-id="${a.id}" aria-label="수정">✎</button><button class="icon" data-act="sdvx-del" data-id="${a.id}" aria-label="삭제">✕</button></td>
         </tr>`).join('')}</tbody></table></div>` : ''}
 
+      <p class="muted small sv-note">곡별 성과는 사볼 · 집볼(USTA · 코나스테) 기록이 같이 쌓이고, 기록마다 어디서 했는지 표시돼요.</p>
       <div class="sub-head"><h2>곡별 성과</h2><button class="btn sm primary" data-act="svs-add">+ 곡 기록</button></div>
       ${songs.length ? `${barChart(gradeRows, { unit: '곡', caption: '등급 분포' })}
       <div class="table-wrap"><table>
@@ -639,11 +646,15 @@
 
       <section class="panel">
         <h3>테마</h3>
-        <div class="seg">${Theme.MODES.map(([k, l]) => `<button class="${th.mode === k ? 'on' : ''}" data-act="theme-mode" data-mode="${k}">${l}</button>`).join('')}</div>
+        <div class="skins">
+          <button class="skin ${!th.skin ? 'on' : ''}" data-act="theme-skin" data-skin="" style="--sb:#0f0f0e;--ss:#1e1e1c;--sa:${th.accent === 'custom' ? th.custom : (Theme.ACCENTS.find((a) => a.id === th.accent) || Theme.ACCENTS[0]).color};--st:#e9e6df"><i></i>기본 (노트)</button>
+          ${Theme.SKINS.map((s) => `<button class="skin ${th.skin === s.id ? 'on' : ''}" data-act="theme-skin" data-skin="${s.id}" style="--sb:${s.bg};--ss:${s.surface2};--sa:${s.accent};--st:${s.text}"><i></i>${s.name}</button>`).join('')}
+        </div>
+        ${th.skin ? '<p class="muted small">기본 (노트) 테마에서는 밤 · 종이 모드와 형광펜 색을 직접 고를 수 있어요.</p>' : `<div class="seg">${Theme.MODES.map(([k, l]) => `<button class="${th.mode === k ? 'on' : ''}" data-act="theme-mode" data-mode="${k}">${l}</button>`).join('')}</div>
         <div class="swatches">
           ${Theme.ACCENTS.map((a) => `<button class="swatch ${th.accent === a.id ? 'on' : ''}" style="--c:${a.color}" data-act="theme-accent" data-accent="${a.id}" title="${a.name}"><span></span>${a.name}</button>`).join('')}
           <label class="swatch ${th.accent === 'custom' ? 'on' : ''}" title="직접 고르기"><input type="color" value="${th.custom}" data-act="theme-custom">직접</label>
-        </div>
+        </div>`}
       </section>
 
       ${Updater.isWeb() ? `<section class="panel">
@@ -975,7 +986,8 @@
   const COMM_GAMES = GAME_LIST.map((g) => [g.id, g.short]).concat([['etc', '기타']]);
 
   function viewCommunity() {
-    const head = `<div class="view-head"><h1>커뮤니티</h1>${Community.status === 'ready' ? '<button class="btn primary" data-act="post-add">+ 글쓰기</button>' : ''}</div>`;
+    const canWrite = Community.status === 'ready' && (!Community.maintOn || Community.isAdmin);
+    const head = `<div class="view-head"><h1>커뮤니티</h1><span class="row" style="margin:0">${Community.isAdmin ? `<button class="btn" data-act="maint-edit">${Community.maintOn ? '점검 끝내기' : '서버 점검'}</button>` : ''}${canWrite ? '<button class="btn primary" data-act="post-add">+ 글쓰기</button>' : ''}</span></div>`;
     if (!Community.configured) {
       return `${head}<section class="panel"><h3>서버 설정이 필요합니다</h3>
         <p>커뮤니티는 Firebase(익명 로그인 + Firestore)로 동작합니다. <code>js/config.js</code>에 Firebase 웹 앱 설정을 넣고, <code>firestore.rules</code>를 게시하면 열립니다.</p>
@@ -1049,7 +1061,8 @@
     }
     if (kind === 'sdvx' || kind === 'sdvxpc') {
       const top = [...sv().songs].sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 5);
-      return `[사볼 · 집볼 스킬 애널라이저]\n${sv().current ? `${fmtLevel(sv().current)} 도전 중\n` : ''}${sdvxStats().map((s) => `${fmtLevel(s.level)}: ${s.clears}/${s.tries} 합격 (${s.rate}%)`).join('\n') || '도전 기록 없음'}${top.length ? `\n[곡 성과 TOP ${top.length}]\n${top.map((t) => `${t.song} ${t.chart} ${t.level || ''} ${(t.score ?? 0).toLocaleString()} (${svGrade(t.score)})`).join('\n')}` : ''}`;
+      const sa = SV_PLATS.map(([p]) => { const st = sdvxStats(p); return st.length || svCur(p) ? `[${SV_SHORT[p]} 스킬 애널라이저]\n${svCur(p) ? `${fmtLevel(svCur(p))} 도전 중\n` : ''}${st.map((s) => `${fmtLevel(s.level)}: ${s.clears}/${s.tries} 합격 (${s.rate}%)`).join('\n')}` : ''; }).filter(Boolean).join('\n');
+      return `${sa || '[스킬 애널라이저] 도전 기록 없음'}${top.length ? `\n[곡 성과 TOP ${top.length}]\n${top.map((t) => `${t.song} ${t.chart} ${t.level || ''} ${(t.score ?? 0).toLocaleString()} (${svGrade(t.score)})`).join('\n')}` : ''}`;
     }
     if (kind === 'maimai') return `[maimai 목표 곡]\n${[...D.maimai.songs].sort((a, b) => (b.achievement || 0) - (a.achievement || 0)).slice(0, 15).map((s) => `${s.title} ${s.chart} ${(s.achievement || 0).toFixed(4)}% ${maiRank(s.achievement || 0)}${s.fc && s.fc !== '-' ? ' ' + s.fc : ''}`).join('\n') || '곡 기록 없음'}`;
     if (kind === 'weak') return `[최근 30일 약점 TOP 5]\n${countBy(D.fails.filter((f) => daysAgo(f.date) < 30), (f) => f.tags).slice(0, 5).map(([k, v], i) => `${i + 1}. ${k} ${v}회`).join('\n') || '실패 기록 없음'}`;
@@ -1146,9 +1159,12 @@
     $('#versionChip').title = `업데이트 내역 · ${APP_VERSION_LABEL}`;
   }
 
+  /** 서버 점검 중이면 모든 화면 위에 띠를 보여 준다 */
+  const maintBanner = () => (Community.maintOn ? `<div class="maint-banner" role="status"><b>🔧 서버 점검 중 (업데이트 중)</b>${Community.maint.message ? ` · ${esc(Community.maint.message)}` : ''}<span class="small"> 기록은 그대로 쓸 수 있고, 커뮤니티 글쓰기는 점검이 끝나면 돼요.</span></div>` : '');
+
   function render() {
     renderNav();
-    $('#view').innerHTML = VIEWS[state.view]();
+    $('#view').innerHTML = maintBanner() + VIEWS[state.view]();
     if (state.view === 'settings') fillChannels();
   }
 
@@ -1206,6 +1222,7 @@
     'svs-edit': (el) => svSongForm(find(sv().songs, el.dataset.id)),
     'svs-del': (el) => confirmDelete('곡 기록', () => { remove(sv().songs, el.dataset.id); commit('삭제했습니다'); }),
     'photo-view': (el) => viewPhoto(el.dataset.photo),
+    'sv-server': (el) => { D.prefs.svServer = el.dataset.tab; commit(null); },
     'mai-add': () => maiForm(),
     'mai-edit': (el) => maiForm(find(D.maimai.songs, el.dataset.id)),
     'mai-del': (el) => { const s = find(D.maimai.songs, el.dataset.id); confirmDelete(s.title, () => { remove(D.maimai.songs, s.id); commit('삭제했습니다'); }); },
@@ -1221,6 +1238,17 @@
     'fail-edit': (el) => failForm(find(D.fails, el.dataset.id)),
     'fail-del': (el) => { const f = find(D.fails, el.dataset.id); confirmDelete(f.song, () => { remove(D.fails, f.id); commit('삭제했습니다'); }); },
 
+    'maint-edit': () => {
+      if (Community.maintOn) {
+        if (!confirm('서버 점검을 끝낼까요? 모두 다시 글을 쓸 수 있게 돼요.')) return;
+        Community.setMaint(false).then(() => toast('점검을 끝냈어요')).catch((e) => toast(e.message));
+        return;
+      }
+      openForm('서버 점검 (업데이트 중)', [
+        { name: 'message', label: '안내 문구', placeholder: '예: 12/7 02:00 ~ 03:00 업데이트', hint: '켜면 모든 화면 위에 점검 띠가 뜨고, 관리자 말고는 글 · 댓글을 못 써요. 기록 · 동기화는 그대로 돼요.' },
+      ], null, (v) => { Community.setMaint(true, v.message).then(() => toast('서버 점검을 켰어요')).catch((e) => toast(e.message)); }, '점검 시작');
+    },
+    'theme-skin': (el) => { Theme.set({ skin: el.dataset.skin }); render(); },
     'theme-mode': (el) => { Theme.set({ mode: el.dataset.mode }); render(); },
     'theme-accent': (el) => { Theme.set({ accent: el.dataset.accent }); render(); },
     'update-check': () => Updater.check(updateUi, false),
@@ -1314,7 +1342,7 @@
       { name: 'platform', label: '어디서', type: 'select', options: SV_PLATS, half: true },
       { name: 'note', label: '메모' },
       photoField(),
-    ], a || { level: sv().current || '1', platform: svPlat() }, (v) => {
+    ], a || { level: svCur() || '1', platform: svPlat() }, (v) => {
       if (a) Object.assign(a, v); else sv().attempts.push({ id: Store.uid(), ...v });
       commit(v.cleared ? `${fmtLevel(v.level)} 합격` : '저장했습니다');
     });
@@ -1366,7 +1394,7 @@
   document.addEventListener('change', (ev) => {
     const el = ev.target;
     if (el.dataset.act === 'arcade-pick') { D.prefs.arcade = el.value; commit(); }
-    if (el.dataset.act === 'sdvx-current') { sv().current = el.value; commit(null); }
+    if (el.dataset.act === 'sdvx-current') { setSvCur(svPlat(), el.value); commit(null); }
     if (el.dataset.act === 'theme-custom') { Theme.set({ accent: 'custom', custom: el.value }); render(); }
     if (el.dataset.act === 'sync-auto') { Sync.auto = el.checked; toast(el.checked ? '자동 동기화를 켰습니다' : '"지금 동기화"를 누를 때만 동기화합니다'); }
     if (el.dataset.act === 'update-auto') { Updater.auto = el.checked; toast(el.checked ? '자동 업데이트를 켰습니다' : '새 버전이 있으면 먼저 묻습니다'); }
@@ -1390,7 +1418,12 @@
   const initial = location.hash.slice(1);
   if (VIEWS[initial]) state.view = initial;
   render();
-  Community.onChange(() => { if (state.view === 'community' || state.view === 'settings') render(); });
+  let lastMaint = Community.maintOn;
+  Community.onChange(() => {
+    const m = Community.maintOn;
+    if (state.view === 'community' || state.view === 'settings' || m !== lastMaint) render();
+    lastMaint = m;
+  });
   handleLinkOnStart();
 
   // 계정 동기화

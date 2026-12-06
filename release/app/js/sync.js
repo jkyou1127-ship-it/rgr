@@ -30,6 +30,8 @@ const Sync = (() => {
     get auto() { return st.auto !== false; },
     set auto(v) { st.auto = !!v; write(); if (v) S.syncNow(); },
     get active() { return !!watching; },
+    /** 동기화 중인 계정 uid (사진 동기화가 쓴다) */
+    get uid() { return watching; },
     /** 이 기기에서 전에 로그인해 동기화하던 계정이 있는지 (켤 때 바로 연결할지) */
     get wasSignedIn() { return !!st.uid; },
 
@@ -83,6 +85,7 @@ const Sync = (() => {
 
   function watch(uid) {
     watching = uid;
+    if (typeof Photos !== 'undefined') setTimeout(() => Photos.syncAll(), 3000);
     S.status = 'syncing'; emit();
     const { fb, db } = Community._fs();
     unsub = fb.onSnapshot(fb.doc(db, 'users', uid), (snap) => {

@@ -16,3 +16,5 @@ const FIREBASE_CONFIG = {
   messagingSenderId: '128434586042',
   appId: '1:128434586042:web:71dbb8d9f5ddebad669d83',
 };
+/** Firestore 데이터베이스 ID. 콘솔에서 만든 DB 의 ID 가 'default'(괄호 없음)라서 그 이름을 쓴다. '(default)' DB 로 옮기면 '(default)' 로. */
+const FIRESTORE_DB = 'default';

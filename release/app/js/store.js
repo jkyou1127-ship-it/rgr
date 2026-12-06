@@ -11,7 +11,7 @@ function emptyData() {
     schema: 1,
     djmax: { ladder: [], missions: [] },
     /* 사볼 · 집볼 공용. 기록마다 platform('arcade' | 'pc')으로 어디서 했는지 남긴다. */
-    sdvx: { attempts: [], songs: [], current: '' },
+    sdvx: { attempts: [], songs: [], current: '', currentBy: { arcade: '', usta: '', konaste: '' } },
     maimai: { songs: [] },
     customGames: [],
     customRecords: [],
@@ -47,13 +47,17 @@ const Store = {
     const d = Object.assign(base, raw);
     d.djmax = Object.assign({ ladder: [], missions: [] }, d.djmax);
     d.sdvx = Object.assign({ attempts: [], songs: [], current: '' }, d.sdvx);
-    d.sdvx.attempts.forEach((a) => { if (!a.platform) a.platform = 'arcade'; });
-    d.sdvx.songs.forEach((a) => { if (!a.platform) a.platform = 'arcade'; });
+    /* platform: arcade(사볼) | usta(집볼 한섭) | konaste(집볼 일섭). 1.2 의 'pc' 는 USTA 로 본다 */
+    const plat = (a) => { if (!a.platform) a.platform = 'arcade'; else if (a.platform === 'pc') a.platform = 'usta'; };
+    d.sdvx.attempts.forEach(plat);
+    d.sdvx.songs.forEach(plat);
+    /* 지금 도전 중인 단은 사볼 · USTA · 코나스테 따로. current 는 옛 버전 앱을 위해 사볼 값을 같이 둔다 */
+    d.sdvx.currentBy = Object.assign({ arcade: d.sdvx.current || '', usta: '', konaste: '' }, d.sdvx.currentBy);
     /* 예전 집볼(sdvxpc) 기록은 사볼 기록으로 옮긴다 */
     if (d.sdvxpc) {
       const ids = new Set(d.sdvx.attempts.map((a) => a.id));
-      (d.sdvxpc.attempts || []).forEach((a) => { if (!ids.has(a.id)) d.sdvx.attempts.push(Object.assign({}, a, { platform: 'pc' })); });
-      d.sdvx.current = d.sdvx.current || d.sdvxpc.current || '';
+      (d.sdvxpc.attempts || []).forEach((a) => { if (!ids.has(a.id)) d.sdvx.attempts.push(Object.assign({}, a, { platform: 'usta' })); });
+      d.sdvx.currentBy.usta = d.sdvx.currentBy.usta || d.sdvxpc.current || '';
       delete d.sdvxpc;
     }
     d.maimai = Object.assign({ songs: [] }, d.maimai);
@@ -89,7 +93,8 @@ const Store = {
     a.djmax.missions = byId(a.djmax.missions, b.djmax.missions);
     a.sdvx.attempts = byId(a.sdvx.attempts, b.sdvx.attempts);
     a.sdvx.songs = byId(a.sdvx.songs, b.sdvx.songs);
-    a.sdvx.current = a.sdvx.current || b.sdvx.current;
+    for (const k of Object.keys(b.sdvx.currentBy)) a.sdvx.currentBy[k] = a.sdvx.currentBy[k] || b.sdvx.currentBy[k];
+    a.sdvx.current = a.sdvx.currentBy.arcade || '';
     a.maimai.songs = byId(a.maimai.songs, b.maimai.songs);
     for (const k of ['customGames', 'customRecords', 'goals', 'memos', 'fails']) a[k] = byId(a[k], b[k]);
     a.arcades = uniq(a.arcades, b.arcades);

@@ -41,6 +41,9 @@ const Community = (() => {
     fromCache: true,
     serverOk: false,      // 서버에서 글을 한 번이라도 받았는지
     warn: '',
+    /** 서버 점검 상태 { maintenance, message, at } (관리자가 켜고 끈다) */
+    maint: loadMaint(),
+    get maintOn() { return !!(C.maint && C.maint.maintenance); },
 
     get nick() { return localStorage.getItem('beatlog.nick') || ''; },
     /** 관리자 전용 닉네임(cupompu)은 관리자만 */
@@ -67,10 +70,11 @@ const Community = (() => {
           const fapp = app.getApps().length ? app.getApp() : app.initializeApp(FIREBASE_CONFIG);
           // 한 번 받은 글은 기기에 저장해 두고 다음엔 바로 보여 준다(되면). 안 되는 환경이면 기본값으로.
           try {
-            db = fs.initializeFirestore(fapp, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) });
-          } catch (e) { db = fs.getFirestore(fapp); }
+            db = fs.initializeFirestore(fapp, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) }, FIRESTORE_DB);
+          } catch (e) { db = fs.getFirestore(fapp, FIRESTORE_DB); }
           auth = a.getAuth(fapp);
           a.useDeviceLanguage(auth);
+          watchMaint();
         })();
         booted.catch(() => { booted = null; });
       }
@@ -220,6 +224,8 @@ const Community = (() => {
       // 동기화를 멈추고 계정에 올린 기록을 지운 뒤 계정을 없앤다(계정이 먼저 없어지면 규칙상 문서를 못 지운다).
       // 계정 삭제가 실패하면 동기화를 다시 켜서 기록을 다시 올린다.
       if (typeof Sync !== 'undefined') Sync.authChanged(null);
+      const photos = await fb.getDocs(fb.collection(db, 'users', u.uid, 'photos')).catch(() => null);
+      if (photos) for (const p of photos.docs) await fb.deleteDoc(p.ref).catch(() => {});
       await fb.deleteDoc(fb.doc(db, 'users', u.uid)).catch(() => {});
       try {
         await fb.deleteUser(u);
@@ -238,6 +244,7 @@ const Community = (() => {
 
     async createPost({ category, game, title, body, attach }) {
       need();
+      if (C.maintOn && !C.isAdmin) throw new Error('서버 점검 중이라 지금은 글을 쓸 수 없어요');
       if (!C.nickAllowed(C.nick)) throw new Error('운영자 닉네임은 쓸 수 없습니다. 설정에서 닉네임을 바꿔 주세요');
       if (category === 'notice' && !C.isAdmin) throw new Error('공지는 관리자만 쓸 수 있습니다');
       const doc = {
@@ -267,11 +274,19 @@ const Community = (() => {
 
     async addComment(postId, text) {
       need();
+      if (C.maintOn && !C.isAdmin) throw new Error('서버 점검 중이라 지금은 댓글을 쓸 수 없어요');
       if (!C.nickAllowed(C.nick)) throw new Error('운영자 닉네임은 쓸 수 없습니다. 설정에서 닉네임을 바꿔 주세요');
       const c = { uid: C.uid, nick: C.nick || '익명', text, createdAt: fb.serverTimestamp() };
       if (C.showAdminBadge) c.admin = true;
       await withTimeout(fb.addDoc(fb.collection(db, 'posts', postId, 'comments'), c), 15000);
       await fb.updateDoc(fb.doc(db, 'posts', postId), { commentCount: fb.increment(1) });
+    },
+
+    /** 관리자: 서버 점검 켜기 · 끄기 */
+    async setMaint(on, message = '') {
+      await C.ensure();
+      if (!C.isAdmin) throw new Error('관리자만 바꿀 수 있습니다');
+      await withTimeout(fb.setDoc(fb.doc(db, 'config', 'status'), { maintenance: !!on, message: String(message).slice(0, 200), updatedAt: fb.serverTimestamp() }), 15000);
     },
 
     async removeComment(postId, commentId) {
@@ -280,6 +295,19 @@ const Community = (() => {
       await fb.updateDoc(fb.doc(db, 'posts', postId), { commentCount: fb.increment(-1) });
     },
   };
+
+  /** 서버 점검 상태를 지켜본다. 마지막 값은 기기에 남겨 두고 켤 때 바로 보여 준다. */
+  function watchMaint() {
+    try {
+      fb.onSnapshot(fb.doc(db, 'config', 'status'), (snap) => {
+        const d = snap.exists() ? snap.data() : null;
+        C.maint = d ? { maintenance: !!d.maintenance, message: d.message || '', at: d.updatedAt && d.updatedAt.toMillis ? d.updatedAt.toMillis() : Date.now() } : null;
+        try { localStorage.setItem('beatlog.maint', JSON.stringify(C.maint)); } catch (e) { /* 괜찮다 */ }
+        emit();
+      }, () => { /* 못 읽어도 앱은 그대로 */ });
+    } catch (e) { /* 무시 */ }
+  }
+  function loadMaint() { try { return JSON.parse(localStorage.getItem('beatlog.maint') || 'null'); } catch (e) { return null; } }
 
   /** 지난번 글 목록을 기기에 저장해 두었다가 바로 보여 준다 (createdAt 은 ms 로) */
   function saveCache(posts) {
