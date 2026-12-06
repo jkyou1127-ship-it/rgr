@@ -30,7 +30,8 @@ jobs:
         run: |
           mkdir -p _site
           cp -r index.html manifest.webmanifest sw.js css js icons _site/
-          cp -r release _site/release
+          # 웹 앱은 release/ 를 raw.githubusercontent.com 에서 받는다. 사이트에는 큰 설치 파일(exe · apk)을 넣지 않는다.
+          rsync -a --exclude '*.exe' --exclude '*.apk' release/ _site/release/
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
