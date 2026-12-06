@@ -12,9 +12,9 @@
  * (맨 위 항목의 version은 CODENAME과 같아야 한다). 그다음 scripts/publish.sh "바뀐 점".
  */
 const APP_NAME = 'BEATLOG';
-const VERSION_CODE = 17;
-const CODENAME = 'op17';
-const BUILD = '1.3';
+const VERSION_CODE = 18;
+const CODENAME = 'op18';
+const BUILD = '1.4';
 /**
  * 베타 기간 표시. 베타 동안 true 로 두고 빌드 이름에 BETA 를 붙였다(예: BEAT 03 BETA (op03)).
  * 2026-12-05 10:26 (KST) 베타 종료 선언. 마지막 베타는 BEAT 13 BETA (op13), 정식은 1.0 (op14) 부터. 비교에는 쓰지 않는다(VERSION_CODE 로 비교).
@@ -30,6 +30,20 @@ const APP_VERSION_LABEL = versionLabel(BUILD, CODENAME, BETA);
 
 /** 버전별로 바뀐 점. code = VERSION_CODE, version = 코드명, build = 빌드 번호, date = 낸 날(한국 시간). */
 const CHANGELOG = [
+  {
+    code: 18,
+    version: 'op18',
+    build: '1.4',
+    beta: false,
+    date: '2026-12-06',
+    notes: [
+      '모두의 오락실: 오락실 목록을 모두가 같이 씀. 누구나 추가하고, 관리자만 지움 (예전에 만든 오락실은 알아서 올라감)',
+      '게임 신청 · 승인: 게임을 추가할 때 정식 게임으로 신청하고, 관리자가 승인하면 바로 모두의 목록에 정식 게임으로 추가 (기록은 알아서 옮겨짐)',
+      '테마 만들기: 바탕 · 글자 · 형광펜 색을 골라 나만의 테마 (고르는 동안 바로 미리 보기)',
+      '테마 공유: 만든 테마를 커뮤니티 테마 게시판에 올리고, 다른 사람 테마를 눌러서 받기',
+      '기본 테마가 아닌 테마도 형광펜 색을 따로 고를 수 있음',
+    ],
+  },
   {
     code: 17,
     version: 'op17',

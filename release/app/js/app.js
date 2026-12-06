@@ -314,7 +314,7 @@
       </div>
       <div class="current-box">
         <label for="arcadeSel">방문 예정 오락실</label>
-        <select id="arcadeSel" data-act="arcade-pick"><option value="">전체 (오락실 구분 없음)</option>${D.arcades.map((a) => `<option ${a === arc ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select>
+        <select id="arcadeSel" data-act="arcade-pick"><option value="">전체 (오락실 구분 없음)</option>${arcadeNames().map((a) => `<option ${a === arc ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select>
         <button class="btn sm" data-act="arcade-add">+ 오락실</button>
       </div>
       <p class="muted">${t}${arc ? ` · ${esc(arc)}` : ''} · ${done}/${todays.length} 달성</p>
@@ -328,12 +328,12 @@
     openForm(g ? '목표 수정' : '목표 곡 추가', [
       { name: 'game', label: '게임', type: 'select', options: gameOptions(), half: true },
       { name: 'date', label: '날짜', type: 'date', default: today(), half: true, required: true },
-      { name: 'arcade', label: '오락실', list: D.arcades, default: D.prefs.arcade, placeholder: '집 · 비워 두면 구분 없음' },
+      { name: 'arcade', label: '오락실', list: arcadeNames(), default: D.prefs.arcade, placeholder: '집 · 비워 두면 구분 없음' },
       { name: 'song', label: '곡 이름', required: true },
       { name: 'chart', label: '난이도/패턴', placeholder: '예: 6B SC 13, EXH 18, MASTER 13+' },
       { name: 'target', label: '목표', placeholder: '예: 클리어, SSS, FC, 4단 합격' },
     ], g, (v) => {
-      if (v.arcade && !D.arcades.includes(v.arcade)) D.arcades.push(v.arcade);
+      if (v.arcade) addArcade(v.arcade);
       if (g) Object.assign(g, v); else D.goals.push({ id: Store.uid(), done: false, ...v });
       commit(g ? '수정했습니다' : '목표를 추가했습니다');
     });
@@ -369,7 +369,7 @@
     return `
       <div class="sub-head"><h2>${esc(g.name)}</h2>
         <span><button class="btn sm primary" data-act="crec-add">+ 곡 기록</button>
-        ${builtin ? '' : `<button class="icon" data-act="cgame-edit" data-id="${g.id}" aria-label="게임 수정">✎</button>
+        ${builtin ? '' : `${Community.configured ? `<button class="btn sm" data-act="cgame-request" data-id="${g.id}">정식 신청</button>` : ''}<button class="icon" data-act="cgame-edit" data-id="${g.id}" aria-label="게임 수정">✎</button>
         <button class="icon" data-act="cgame-del" data-id="${g.id}" aria-label="게임 삭제">✕</button>`}</span></div>
       ${recs.length ? `<p class="muted">${recs.length}곡 · 클리어 이상 ${cleared}곡</p><div class="table-wrap"><table>
         <thead><tr><th>곡</th><th>난이도</th><th>점수/달성률</th><th>결과</th><th>목표</th><th>메모</th><th>날짜</th><th></th></tr></thead>
@@ -384,11 +384,62 @@
     openForm(g ? '게임 수정' : '게임 추가', [
       { name: 'name', label: '게임 이름', required: true, placeholder: '목록에 없는 게임' },
       { name: 'platform', label: '플랫폼', type: 'select', options: PLATFORMS.map(([k, l]) => [k, l]), default: state.platform },
+      ...(!g && Community.configured ? [{ name: 'request', label: '', type: 'checkbox', checkLabel: '정식 게임으로 신청 (관리자가 승인하면 모두에게 추가돼요)', default: true }] : []),
     ], g, (v) => {
+      const req = v.request; delete v.request;
       if (g) Object.assign(g, v);
       else { const id = 'g_' + Store.uid(); D.customGames.push({ id, ...v }); state.platform = v.platform; state.recordsTab = id; }
       commit(g ? '수정했습니다' : '게임을 추가했습니다');
+      if (req) requestGame(v.name, v.platform);
     });
+  }
+
+  /* ---------- 정식 게임 (관리자가 승인한 게임) ----------
+   * 서버 games 에서 승인된 게임을 기본 게임 목록에 끼워 넣는다. id 는 'x_' + 문서 id.
+   * 내가 직접 추가했던 같은 이름 · 플랫폼 게임이 있으면 기록을 정식 게임으로 옮기고 직접 추가 게임은 지운다.
+   */
+  const installed = new Set();
+  function installGames() {
+    let changed = false;
+    for (const sg of Community.games) {
+      const id = 'x_' + sg.id;
+      if (installed.has(id) || GAME_LIST.some((x) => x.id === id)) { installed.add(id); continue; }
+      const plat = PLATFORMS.find(([k]) => k === sg.platform);
+      if (!plat) continue;
+      const info = { id, name: sg.name, short: sg.name, official: true };
+      plat[2].push(info);
+      GAME_LIST.push({ ...info, platform: sg.platform });
+      GAME_SHORT[id] = sg.name;
+      COMM_GAMES.splice(COMM_GAMES.length - 1, 0, [id, sg.name]);
+      installed.add(id);
+      const norm = (n) => String(n).toLowerCase().replace(/\s+/g, '');
+      const mine = D.customGames.filter((c) => c.platform === sg.platform && norm(c.name) === norm(sg.name));
+      for (const c of mine) {
+        const walk = (x) => { if (Array.isArray(x)) x.forEach(walk); else if (x && typeof x === 'object') { if (x.game === c.id) x.game = id; Object.values(x).forEach(walk); } };
+        walk([D.customRecords, D.goals, D.memos, D.fails]);
+        D.customGames = D.customGames.filter((y) => y.id !== c.id);
+        if (state.recordsTab === c.id) state.recordsTab = id;
+        changed = true;
+      }
+    }
+    if (changed) { Store.data = D; Store.save(); }
+    return changed;
+  }
+  function requestGame(name, platform) {
+    Community.requestGame(name, platform).then((r) => {
+      if (r === 'approved') { toast('이미 정식 게임이에요. 기록을 정식 게임으로 옮길게요'); Community.loadGames().catch(() => {}); }
+      else toast(r === 'pending' ? '이미 누군가 신청했어요. 관리자 승인을 기다리는 중이에요' : '정식 게임으로 신청했어요. 관리자가 승인하면 모두에게 추가돼요');
+    }).catch((e) => toast(`신청하지 못했어요: ${e.message}`));
+  }
+  function pendingPanel() {
+    if (!Community.isAdmin) return '';
+    return `<section class="panel">
+      <h3>게임 신청 (관리자)</h3>
+      ${Community.pending.length ? `<ul class="list">${Community.pending.map((g) => `<li class="item"><div class="item-main"><div class="item-title">${esc(g.name)}</div><div class="item-sub">${esc((PLATFORMS.find(([k]) => k === g.platform) || [0, g.platform])[1])}</div></div>
+        <div class="item-actions"><button class="btn sm primary" data-act="game-approve" data-id="${esc(g.id)}" data-name="${esc(g.name)}">승인</button><button class="btn sm" data-act="game-reject" data-id="${esc(g.id)}" data-name="${esc(g.name)}">거절</button></div></li>`).join('')}</ul>` : '<p class="muted small">기다리는 신청이 없어요.</p>'}
+      <div class="row"><button class="btn sm" data-act="game-pending-load">새로 고침</button></div>
+      <p class="muted small">승인하면 바로 모두의 게임 목록에 정식으로 추가돼요. 이름은 승인할 때 고칠 수 있어요.</p>
+    </section>`;
   }
 
   function crecForm(r) {
@@ -648,13 +699,23 @@
         <h3>테마</h3>
         <div class="skins">
           <button class="skin ${!th.skin ? 'on' : ''}" data-act="theme-skin" data-skin="" style="--sb:#0f0f0e;--ss:#1e1e1c;--sa:${th.accent === 'custom' ? th.custom : (Theme.ACCENTS.find((a) => a.id === th.accent) || Theme.ACCENTS[0]).color};--st:#e9e6df"><i></i>기본 (노트)</button>
-          ${Theme.SKINS.map((s) => `<button class="skin ${th.skin === s.id ? 'on' : ''}" data-act="theme-skin" data-skin="${s.id}" style="--sb:${s.bg};--ss:${s.surface2};--sa:${s.accent};--st:${s.text}"><i></i>${s.name}</button>`).join('')}
+          ${Theme.all().map((s) => `<button class="skin ${th.skin === s.id ? 'on' : ''}" data-act="theme-skin" data-skin="${esc(s.id)}" style="--sb:${s.bg};--ss:${s.surface2};--sa:${s.accent};--st:${s.text}"><i></i>${esc(s.name)}${s.id.startsWith('m_') ? ' <small class="muted">내 테마</small>' : ''}</button>`).join('')}
         </div>
-        ${th.skin ? '<p class="muted small">기본 (노트) 테마에서는 밤 · 종이 모드와 형광펜 색을 직접 고를 수 있어요.</p>' : `<div class="seg">${Theme.MODES.map(([k, l]) => `<button class="${th.mode === k ? 'on' : ''}" data-act="theme-mode" data-mode="${k}">${l}</button>`).join('')}</div>
+        ${!th.skin ? `<div class="seg">${Theme.MODES.map(([k, l]) => `<button class="${th.mode === k ? 'on' : ''}" data-act="theme-mode" data-mode="${k}">${l}</button>`).join('')}</div>` : ''}
+        <h4 class="sub">형광펜 색</h4>
         <div class="swatches">
-          ${Theme.ACCENTS.map((a) => `<button class="swatch ${th.accent === a.id ? 'on' : ''}" style="--c:${a.color}" data-act="theme-accent" data-accent="${a.id}" title="${a.name}"><span></span>${a.name}</button>`).join('')}
-          <label class="swatch ${th.accent === 'custom' ? 'on' : ''}" title="직접 고르기"><input type="color" value="${th.custom}" data-act="theme-custom">직접</label>
-        </div>`}
+          ${th.skin ? `<button class="swatch ${!th.skinAccent ? 'on' : ''}" style="--c:${(Theme.all().find((x) => x.id === th.skin) || {}).accent}" data-act="theme-accent" data-accent=""><span></span>테마 기본</button>` : ''}
+          ${Theme.ACCENTS.map((a) => `<button class="swatch ${(th.skin ? th.skinAccent : th.accent) === a.id ? 'on' : ''}" style="--c:${a.color}" data-act="theme-accent" data-accent="${a.id}" title="${a.name}"><span></span>${a.name}</button>`).join('')}
+          <label class="swatch ${(th.skin ? th.skinAccent : th.accent) === 'custom' ? 'on' : ''}" title="직접 고르기"><input type="color" value="${th.custom}" data-act="theme-custom">직접</label>
+        </div>
+        <h4 class="sub">테마 만들기</h4>
+        <div class="row">
+          <button class="btn sm primary" data-act="theme-make">+ 새 테마 만들기</button>
+          ${th.skin && th.skin.startsWith('m_') ? `<button class="btn sm" data-act="theme-make" data-id="${esc(th.skin)}">지금 테마 고치기</button>
+          <button class="btn sm" data-act="theme-share" data-id="${esc(th.skin)}">커뮤니티에 공유</button>
+          <button class="btn sm ghost" data-act="theme-del" data-id="${esc(th.skin)}">지우기</button>` : ''}
+        </div>
+        <p class="muted small">지금 보이는 색에서 시작해서 바탕 · 글자 · 형광펜 색을 골라 나만의 테마를 만들 수 있어요. 만든 테마는 커뮤니티 <b>테마</b> 게시판에 올려 다른 사람과 나눌 수 있어요.</p>
       </section>
 
       ${Updater.isWeb() ? `<section class="panel">
@@ -675,7 +736,7 @@
 
       <section class="panel">
         <h3>오락실</h3>
-        ${D.arcades.length ? `<div class="tags">${D.arcades.map((a) => `<span class="tag on">${esc(a)} <button class="x" data-act="arcade-del" data-name="${esc(a)}" aria-label="${esc(a)} 삭제">×</button></span>`).join('')}</div>` : '<p class="muted small">등록된 오락실이 없습니다.</p>'}
+        ${arcadePanel()}
         <button class="btn sm" data-act="arcade-add">+ 오락실 추가</button>
       </section>
 
@@ -684,6 +745,8 @@
         <div class="tags">${D.tags.map((t) => `<span class="tag on">${esc(t)} <button class="x" data-act="tag-del" data-tag="${esc(t)}" aria-label="${esc(t)} 삭제">×</button></span>`).join('')}</div>
         <div class="row"><input type="text" id="newTag" placeholder="새 태그"><button class="btn" data-act="tag-add">추가</button></div>
       </section>
+
+      ${pendingPanel()}
 
       ${accountPanel()}
 
@@ -1029,7 +1092,7 @@
         <h2>${esc(p.title)}</h2>
         <p class="muted small">${nickHtml(p)} · ${fmtTime(p.createdAt)}</p>
         <div class="post-body">${esc(p.body).replace(/\n/g, '<br>')}</div>
-        ${p.attach ? `<pre class="attach">${esc(p.attach)}</pre>` : ''}
+        ${p.attach ? (() => { const t = Theme.decode(p.attach); return t ? themeCard(t, p.id) : `<pre class="attach">${esc(p.attach)}</pre>`; })() : ''}
         <div class="row">
           <button class="btn ${liked ? 'primary' : ''}" data-act="post-like">좋아요 ${(p.likes || []).length}</button>
           ${p.uid === Community.uid || Community.isAdmin ? `<button class="btn danger" data-act="post-del">글 지우기${p.uid !== Community.uid ? ' (관리자)' : ''}</button>` : ''}
@@ -1072,17 +1135,51 @@
   /** 닉네임 + 관리자 표시 (admin 은 서버 규칙이 관리자만 넣게 막는다) */
   const nickHtml = (x) => `${esc(x.nick)}${x.admin ? ' <span class="badge admin">관리자</span>' : ''}`;
 
-  function postForm() {
+  /** 테마 만들기 · 고치기. 색을 고르는 동안 화면에 바로 미리 보여 준다. */
+  function themeForm(id) {
+    const before = Theme.current;
+    const base = id ? Theme.all().find((x) => x.id === id) : Theme.snapshot();
+    const C = (name, label) => ({ name, label, type: 'color', half: true });
+    openForm(id ? '테마 고치기' : '새 테마 만들기', [
+      { name: 'name', label: '테마 이름', required: true, placeholder: '예: 새벽 오락실' },
+      { name: 'base', label: '밝기', type: 'select', options: [['dark', '어두운 테마'], ['light', '밝은 테마']], half: true },
+      C('accent', '형광펜 (강조)'), C('bg', '바탕'), C('surface', '칸 바탕'), C('surface2', '버튼 · 막대 바탕'),
+      C('line', '선'), C('text', '글자'), C('text2', '흐린 글자'),
+    ], base, (v) => {
+      try { Theme.saveMine(v, id); Theme.set({ skinAccent: '' }); render(); toast('테마를 저장했어요'); } catch (e) { toast(e.message); }
+    });
+    // 미리 보기: 고르는 색을 바로 화면에 칠한다. 취소하면 되돌린다.
+    const form = $('#modalForm');
+    const VARS = { accent: '--accent', bg: '--bg', surface: '--surface', surface2: '--surface-2', line: '--line', text: '--text', text2: '--text-2' };
+    form.addEventListener('input', (ev) => {
+      const k = ev.target.name;
+      if (VARS[k]) document.documentElement.style.setProperty(VARS[k], ev.target.value);
+      if (k === 'base') document.documentElement.dataset.theme = ev.target.value;
+    });
+    $('#modal').addEventListener('close', () => { if (JSON.stringify(Theme.current) === JSON.stringify(before)) Theme.apply(); }, { once: true });
+  }
+
+  /** 공유된 테마 미리 보기 + 받기 */
+  function themeCard(t, postId) {
+    return `<div class="theme-card" style="--tb:${t.bg};--ts:${t.surface};--ts2:${t.surface2};--tl:${t.line};--tt:${t.text};--tt2:${t.text2};--ta:${t.accent}">
+      <div class="tc-preview"><b>${esc(t.name)}</b><span class="tc-hl">형광펜</span><span class="tc-muted">흐린 글자</span><span class="tc-bar"><i></i></span></div>
+      <div class="row"><button class="btn primary" data-act="theme-get" data-id="${esc(postId)}">이 테마 받기</button><span class="muted small">${t.base === 'light' ? '밝은' : '어두운'} 테마 · 받으면 내 테마에 저장되고 바로 적용돼요</span></div>
+    </div>`;
+  }
+
+  function postForm(pre = {}) {
     if (!Community.nickAllowed(Community.nick)) { toast('운영자 닉네임은 쓸 수 없습니다. 설정에서 닉네임을 바꿔 주세요'); return; }
-    openForm('글쓰기', [
+    if (Community.status === 'off') Community.start();
+    const themeText = pre.theme ? Theme.encode(pre.theme) : '';
+    openForm(pre.theme ? '테마 공유하기' : '글쓰기', [
       { name: 'category', label: '분류', type: 'select', options: Community.CATEGORIES.filter(([k]) => k !== 'notice' || Community.isAdmin), half: true },
       { name: 'game', label: '게임', type: 'select', options: COMM_GAMES, half: true },
       { name: 'title', label: '제목', required: true },
-      { name: 'body', label: '내용', type: 'textarea', required: true },
-      { name: 'attach', label: '내 기록 첨부', type: 'select', options: [['', '첨부 안 함'], ['djmax', 'DJMAX 래더 · 미션'], ['sdvx', '사볼 · 집볼 기록'], ['maimai', 'maimai 목표 곡'], ['weak', '내 약점 TOP 5']] },
-    ], null, async (v) => {
+      { name: 'body', label: '내용', type: 'textarea', required: true, placeholder: pre.theme ? '어떤 테마인지 한마디 (예: 밤에 눈 안 아픈 색)' : '' },
+      ...(pre.theme ? [] : [{ name: 'attach', label: '내 기록 첨부', type: 'select', options: [['', '첨부 안 함'], ['djmax', 'DJMAX 래더 · 미션'], ['sdvx', '사볼 · 집볼 기록'], ['maimai', 'maimai 목표 곡'], ['weak', '내 약점 TOP 5']] }]),
+    ], { category: pre.category || 'free', game: 'etc', title: pre.title || '' }, async (v) => {
       try {
-        await Community.createPost({ ...v, title: v.title.slice(0, 80), body: v.body.slice(0, 4000), attach: recordSummary(v.attach) });
+        await Community.createPost({ ...v, title: v.title.slice(0, 80), body: v.body.slice(0, 4000), attach: themeText || recordSummary(v.attach) });
         toast('글을 올렸습니다');
       } catch (e) { toast(`올리지 못했습니다: ${e.message}`); }
     }, '올리기');
@@ -1159,6 +1256,67 @@
     $('#versionChip').title = `업데이트 내역 · ${APP_VERSION_LABEL}`;
   }
 
+  /*
+   * 오락실 목록은 모두가 같이 쓴다 (서버 arcades). 누구나 추가하고, 관리자만 지운다.
+   * D.arcades 는 이 기기에서 추가한 이름(서버에 올리기 전 · 오프라인 · 서버 없이 쓸 때),
+   * D.prefs.arcadesUp 은 서버에 올라간 걸 확인한 이름. 올라갔던 게 서버에서 없어지면 관리자가 지운 것이라 여기서도 뺀다.
+   */
+  function arcadeNames() {
+    const names = new Set(Community.arcades.map((a) => a.name));
+    D.arcades.forEach((n) => names.add(n));
+    return [...names].sort((x, y) => x.localeCompare(y, 'ko'));
+  }
+  function addArcade(name) {
+    if (!D.arcades.includes(name)) D.arcades.push(name);
+    if (!Community.configured) return;
+    Community.shareArcade(name).then(() => {
+      D.prefs.arcadesUp = [...new Set([...(D.prefs.arcadesUp || []), name])];
+      commit(null);
+    }).catch((e) => toast(`오락실을 서버에 올리지 못했어요 (이 기기엔 저장됨): ${e.message}`));
+  }
+  /** 서버 목록을 받은 뒤: 관리자가 지운 건 빼고, 아직 안 올린 건 올린다 (예전에 각자 만든 목록도 이때 합쳐진다) */
+  let arcadeSyncing = false;
+  function reconcileArcades() {
+    if (!Community.arcadesLoaded || arcadeSyncing) return;
+    const onServer = new Set(Community.arcades.map((a) => a.name));
+    const up = new Set(D.prefs.arcadesUp || []);
+    const gone = D.arcades.filter((n) => up.has(n) && !onServer.has(n));
+    const todo = D.arcades.filter((n) => !up.has(n));
+    const marked = D.arcades.filter((n) => onServer.has(n) && !up.has(n));
+    if (!gone.length && !todo.length) return;
+    if (gone.length) {
+      D.arcades = D.arcades.filter((n) => !gone.includes(n));
+      D.prefs.arcadesUp = [...up].filter((n) => !gone.includes(n));
+      if (gone.includes(D.prefs.arcade)) D.prefs.arcade = '';
+    }
+    if (marked.length) D.prefs.arcadesUp = [...new Set([...(D.prefs.arcadesUp || []), ...marked])];
+    const rest = todo.filter((n) => !onServer.has(n));
+    if (gone.length || marked.length) commit(null);
+    if (!rest.length) return;
+    arcadeSyncing = true;
+    (async () => {
+      for (const n of rest) {
+        try { await Community.shareArcade(n); D.prefs.arcadesUp = [...new Set([...(D.prefs.arcadesUp || []), n])]; } catch (e) { break; }
+      }
+      arcadeSyncing = false;
+      commit(null);
+    })();
+  }
+  let arcadesFailed = false;
+  function arcadePanel() {
+    if (Community.configured && !Community.arcadesLoaded && !arcadesFailed) Community.loadArcades().catch(() => { arcadesFailed = true; if (state.view === 'settings') render(); });
+    const names = arcadeNames();
+    const onServer = new Map(Community.arcades.map((a) => [a.name, a.id]));
+    const admin = Community.isAdmin;
+    return `${names.length ? `<div class="tags">${names.map((n) => {
+      const id = onServer.get(n);
+      // 관리자는 아무 오락실이나, 다른 사람은 아직 서버에 안 올라간 자기 것만 지울 수 있다
+      const del = admin || !id;
+      return `<span class="tag on">${esc(n)}${!id && Community.configured ? ' <small class="muted">(이 기기만)</small>' : ''}${del ? ` <button class="x" data-act="arcade-del" data-name="${esc(n)}" data-id="${esc(id || '')}" aria-label="${esc(n)} 삭제">×</button>` : ''}</span>`;
+    }).join('')}</div>` : `<p class="muted small">${Community.configured && !Community.arcadesLoaded && !arcadesFailed ? '오락실 목록 불러오는 중…' : arcadesFailed ? '서버에 연결되지 않아 모두의 오락실 목록을 못 불러왔어요.' : '등록된 오락실이 없습니다.'}</p>`}
+      ${Community.configured ? `<p class="muted small">오락실 목록은 모두가 같이 써요. 추가하면 다른 사람도 고를 수 있고, 지우는 건 관리자만 할 수 있어요.${admin ? ' (관리자: × 를 누르면 모두의 목록에서 지워져요)' : ''}</p>` : ''}`;
+  }
+
   /** 서버 점검 중이면 모든 화면 위에 띠를 보여 준다 */
   const maintBanner = () => (Community.maintOn ? `<div class="maint-banner" role="status"><b>🔧 서버 점검 중 (업데이트 중)</b>${Community.maint.message ? ` · ${esc(Community.maint.message)}` : ''}<span class="small"> 기록은 그대로 쓸 수 있고, 커뮤니티 글쓰기는 점검이 끝나면 돼요.</span></div>` : '');
 
@@ -1191,12 +1349,23 @@
     'goal-del': (el) => { const g = find(D.goals, el.dataset.id); confirmDelete(g.song, () => { remove(D.goals, g.id); commit('삭제했습니다'); }); },
     'goal-toggle': (el) => { const g = find(D.goals, el.dataset.id); g.done = el.checked; commit(g.done ? '완료' : null); },
     'goal-carry': () => { D.goals.filter((g) => g.date < today() && !g.done).forEach((g) => { g.date = today(); }); commit('오늘 목표로 가져왔습니다'); },
-    'arcade-add': () => openForm('오락실 추가', [{ name: 'name', label: '오락실 이름', required: true, placeholder: '예: 신촌 ○○게임랜드' }], null, (v) => {
-      if (!D.arcades.includes(v.name)) D.arcades.push(v.name);
+    'arcade-add': () => openForm('오락실 추가', [
+      { name: 'name', label: '오락실 이름', required: true, placeholder: '예: 신촌 ○○게임랜드', list: arcadeNames(), hint: Community.configured ? '추가하면 모두의 오락실 목록에 올라가요' : '' },
+    ], null, (v) => {
+      addArcade(v.name);
       D.prefs.arcade = v.name;
       commit('오락실을 추가했습니다');
     }, '추가'),
-    'arcade-del': (el) => confirmDelete(el.dataset.name, () => { D.arcades = D.arcades.filter((a) => a !== el.dataset.name); if (D.prefs.arcade === el.dataset.name) D.prefs.arcade = ''; commit('삭제했습니다'); }),
+    'arcade-del': (el) => confirmDelete(el.dataset.name, async () => {
+      const n = el.dataset.name;
+      if (el.dataset.id) {
+        try { await Community.removeArcade(el.dataset.id); } catch (e) { toast(e.message); return; }
+      }
+      D.arcades = D.arcades.filter((a) => a !== n);
+      D.prefs.arcadesUp = (D.prefs.arcadesUp || []).filter((a) => a !== n);
+      if (D.prefs.arcade === n) D.prefs.arcade = '';
+      commit(el.dataset.id ? '모두의 오락실 목록에서 지웠어요' : '삭제했습니다');
+    }),
     'fail-from-goal': (el) => { const g = find(D.goals, el.dataset.id); failForm(null, { game: g.game, song: g.song, chart: g.chart, arcade: g.arcade }); },
 
     'rec-tab': (el) => { state.recordsTab = el.dataset.tab; render(); },
@@ -1238,6 +1407,14 @@
     'fail-edit': (el) => failForm(find(D.fails, el.dataset.id)),
     'fail-del': (el) => { const f = find(D.fails, el.dataset.id); confirmDelete(f.song, () => { remove(D.fails, f.id); commit('삭제했습니다'); }); },
 
+    'cgame-request': (el) => { const g = find(D.customGames, el.dataset.id); if (g) requestGame(g.name, g.platform); },
+    'game-pending-load': () => Community.loadPending().catch((e) => toast(e.message)),
+    'game-approve': (el) => openForm('정식 게임 승인', [
+      { name: 'name', label: '게임 이름 (모두에게 이 이름으로 보여요)', required: true },
+    ], { name: el.dataset.name }, (v) => {
+      Community.approveGame(el.dataset.id, v.name).then(() => toast(`${v.name} 을(를) 정식 게임으로 추가했어요`)).catch((e) => toast(e.message));
+    }, '승인'),
+    'game-reject': (el) => confirmDelete(`게임 신청: ${el.dataset.name}`, () => Community.rejectGame(el.dataset.id).then(() => toast('거절했어요')).catch((e) => toast(e.message))),
     'maint-edit': () => {
       if (Community.maintOn) {
         if (!confirm('서버 점검을 끝낼까요? 모두 다시 글을 쓸 수 있게 돼요.')) return;
@@ -1248,9 +1425,18 @@
         { name: 'message', label: '안내 문구', placeholder: '예: 12/7 02:00 ~ 03:00 업데이트', hint: '켜면 모든 화면 위에 점검 띠가 뜨고, 관리자 말고는 글 · 댓글을 못 써요. 기록 · 동기화는 그대로 돼요.' },
       ], null, (v) => { Community.setMaint(true, v.message).then(() => toast('서버 점검을 켰어요')).catch((e) => toast(e.message)); }, '점검 시작');
     },
-    'theme-skin': (el) => { Theme.set({ skin: el.dataset.skin }); render(); },
+    'theme-skin': (el) => { Theme.set({ skin: el.dataset.skin, skinAccent: '' }); render(); },
+    'theme-make': (el) => themeForm(el.dataset.id),
+    'theme-del': (el) => { const t = Theme.all().find((x) => x.id === el.dataset.id); if (t) confirmDelete(t.name, () => { Theme.removeMine(t.id); render(); }); },
+    'theme-share': (el) => { const t = Theme.all().find((x) => x.id === el.dataset.id); if (t) postForm({ category: 'theme', title: t.name, theme: t }); },
+    'theme-get': (el) => {
+      const p = Community.posts.find((x) => x.id === el.dataset.id);
+      const t = p && Theme.decode(p.attach);
+      if (!t) { toast('테마를 읽지 못했어요'); return; }
+      Theme.saveMine({ ...t, name: t.name }); render(); toast(`${t.name} 테마를 받아서 적용했어요`);
+    },
     'theme-mode': (el) => { Theme.set({ mode: el.dataset.mode }); render(); },
-    'theme-accent': (el) => { Theme.set({ accent: el.dataset.accent }); render(); },
+    'theme-accent': (el) => { if (Theme.current.skin) Theme.set({ skinAccent: el.dataset.accent }); else Theme.set({ accent: el.dataset.accent }); render(); },
     'update-check': () => Updater.check(updateUi, false),
     'nick-save': () => {
       const n = $('#nickInput').value;
@@ -1395,7 +1581,7 @@
     const el = ev.target;
     if (el.dataset.act === 'arcade-pick') { D.prefs.arcade = el.value; commit(); }
     if (el.dataset.act === 'sdvx-current') { setSvCur(svPlat(), el.value); commit(null); }
-    if (el.dataset.act === 'theme-custom') { Theme.set({ accent: 'custom', custom: el.value }); render(); }
+    if (el.dataset.act === 'theme-custom') { if (Theme.current.skin) Theme.set({ skinAccent: 'custom', custom: el.value }); else Theme.set({ accent: 'custom', custom: el.value }); render(); }
     if (el.dataset.act === 'sync-auto') { Sync.auto = el.checked; toast(el.checked ? '자동 동기화를 켰습니다' : '"지금 동기화"를 누를 때만 동기화합니다'); }
     if (el.dataset.act === 'update-auto') { Updater.auto = el.checked; toast(el.checked ? '자동 업데이트를 켰습니다' : '새 버전이 있으면 먼저 묻습니다'); }
     if (el.dataset.act === 'help-select') { helpState.page = el.value; render(); window.scrollTo(0, 0); }
@@ -1417,9 +1603,14 @@
   /* ---------- 시작 ---------- */
   const initial = location.hash.slice(1);
   if (VIEWS[initial]) state.view = initial;
+  installGames(); // 지난번에 받아 둔 정식 게임
   render();
   let lastMaint = Community.maintOn;
+  let pendingAsked = false;
   Community.onChange(() => {
+    reconcileArcades();
+    if (installGames()) render();
+    if (Community.isAdmin && !pendingAsked) { pendingAsked = true; Community.loadPending().catch(() => { pendingAsked = false; }); }
     const m = Community.maintOn;
     if (state.view === 'community' || state.view === 'settings' || m !== lastMaint) render();
     lastMaint = m;
@@ -1434,6 +1625,10 @@
   if (Sync.wasSignedIn && Community.configured) Community.ensure().catch(() => {});
   // 커뮤니티를 열 때 기다리지 않게 Firebase 를 미리 불러 둔다 (로그인은 하지 않음)
   else if (Community.configured) setTimeout(() => Community.boot().catch(() => {}), 1500);
+  // 정식 게임 (승인된 게임) 목록
+  if (Community.configured) setTimeout(() => Community.loadGames().then(() => { if (installGames() || state.view === 'records') render(); }).catch(() => {}), 1800);
+  // 모두의 오락실 목록 (오늘 목표의 오락실 고르기에 쓴다)
+  if (Community.configured) setTimeout(() => Community.loadArcades().then(() => { if (state.view === 'goals') render(); }).catch(() => {}), 2000);
   // 메일에서 인증하고 돌아오면 바로 반영
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && Community.user && !Community.user.anon && !Community.user.verified) Community.refreshUser().catch(() => {});

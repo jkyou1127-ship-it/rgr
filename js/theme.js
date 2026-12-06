@@ -27,7 +27,9 @@ const Theme = (() => {
   ];
   const VARS = { bg: '--bg', surface: '--surface', surface2: '--surface-2', line: '--line', text: '--text', text2: '--text-2' };
 
-  let cur = { mode: 'dark', accent: 'yellow', custom: '#f2c200', skin: '' };
+  /* skinAccent: 테마를 쓸 때 형광펜 색. '' 이면 테마 색, 아니면 ACCENTS id 또는 'custom'.
+     mine: 내가 만든(또는 받은) 테마 목록. id 는 'm_' 로 시작. */
+  let cur = { mode: 'dark', accent: 'yellow', custom: '#f2c200', skin: '', skinAccent: '', mine: [] };
   try { cur = Object.assign(cur, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* 기본값 */ }
 
   const mq = window.matchMedia('(prefers-color-scheme: light)');
@@ -41,7 +43,27 @@ const Theme = (() => {
     return (ACCENTS.find((a) => a.id === cur.accent) || ACCENTS[0]).color;
   }
 
-  const skinOf = () => SKINS.find((s) => s.id === cur.skin) || null;
+  const all = () => SKINS.concat(cur.mine || []);
+  const skinOf = () => all().find((s) => s.id === cur.skin) || null;
+  const HEX = /^#[0-9a-f]{6}$/i;
+  /** 테마 값 검사 (만들기 · 받기 공용). 틀리면 null */
+  function clean(t) {
+    if (!t || typeof t !== 'object') return null;
+    const out = { name: String(t.name || '내 테마').trim().slice(0, 20) || '내 테마', base: t.base === 'light' ? 'light' : 'dark' };
+    for (const k of ['accent', 'bg', 'surface', 'surface2', 'line', 'text', 'text2']) {
+      if (!HEX.test(String(t[k] || ''))) return null;
+      out[k] = String(t[k]).toLowerCase();
+    }
+    return out;
+  }
+  /** 공유용 글자: 'BEATLOG-THEME:' + JSON */
+  const MARK = 'BEATLOG-THEME:';
+  function encode(t) { const c = clean(t); return c ? MARK + JSON.stringify(c) : ''; }
+  function decode(text) {
+    const s = String(text || '');
+    if (!s.startsWith(MARK)) return null;
+    try { return clean(JSON.parse(s.slice(MARK.length))); } catch (e) { return null; }
+  }
 
   function apply() {
     const root = document.documentElement;
@@ -52,7 +74,7 @@ const Theme = (() => {
     for (const [k, v] of Object.entries(VARS)) {
       if (skin) root.style.setProperty(v, skin[k]); else root.style.removeProperty(v);
     }
-    const c = skin ? skin.accent : accentColor();
+    const c = skin && !cur.skinAccent ? skin.accent : skin ? (cur.skinAccent === 'custom' ? cur.custom : (ACCENTS.find((a) => a.id === cur.skinAccent) || ACCENTS[0]).color) : accentColor();
     root.style.setProperty('--accent', c);
     // 밝은 강조색 위에는 검은 글자, 어두운 강조색 위에는 흰 글자
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255);
@@ -70,5 +92,28 @@ const Theme = (() => {
   mq.addEventListener('change', () => cur.mode === 'system' && apply());
   apply();
 
-  return { ACCENTS, MODES, SKINS, get current() { return { ...cur }; }, set, apply };
+  /** 내 테마 저장 (id 가 있으면 고친다). 저장한 테마를 바로 쓴다. */
+  function saveMine(t, id) {
+    const c = clean(t);
+    if (!c) throw new Error('색 값이 올바르지 않아요');
+    const mine = (cur.mine || []).slice();
+    const i = id ? mine.findIndex((m) => m.id === id) : -1;
+    const item = { ...c, id: i >= 0 ? id : 'm_' + Date.now().toString(36) };
+    if (i >= 0) mine[i] = item; else mine.push(item);
+    set({ mine: mine.slice(-30), skin: item.id });
+    return item;
+  }
+  function removeMine(id) {
+    set({ mine: (cur.mine || []).filter((m) => m.id !== id), skin: cur.skin === id ? '' : cur.skin });
+  }
+  /** 지금 화면 색을 테마 값으로 (만들기 시작값) */
+  function snapshot() {
+    const cs = getComputedStyle(document.documentElement);
+    const v = (n) => { const x = cs.getPropertyValue(n).trim(); return HEX.test(x) ? x : '#808080'; };
+    const sk = skinOf();
+    return { name: sk ? `${sk.name} 변형` : '내 테마', base: document.documentElement.dataset.theme === 'light' ? 'light' : 'dark',
+      accent: v('--accent'), bg: v('--bg'), surface: v('--surface'), surface2: v('--surface-2'), line: v('--line'), text: v('--text'), text2: v('--text-2') };
+  }
+
+  return { ACCENTS, MODES, SKINS, all, clean, encode, decode, saveMine, removeMine, snapshot, get current() { return { ...cur }; }, set, apply };
 })();

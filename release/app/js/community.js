@@ -9,7 +9,7 @@
  */
 const Community = (() => {
   const SDK = 'https://www.gstatic.com/firebasejs/11.0.2/';
-  const CATEGORIES = [['notice', '공지'], ['tip', '공략'], ['ask', '질문'], ['brag', '기록 자랑'], ['free', '자유']];
+  const CATEGORIES = [['notice', '공지'], ['tip', '공략'], ['ask', '질문'], ['brag', '기록 자랑'], ['theme', '테마'], ['free', '자유']];
   // 관리자: 인증된 이 이메일로 로그인한 계정 (이메일 자체는 앱에 넣지 않고 SHA-256 만 둔다).
   // 서버에서는 firestore.rules 의 isAdmin() 이 같은 걸 검사한다.
   const ADMIN_HASH = 'c6afec76c663b9bd88d682558545d5379d76314772e18818f871876d04c49009';
@@ -282,6 +282,89 @@ const Community = (() => {
       await fb.updateDoc(fb.doc(db, 'posts', postId), { commentCount: fb.increment(1) });
     },
 
+    /* ---------- 모두의 오락실 ---------- */
+    arcades: loadArcades(),   // [{ id, name }]
+    arcadesLoaded: false,
+    async loadArcades() {
+      if (C.arcadesLoaded) return C.arcades;
+      await C.boot();
+      const snap = await fb.getDocs(fb.query(fb.collection(db, 'arcades'), fb.limit(1000)));
+      C.arcades = snap.docs.map((d) => ({ id: d.id, name: d.data().name })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+      C.arcadesLoaded = true;
+      try { localStorage.setItem('beatlog.arcadesCache', JSON.stringify(C.arcades)); } catch (e) { /* 괜찮다 */ }
+      emit();
+      return C.arcades;
+    },
+    arcadeId: (name) => encodeURIComponent(String(name).toLowerCase().replace(/\s+/g, '')).replace(/\./g, '%2E').slice(0, 300) || 'x',
+    /** 모두의 오락실에 올린다. 이미 있으면 그대로 둔다. */
+    async shareArcade(name) {
+      name = String(name).trim().slice(0, 40);
+      if (!name) return;
+      await C.ensure();
+      if (C.maintOn && !C.isAdmin) throw new Error('서버 점검 중이라 지금은 올릴 수 없어요');
+      const id = C.arcadeId(name);
+      if (C.arcades.some((a) => a.id === id)) return;
+      const ref = fb.doc(db, 'arcades', id);
+      const cur = await fb.getDoc(ref);
+      if (!cur.exists()) await withTimeout(fb.setDoc(ref, { name, uid: C.uid, createdAt: fb.serverTimestamp() }), 15000);
+      if (!C.arcades.some((a) => a.id === id)) C.arcades = [...C.arcades, { id, name: cur.exists() ? cur.data().name : name }].sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+      emit();
+    },
+    /** 관리자: 모두의 오락실에서 지운다 (각자 저장한 목록은 그대로) */
+    async removeArcade(id) {
+      await C.ensure();
+      if (!C.isAdmin) throw new Error('관리자만 지울 수 있습니다');
+      await withTimeout(fb.deleteDoc(fb.doc(db, 'arcades', id)), 15000);
+      C.arcades = C.arcades.filter((a) => a.id !== id);
+      emit();
+    },
+
+    /* ---------- 게임 신청 · 승인 ---------- */
+    games: loadJson('beatlog.gamesCache', []),   // 승인된 게임 [{ id, name, platform }]
+    gamesLoaded: false,
+    pending: [],                                  // 관리자: 승인 기다리는 신청
+    gameDocId: (platform, name) => `${platform}_${C.arcadeId(name)}`,
+    async loadGames() {
+      await C.boot();
+      const snap = await fb.getDocs(fb.query(fb.collection(db, 'games'), fb.where('status', '==', 'approved'), fb.limit(500)));
+      C.games = snap.docs.map((d) => ({ id: d.id, name: d.data().name, platform: d.data().platform }));
+      C.gamesLoaded = true;
+      try { localStorage.setItem('beatlog.gamesCache', JSON.stringify(C.games)); } catch (e) { /* 괜찮다 */ }
+      emit();
+      return C.games;
+    },
+    /** 정식 게임으로 신청. 결과: 'sent' | 'pending'(이미 신청됨) | 'approved'(이미 정식) */
+    async requestGame(name, platform) {
+      name = String(name).trim().slice(0, 40);
+      await C.ensure();
+      if (C.maintOn && !C.isAdmin) throw new Error('서버 점검 중이라 지금은 신청할 수 없어요');
+      const ref = fb.doc(db, 'games', C.gameDocId(platform, name));
+      const cur = await fb.getDoc(ref);
+      if (cur.exists()) return cur.data().status === 'approved' ? 'approved' : 'pending';
+      await withTimeout(fb.setDoc(ref, { name, platform, uid: C.uid, status: 'pending', createdAt: fb.serverTimestamp() }), 15000);
+      return 'sent';
+    },
+    async loadPending() {
+      if (!C.isAdmin) return [];
+      await C.boot();
+      const snap = await fb.getDocs(fb.query(fb.collection(db, 'games'), fb.where('status', '==', 'pending'), fb.limit(200)));
+      C.pending = snap.docs.map((d) => ({ id: d.id, name: d.data().name, platform: d.data().platform }));
+      emit();
+      return C.pending;
+    },
+    async approveGame(id, name) {
+      if (!C.isAdmin) throw new Error('관리자만 승인할 수 있습니다');
+      await withTimeout(fb.updateDoc(fb.doc(db, 'games', id), { status: 'approved', name: String(name).trim().slice(0, 40) }), 15000);
+      C.pending = C.pending.filter((g) => g.id !== id);
+      await C.loadGames();
+    },
+    async rejectGame(id) {
+      if (!C.isAdmin) throw new Error('관리자만 거절할 수 있습니다');
+      await withTimeout(fb.deleteDoc(fb.doc(db, 'games', id)), 15000);
+      C.pending = C.pending.filter((g) => g.id !== id);
+      emit();
+    },
+
     /** 관리자: 서버 점검 켜기 · 끄기 */
     async setMaint(on, message = '') {
       await C.ensure();
@@ -307,6 +390,8 @@ const Community = (() => {
       }, () => { /* 못 읽어도 앱은 그대로 */ });
     } catch (e) { /* 무시 */ }
   }
+  function loadJson(k, d) { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } }
+  function loadArcades() { try { return JSON.parse(localStorage.getItem('beatlog.arcadesCache') || '[]'); } catch (e) { return []; } }
   function loadMaint() { try { return JSON.parse(localStorage.getItem('beatlog.maint') || 'null'); } catch (e) { return null; } }
 
   /** 지난번 글 목록을 기기에 저장해 두었다가 바로 보여 준다 (createdAt 은 ms 로) */

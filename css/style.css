@@ -358,3 +358,11 @@ dialog h2 { margin-bottom: 14px; }
 
 /* 서버 점검 띠 */
 .maint-banner { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin: 0 0 16px; padding: 10px 12px; border: 2px solid var(--ng); background: color-mix(in srgb, var(--ng) 12%, var(--surface)); }
+
+/* 공유된 테마 미리 보기 */
+.theme-card { margin: 12px 0; display: grid; gap: 10px; }
+.tc-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px; background: var(--tb); color: var(--tt); border: 6px solid var(--ts); outline: 1px solid var(--tl); }
+.tc-hl { background: linear-gradient(transparent 60%, var(--ta) 60%, var(--ta) 92%, transparent 92%); padding: 0 2px; }
+.tc-muted { color: var(--tt2); font-size: .85rem; }
+.tc-bar { flex: 1; min-width: 80px; height: 8px; background: var(--ts2); }
+.tc-bar i { display: block; width: 60%; height: 100%; background: var(--ta); }

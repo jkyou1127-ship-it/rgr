@@ -3,7 +3,7 @@ rules_version = '2';
 // BEATLOG 커뮤니티 규칙 — Firebase 콘솔 > Firestore Database > 규칙 에 붙여 넣고 게시한다.
 // 커뮤니티: 누구나 읽고, 로그인(익명 포함)한 사람만 쓰며, 자기 글 · 댓글만 지울 수 있다.
 // 동기화(users/{uid}, 성과 사진 users/{uid}/photos): 이메일로 로그인한 본인만 읽고 쓴다.
-// 관리자: 인증된 관리자 이메일로 로그인한 계정(이메일은 SHA-256 으로만 적는다). 모든 글 · 댓글 삭제, 공지 쓰기,
+// 관리자: 인증된 관리자 이메일로 로그인한 계정(이메일은 SHA-256 으로만 적는다). 모든 글 · 댓글 · 모두의 오락실 삭제, 게임 승인, 공지 쓰기, 서버 점검,
 //         관리자 표시, cupompu 가 들어간 닉네임은 관리자만. (관리자 표시는 앱이 닉네임에 cupompu 가 있을 때만 붙인다)
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -31,6 +31,36 @@ service cloud.firestore {
         && request.resource.data.maintenance is bool
         && request.resource.data.message is string && request.resource.data.message.size() <= 200
         && request.resource.data.updatedAt == request.time;
+    }
+
+    // 모두의 오락실: 누구나 읽고, 로그인(익명 포함)하면 올리고, 관리자만 지운다. 문서 id 는 이름을 정리한 것(같은 이름은 하나).
+    match /arcades/{arcadeId} {
+      allow read: if true;
+      allow create: if signedIn() && writable()
+        && request.resource.data.keys().hasOnly(['name', 'uid', 'createdAt'])
+        && text(request.resource.data.name, 40)
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    // 게임 신청: 누구나 '신청(pending)'으로 올리고, 관리자가 승인(approved)하면 모두에게 정식 게임으로 보인다.
+    // 문서 id 는 플랫폼_이름(정리한 것)이라 같은 게임은 하나만. 신청한 사람은 승인 전이면 거둘 수 있다.
+    match /games/{gameId} {
+      allow read: if true;
+      allow create: if signedIn() && writable()
+        && request.resource.data.keys().hasOnly(['name', 'platform', 'uid', 'status', 'createdAt'])
+        && text(request.resource.data.name, 40)
+        && request.resource.data.platform in ['arcade', 'pc', 'mobile']
+        && request.resource.data.status == 'pending'
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'name'])
+        && request.resource.data.status in ['pending', 'approved']
+        && text(request.resource.data.name, 40);
+      allow delete: if isAdmin()
+        || (signedIn() && resource.data.uid == request.auth.uid && resource.data.status == 'pending');
     }
 
     match /users/{uid} {
@@ -65,7 +95,7 @@ service cloud.firestore {
         && adminFlagOk(request.resource.data)
         && text(request.resource.data.title, 80)
         && text(request.resource.data.body, 4000)
-        && (request.resource.data.category in ['tip', 'ask', 'brag', 'free']
+        && (request.resource.data.category in ['tip', 'ask', 'brag', 'theme', 'free']
             || (request.resource.data.category == 'notice' && isAdmin()))
         && request.resource.data.game is string && request.resource.data.game.size() <= 30
         && (!('attach' in request.resource.data) || (request.resource.data.attach is string && request.resource.data.attach.size() <= 2000))
