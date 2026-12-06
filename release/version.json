@@ -1,9 +1,9 @@
 {
   "versionCode": 24,
   "versionName": "op24",
-  "build": "v g/d",
+  "build": "vg/d",
   "beta": false,
-  "notes": "번외 업데이트 v g/d: 기타도라 기타 · 드럼 분리",
+  "notes": "번외 업데이트 vg/d: 기타도라 기타 · 드럼 분리",
   "files": [
     "index.html",
     "manifest.webmanifest",
