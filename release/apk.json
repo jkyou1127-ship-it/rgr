@@ -1,7 +1,7 @@
 {
-  "versionCode": 14,
-  "versionName": "op14",
-  "build": "BEAT 14",
+  "versionCode": 15,
+  "versionName": "op15",
+  "build": "BEAT 15",
   "beta": false,
-  "notes": "웹 업데이트 무한 로딩 · 앱 링크 로그인 · 커뮤니티 속도 · 관리자 표시"
+  "notes": "웹 자동 최신화"
 }
