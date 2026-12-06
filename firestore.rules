@@ -96,7 +96,7 @@ service cloud.firestore {
         && text(request.resource.data.title, 80)
         && text(request.resource.data.body, 4000)
         && (request.resource.data.category in ['tip', 'ask', 'brag', 'theme', 'free']
-            || (request.resource.data.category == 'notice' && isAdmin()))
+            || (request.resource.data.category == 'notice' && isAdmin() && request.resource.data.nick.lower().matches('.*cupompu.*')))
         && request.resource.data.game is string && request.resource.data.game.size() <= 30
         && (!('attach' in request.resource.data) || (request.resource.data.attach is string && request.resource.data.attach.size() <= 2000))
         && request.resource.data.createdAt == request.time

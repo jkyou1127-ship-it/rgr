@@ -246,7 +246,7 @@ const Community = (() => {
       need();
       if (C.maintOn && !C.isAdmin) throw new Error('서버 점검 중이라 지금은 글을 쓸 수 없어요');
       if (!C.nickAllowed(C.nick)) throw new Error('운영자 닉네임은 쓸 수 없습니다. 설정에서 닉네임을 바꿔 주세요');
-      if (category === 'notice' && !C.isAdmin) throw new Error('공지는 관리자만 쓸 수 있습니다');
+      if (category === 'notice' && !C.showAdminBadge) throw new Error('공지는 관리자 표시가 있을 때(닉네임에 cupompu)만 쓸 수 있습니다');
       const doc = {
         uid: C.uid, nick: C.nick || '익명', category, game, title, body,
         createdAt: fb.serverTimestamp(), likes: [], commentCount: 0,

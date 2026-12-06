@@ -1161,8 +1161,8 @@
   }
 
   /* 분류에 따라 게임 칸: 공지는 '공지'로 고정, 테마는 게임 없음, 자유는 기본 '기타' */
-  const postGameFor = (cat) => (cat === 'notice' ? [['notice', '공지']] : cat === 'theme' ? [['theme', '게임 없음']] : COMM_GAMES);
-  const postBadge = (p) => (p.category === 'theme' || p.game === 'theme' || p.category === 'notice' || p.game === 'notice' ? ''
+  const postGameFor = (cat) => (cat === 'notice' ? [['notice', '공지']].concat(COMM_GAMES) : cat === 'theme' ? [['theme', '게임 없음']] : COMM_GAMES);
+  const postBadge = (p) => (p.category === 'theme' || p.game === 'theme' || p.game === 'notice' ? ''
       : `<span class="badge ${badgeClass(p.game)}">${esc(gameName(p.game))}</span>`);
 
   /** 공유된 테마 미리 보기 + 받기 */
@@ -1178,7 +1178,7 @@
     if (Community.status === 'off') Community.start();
     const themeText = pre.theme ? Theme.encode(pre.theme) : '';
     openForm(pre.theme ? '테마 공유하기' : '글쓰기', [
-      { name: 'category', label: '분류', type: 'select', options: Community.CATEGORIES.filter(([k]) => k !== 'notice' || Community.isAdmin), half: true },
+      { name: 'category', label: '분류', type: 'select', options: Community.CATEGORIES.filter(([k]) => k !== 'notice' || Community.showAdminBadge), half: true },
       { name: 'game', label: '게임', type: 'select', options: postGameFor(pre.category || 'free'), half: true },
       { name: 'title', label: '제목', required: true },
       { name: 'body', label: '내용', type: 'textarea', required: true, placeholder: pre.theme ? '어떤 테마인지 한마디 (예: 밤에 눈 안 아픈 색)' : '', hint: '엔터 = 올리기 · Shift+엔터 = 줄바꿈' },
@@ -1194,7 +1194,9 @@
     const cat = $('#f_category'); const game = $('#f_game');
     const sync = () => {
       const opts = postGameFor(cat.value);
-      const keep = opts.some(([k]) => k === game.value) ? game.value : (opts.some(([k]) => k === 'etc') ? 'etc' : opts[0][0]);
+      const keep = cat.value === 'notice' && game.dataset.cat !== 'notice' ? 'notice' // 공지로 바꾸면 기본은 '공지'
+        : opts.some(([k]) => k === game.value) ? game.value : (opts.some(([k]) => k === 'etc') ? 'etc' : opts[0][0]);
+      game.dataset.cat = cat.value;
       game.innerHTML = opts.map(([k, l]) => `<option value="${esc(k)}" ${k === keep ? 'selected' : ''}>${esc(l)}</option>`).join('');
       game.disabled = opts.length === 1;
       game.closest('.field').hidden = cat.value === 'theme';
