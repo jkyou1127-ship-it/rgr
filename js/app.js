@@ -116,6 +116,7 @@
     const form = $('#modalForm');
     $('#modalTitle').textContent = title;
     $('#modalOk').textContent = okLabel;
+    delete modal.dataset.enterSubmit;
     $('#modalBody').innerHTML = `<div class="fields">${fields.map((f) => field(f, initial ? initial[f.name] : undefined)).join('')}</div>`;
     $('#modalBody').querySelectorAll('.tagpick input').forEach((cb) =>
       cb.addEventListener('change', () => cb.parentElement.classList.toggle('on', cb.checked)));
@@ -1075,7 +1076,7 @@
       ${posts.length ? `<ul class="list">${posts.map((p) => `
         <li class="item post ${p.category === 'notice' ? 'notice-post' : ''}" data-act="post-open" data-id="${p.id}">
           <div class="item-main">
-            <div class="item-title"><span class="chip">${esc(catName(p.category))}</span> <span class="badge ${badgeClass(p.game)}">${esc(gameName(p.game))}</span> ${esc(p.title)}</div>
+            <div class="item-title"><span class="chip">${esc(catName(p.category))}</span> ${postBadge(p)} ${esc(p.title)}</div>
             <div class="item-sub">${nickHtml(p)}${p.uid === Community.uid ? ' (나)' : ''}${p.pending ? ' · <span class="ng">서버에 올리는 중</span>' : ''} · ${fmtTime(p.createdAt)} · 좋아요 ${(p.likes || []).length} · 댓글 ${p.commentCount || 0}</div>
           </div>
         </li>`).join('')}</ul>` : '<p class="empty">글 없음</p>'}`;
@@ -1088,7 +1089,7 @@
     return `
       <button class="btn sm ghost" data-act="post-close">← 목록</button>
       <article class="panel post-detail">
-        <div class="item-sub"><span class="chip">${esc(catName(p.category))}</span> <span class="badge ${badgeClass(p.game)}">${esc(gameName(p.game))}</span></div>
+        <div class="item-sub"><span class="chip">${esc(catName(p.category))}</span> ${postBadge(p)}</div>
         <h2>${esc(p.title)}</h2>
         <p class="muted small">${nickHtml(p)} · ${fmtTime(p.createdAt)}</p>
         <div class="post-body">${esc(p.body).replace(/\n/g, '<br>')}</div>
@@ -1159,6 +1160,11 @@
     $('#modal').addEventListener('close', () => { if (JSON.stringify(Theme.current) === JSON.stringify(before)) Theme.apply(); }, { once: true });
   }
 
+  /* 분류에 따라 게임 칸: 공지는 '공지'로 고정, 테마는 게임 없음, 자유는 기본 '기타' */
+  const postGameFor = (cat) => (cat === 'notice' ? [['notice', '공지']] : cat === 'theme' ? [['theme', '게임 없음']] : COMM_GAMES);
+  const postBadge = (p) => (p.category === 'theme' || p.game === 'theme' || p.category === 'notice' || p.game === 'notice' ? ''
+      : `<span class="badge ${badgeClass(p.game)}">${esc(gameName(p.game))}</span>`);
+
   /** 공유된 테마 미리 보기 + 받기 */
   function themeCard(t, postId) {
     return `<div class="theme-card" style="--tb:${t.bg};--ts:${t.surface};--ts2:${t.surface2};--tl:${t.line};--tt:${t.text};--tt2:${t.text2};--ta:${t.accent}">
@@ -1173,9 +1179,9 @@
     const themeText = pre.theme ? Theme.encode(pre.theme) : '';
     openForm(pre.theme ? '테마 공유하기' : '글쓰기', [
       { name: 'category', label: '분류', type: 'select', options: Community.CATEGORIES.filter(([k]) => k !== 'notice' || Community.isAdmin), half: true },
-      { name: 'game', label: '게임', type: 'select', options: COMM_GAMES, half: true },
+      { name: 'game', label: '게임', type: 'select', options: postGameFor(pre.category || 'free'), half: true },
       { name: 'title', label: '제목', required: true },
-      { name: 'body', label: '내용', type: 'textarea', required: true, placeholder: pre.theme ? '어떤 테마인지 한마디 (예: 밤에 눈 안 아픈 색)' : '' },
+      { name: 'body', label: '내용', type: 'textarea', required: true, placeholder: pre.theme ? '어떤 테마인지 한마디 (예: 밤에 눈 안 아픈 색)' : '', hint: '엔터 = 올리기 · Shift+엔터 = 줄바꿈' },
       ...(pre.theme ? [] : [{ name: 'attach', label: '내 기록 첨부', type: 'select', options: [['', '첨부 안 함'], ['djmax', 'DJMAX 래더 · 미션'], ['sdvx', '사볼 · 집볼 기록'], ['maimai', 'maimai 목표 곡'], ['weak', '내 약점 TOP 5']] }]),
     ], { category: pre.category || 'free', game: 'etc', title: pre.title || '' }, async (v) => {
       try {
@@ -1183,6 +1189,18 @@
         toast('글을 올렸습니다');
       } catch (e) { toast(`올리지 못했습니다: ${e.message}`); }
     }, '올리기');
+    $('#modal').dataset.enterSubmit = '1'; // 내용 칸에서 엔터 = 올리기, Shift+엔터 = 줄바꿈
+    // 분류를 바꾸면 게임 칸도 바꾼다
+    const cat = $('#f_category'); const game = $('#f_game');
+    const sync = () => {
+      const opts = postGameFor(cat.value);
+      const keep = opts.some(([k]) => k === game.value) ? game.value : (opts.some(([k]) => k === 'etc') ? 'etc' : opts[0][0]);
+      game.innerHTML = opts.map(([k, l]) => `<option value="${esc(k)}" ${k === keep ? 'selected' : ''}>${esc(l)}</option>`).join('');
+      game.disabled = opts.length === 1;
+      game.closest('.field').hidden = cat.value === 'theme';
+    };
+    cat.addEventListener('change', () => { if (cat.value === 'free') game.value = 'etc'; sync(); });
+    sync();
   }
 
   /* ---------- 뷰: 사용법 (wiki/ 와 같은 내용, js/help.js) ---------- */
@@ -1465,7 +1483,11 @@
     'post-close': () => { commState.open = null; render(); },
     'post-like': () => { const p = Community.posts.find((x) => x.id === commState.open); Community.toggleLike(p).catch((e) => toast(e.message)); },
     'post-del': () => { if (confirm('이 글을 지울까요?')) { Community.removePost(commState.open).then(() => { commState.open = null; toast('지웠습니다'); render(); }).catch((e) => toast(e.message)); } },
-    'comment-add': () => { const t = $('#commentInput').value.trim(); if (!t) return; Community.addComment(commState.open, t).then(loadComments).catch((e) => toast(e.message)); },
+    'comment-add': () => {
+      const box = $('#commentInput'); const t = box.value.trim(); if (!t) return;
+      box.value = '';
+      Community.addComment(commState.open, t).then(loadComments).catch((e) => { box.value = t; toast(e.message); });
+    },
     'comment-del': (el) => { if (confirm('댓글을 지울까요?')) Community.removeComment(commState.open, el.dataset.id).then(loadComments).catch((e) => toast(e.message)); },
     'hide-android-box': () => { localStorage.setItem('beatlog.hideAndroidBox', '1'); render(); },
     'pwa-install': async () => {
@@ -1574,6 +1596,17 @@
     if (act && ACTIONS[act.dataset.act] && act.tagName !== 'SELECT' && !(act.tagName === 'INPUT' && act.type !== 'checkbox')) {
       if (act.tagName === 'A') ev.preventDefault();
       ACTIONS[act.dataset.act](act);
+    }
+  });
+
+  /* 엔터로 등록: 댓글 칸은 엔터, 글쓰기 · 공지 내용 칸은 엔터로 올리고 Shift+엔터로 줄바꿈 */
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Enter' || ev.isComposing || ev.keyCode === 229) return; // 한글 조합 중엔 무시
+    const el = ev.target;
+    if (el.id === 'commentInput') { ev.preventDefault(); ACTIONS['comment-add'](); return; }
+    if (el.tagName === 'TEXTAREA' && el.form && el.form.id === 'modalForm' && el.closest('#modal').dataset.enterSubmit === '1' && !ev.shiftKey) {
+      ev.preventDefault();
+      el.form.requestSubmit($('#modalOk'));
     }
   });
 

@@ -1,9 +1,9 @@
 {
-  "versionCode": 18,
-  "versionName": "op18",
-  "build": "1.4",
+  "versionCode": 19,
+  "versionName": "op19",
+  "build": "1.5",
   "beta": false,
-  "notes": "모두의 오락실, 게임 신청·승인, 테마 만들기·공유, 테마 형광펜 색",
+  "notes": "엔터로 등록, 분류별 게임 칸",
   "files": [
     "index.html",
     "manifest.webmanifest",
