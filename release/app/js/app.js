@@ -94,6 +94,12 @@
           <input type="text" class="newtag" placeholder="새 태그 추가 (쉼표로 여러 개)">`;
         break;
       }
+      case 'photo':
+        input = `<div class="photo-field" data-name="${f.name}" data-old="${esc(v)}">
+          ${v ? `<img class="photo-prev" data-photo="${esc(v)}" alt="첨부한 사진">` : ''}
+          <input type="file" id="${id}" accept="image/*">
+          ${v ? `<label class="check"><input type="checkbox" class="photo-clear"> 사진 빼기</label>` : ''}</div>`;
+        break;
       default: {
         const list = f.list ? `list="${id}_list"` : '';
         const dl = f.list ? `<datalist id="${id}_list">${f.list.map((o) => `<option value="${esc(o)}">`).join('')}</datalist>` : '';
@@ -113,10 +119,12 @@
     $('#modalBody').innerHTML = `<div class="fields">${fields.map((f) => field(f, initial ? initial[f.name] : undefined)).join('')}</div>`;
     $('#modalBody').querySelectorAll('.tagpick input').forEach((cb) =>
       cb.addEventListener('change', () => cb.parentElement.classList.toggle('on', cb.checked)));
+    fillPhotos($('#modalBody'));
 
     form.onsubmit = (ev) => {
       if (ev.submitter && ev.submitter.value === 'cancel') return;
       const out = {};
+      const photoJobs = [];
       for (const f of fields) {
         if (f.type === 'checkbox') out[f.name] = form.elements[f.name].checked;
         else if (f.type === 'tags') {
@@ -125,12 +133,26 @@
           const extra = form.querySelector('.newtag').value.split(',').map((s) => s.trim()).filter(Boolean);
           extra.forEach((t) => { if (!D.tags.includes(t)) D.tags.push(t); });
           out[f.name] = [...new Set(picked.concat(extra))];
+        } else if (f.type === 'photo') {
+          const wrap = form.querySelector(`.photo-field[data-name="${f.name}"]`);
+          const file = wrap.querySelector('input[type=file]').files[0];
+          const old = wrap.dataset.old || '';
+          const clear = wrap.querySelector('.photo-clear');
+          out[f.name] = clear && clear.checked ? '' : old;
+          if (file) photoJobs.push(Photos.put(file).then((pid) => { out[f.name] = pid; if (old) Photos.del(old); }));
+          else if (old && !out[f.name]) Photos.del(old);
         } else if (f.type === 'number') {
           const raw = form.elements[f.name].value;
           out[f.name] = raw === '' ? null : Number(raw);
         } else out[f.name] = form.elements[f.name].value.trim();
       }
-      onSave(out);
+      if (!photoJobs.length) { onSave(out); return; }
+      /* 사진을 줄여서 저장하는 동안 창을 열어 둔다 */
+      ev.preventDefault();
+      $('#modalOk').disabled = true;
+      Promise.all(photoJobs).then(() => { modal.close(); onSave(out); })
+        .catch((e) => toast('사진을 저장하지 못했어요: ' + ((e && e.message) || e)))
+        .finally(() => { $('#modalOk').disabled = false; });
     };
     modal.showModal();
   }
@@ -153,16 +175,36 @@
     </figure>`;
   }
 
+  /** 사진이 있는 기록에 붙는 📷 버튼 */
+  const photoBtn = (r) => (r && r.photo ? `<button class="icon photo-btn" data-act="photo-view" data-photo="${esc(r.photo)}" aria-label="사진 보기" title="사진 보기">📷</button>` : '');
+  const photoField = () => ({ name: 'photo', label: '성과 사진', type: 'photo', hint: '결과 화면 사진을 붙여 두세요. 사진은 이 기기에만 저장돼요.' });
+  function fillPhotos(root) {
+    root.querySelectorAll('img[data-photo]').forEach((img) => Photos.url(img.dataset.photo).then((u) => {
+      if (u) img.src = u;
+      else img.replaceWith(Object.assign(document.createElement('p'), { className: 'muted small', textContent: '이 기기에는 사진이 없어요. 다른 기기에서 붙인 사진이에요.' }));
+    }).catch(() => {}));
+  }
+  function viewPhoto(pid) {
+    infoModal('성과 사진', `<img class="photo-full" data-photo="${esc(pid)}" alt="성과 사진">`);
+    fillPhotos($('#modalBody'));
+  }
+
   const progress = (done, total) => `<div class="progress" title="${done}/${total}"><span style="width:${pct(done, total)}%"></span></div>`;
 
   /* ---------- 집계 ---------- */
-  /** 사볼(sdvx) · 집볼(sdvxpc)은 스킬 애널라이저 기록을 따로 가진다. */
-  const sv = (key = 'sdvx') => { if (!D[key]) D[key] = { attempts: [], current: '' }; return D[key]; };
-  const svKey = () => ((gameInfo(state.recordsTab) || {}).kind === 'sdvx' ? state.recordsTab : 'sdvx');
+  /** 사볼 · 집볼은 기록을 같이 쓴다. 기록마다 platform('arcade' | 'pc')이 붙는다. */
+  const sv = () => D.sdvx;
+  const svPlat = () => (state.recordsTab === 'sdvxpc' ? 'pc' : 'arcade');
+  const platChip = (p) => `<span class="chip">${p === 'pc' ? '집볼' : '사볼'}</span>`;
+  const SV_PLATS = [['arcade', '사볼 (아케이드)'], ['pc', '집볼 (PC)']];
+  const SV_CHARTS = ['NOV', 'ADV', 'EXH', 'MXM', 'INF', 'GRV', 'HVN', 'VVD', 'XCD', 'ULT'];
+  const SV_MARKS = [['', '-'], ['crash', '실패'], ['comp', '클리어'], ['ex', '하드 클리어'], ['uc', 'UC'], ['puc', 'PUC']];
+  const SV_GRADES = [[9900000, 'S'], [9800000, 'AAA+'], [9700000, 'AAA'], [9500000, 'AA+'], [9300000, 'AA'], [9000000, 'A+'], [8700000, 'A'], [7500000, 'B'], [6500000, 'C'], [0, 'D']];
+  const svGrade = (score) => (score == null ? '-' : SV_GRADES.find(([m]) => score >= m)[1]);
 
-  function sdvxStats(key = 'sdvx') {
+  function sdvxStats() {
     return SDVX_LEVELS.map((lv) => {
-      const at = sv(key).attempts.filter((a) => a.level === lv);
+      const at = sv().attempts.filter((a) => a.level === lv);
       const clears = at.filter((a) => a.cleared).length;
       return { level: lv, tries: at.length, clears, rate: pct(clears, at.length) };
     }).filter((s) => s.tries > 0);
@@ -186,7 +228,7 @@
     const mDone = D.djmax.missions.reduce((s, m) => s + (m.done || 0), 0);
     const mTotal = D.djmax.missions.reduce((s, m) => s + (m.total || 0), 0);
     const svStats = sdvxStats();
-    const bestClear = [...SDVX_LEVELS].reverse().find((lv) => sv('sdvx').attempts.some((a) => a.level === lv && a.cleared));
+    const bestClear = [...SDVX_LEVELS].reverse().find((lv) => sv().attempts.some((a) => a.level === lv && a.cleared));
     const mai = D.maimai.songs;
     const maiAvg = mai.length ? (mai.reduce((s, x) => s + (x.achievement || 0), 0) / mai.length).toFixed(4) : null;
     const sssp = mai.filter((x) => x.achievement >= 100.5).length;
@@ -216,7 +258,7 @@
         </article>
         <article class="card game-sdvx" data-nav="records" data-tab="sdvx">
           <h3><i class="dot"></i>사볼 · 스킬 애널라이저</h3>
-          <div class="stat">${sv('sdvx').current ? `${fmtLevel(sv('sdvx').current)} 도전 중` : bestClear ? fmtLevel(bestClear) : '-'}</div>
+          <div class="stat">${sv().current ? `${fmtLevel(sv().current)} 도전 중` : bestClear ? fmtLevel(bestClear) : '-'}</div>
           <p>${bestClear ? `최고 합격 ${fmtLevel(bestClear)}` : '합격 기록 없음'}</p>
           <p>${svStats.length ? svStats.slice(-1).map((s) => `${fmtLevel(s.level)} 클리어율 ${s.rate}%`)[0] : '도전 기록 없음'}</p>
         </article>
@@ -330,7 +372,7 @@
         <tbody>${recs.map((r) => `<tr>
           <td>${esc(r.song)}</td><td>${esc(r.chart)}</td><td><b>${esc(r.score)}</b></td><td>${esc(resLabel[r.result] || '-')}</td>
           <td>${esc(r.goal)}</td><td class="muted">${esc(r.memo)}</td><td class="muted small">${esc(r.date)}</td>
-          <td class="actions"><button class="icon" data-act="crec-edit" data-id="${r.id}" aria-label="수정">✎</button><button class="icon" data-act="crec-del" data-id="${r.id}" aria-label="삭제">✕</button></td>
+          <td class="actions">${photoBtn(r)}<button class="icon" data-act="crec-edit" data-id="${r.id}" aria-label="수정">✎</button><button class="icon" data-act="crec-del" data-id="${r.id}" aria-label="삭제">✕</button></td>
         </tr>`).join('')}</tbody></table></div>` : '<p class="empty">기록 없음</p>'}`;
   }
 
@@ -354,6 +396,7 @@
       { name: 'result', label: '결과', type: 'select', options: CUSTOM_RESULTS, half: true },
       { name: 'goal', label: '목표', placeholder: '예: EX 이상, 풀콤보' },
       { name: 'memo', label: '메모', type: 'textarea' },
+      photoField(),
     ], r, (v) => {
       if (r) Object.assign(r, v); else D.customRecords.push({ id: Store.uid(), game: state.recordsTab, ...v });
       commit('기록을 저장했습니다');
@@ -371,7 +414,7 @@
         <thead><tr><th>시즌</th><th>배치 결과</th><th>배치 점수</th><th>현재 티어</th><th>메모</th><th></th></tr></thead>
         <tbody>${ladder.map((l) => `<tr>
           <td>시즌 ${esc(l.season)}</td><td>${esc(l.placement || '-')}</td><td>${l.placementScore ?? '-'}</td><td><b>${esc(l.tier || '-')}</b></td><td class="muted">${esc(l.note)}</td>
-          <td class="actions"><button class="icon" data-act="ladder-edit" data-id="${l.id}" aria-label="수정">✎</button><button class="icon" data-act="ladder-del" data-id="${l.id}" aria-label="삭제">✕</button></td>
+          <td class="actions">${photoBtn(l)}<button class="icon" data-act="ladder-edit" data-id="${l.id}" aria-label="수정">✎</button><button class="icon" data-act="ladder-del" data-id="${l.id}" aria-label="삭제">✕</button></td>
         </tr>`).join('')}</tbody></table></div>` : '<p class="empty">시즌 번호, 배치 결과, 현재 티어(예: 시즌 21 브론즈 2)를 기록하세요.</p>'}
 
       <div class="sub-head"><h2>DLC 미션 (스테이지별)</h2><button class="btn sm primary" data-act="mission-add">+ 미션</button></div>
@@ -386,7 +429,7 @@
           <ul class="list">${g.items.map((m) => `<li class="item ${m.done >= m.total ? 'done' : ''}">
             <div class="item-main"><div class="item-title">${m.stage ? `<span class="chip">${esc(m.stage)}</span> ` : ''}${esc(m.name)}</div>
               <div class="item-sub">${m.done}/${m.total}${m.note ? ' · ' + esc(m.note) : ''}</div>${progress(m.done, m.total)}</div>
-            <div class="item-actions">
+            <div class="item-actions">${photoBtn(m)}
               <button class="icon" data-act="mission-step" data-id="${m.id}" data-d="-1" aria-label="진행도 -1">−</button>
               <button class="icon" data-act="mission-step" data-id="${m.id}" data-d="1" aria-label="진행도 +1">+</button>
               <button class="icon" data-act="mission-edit" data-id="${m.id}" aria-label="수정">✎</button>
@@ -396,26 +439,43 @@
   }
 
   function recSdvx() {
-    const key = svKey();
-    const S = sv(key);
-    const stats = sdvxStats(key);
-    const recent = [...S.attempts].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 30);
+    const S = sv();
+    const stats = sdvxStats();
+    const recent = [...S.attempts].sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 30);
+    const songs = [...S.songs].sort((a, b) => (b.score || 0) - (a.score || 0));
+    const markLabel = Object.fromEntries(SV_MARKS);
+    const gradeRows = SV_GRADES.map(([, g]) => ({ label: g, value: songs.filter((x) => svGrade(x.score) === g).length })).filter((r) => r.value);
+    const nPc = S.attempts.filter((a) => a.platform === 'pc').length + S.songs.filter((a) => a.platform === 'pc').length;
+    const nAll = S.attempts.length + S.songs.length;
     return `
+      <p class="muted small">사볼(아케이드)과 집볼(PC) 기록은 같이 쌓여요. 기록마다 어디서 했는지 표시돼요.${nAll ? ` 사볼 ${nAll - nPc}개 · 집볼 ${nPc}개` : ''}</p>
       <div class="current-box">
         <label for="sdvxCurrent">지금 도전 중인 단</label>
         <select id="sdvxCurrent" data-act="sdvx-current"><option value="">선택 안 함</option>${SDVX_LEVELS.map((l) => `<option value="${l}" ${S.current === l ? 'selected' : ''}>${fmtLevel(l)}</option>`).join('')}</select>
-        ${S.current ? (() => { const s = stats.find((x) => x.level === S.current); const best = Math.max(0, ...S.attempts.filter((a) => a.level === S.current).map((a) => a.rate || 0)); return `<span class="muted">${s ? `${s.tries}회 도전 · ${s.clears}회 합격 · 최고 달성률 ${best}%` : '아직 도전 기록 없음'}</span>`; })() : ''}
+        ${S.current ? (() => { const st = stats.find((x) => x.level === S.current); const best = Math.max(0, ...S.attempts.filter((a) => a.level === S.current).map((a) => a.rate || 0)); return `<span class="muted">${st ? `${st.tries}회 도전 · ${st.clears}회 합격 · 최고 달성률 ${best}%` : '아직 도전 기록 없음'}</span>`; })() : ''}
       </div>
       <div class="sub-head"><h2>스킬 애널라이저 단별 클리어율</h2><button class="btn sm primary" data-act="sdvx-add">+ 도전 기록</button></div>
-      ${barChart(stats.map((s) => ({ label: fmtLevel(s.level), value: s.rate, sub: `${s.clears}/${s.tries}` })), { unit: '%', max: 100, empty: '도전 기록을 추가하면 단별 클리어율이 계산됩니다.' })}
+      ${barChart(stats.map((x) => ({ label: fmtLevel(x.level), value: x.rate, sub: `${x.clears}/${x.tries}` })), { unit: '%', max: 100, empty: '도전 기록을 추가하면 단별 클리어율이 계산됩니다.' })}
       ${recent.length ? `<h3 class="section-title">최근 도전</h3><div class="table-wrap"><table>
-        <thead><tr><th>날짜</th><th>단</th><th>결과</th><th>달성률</th><th>도달</th><th>메모</th><th></th></tr></thead>
+        <thead><tr><th>날짜</th><th>단</th><th>결과</th><th>달성률</th><th>도달</th><th>어디서</th><th>메모</th><th></th></tr></thead>
         <tbody>${recent.map((a) => `<tr>
           <td>${esc(a.date)}</td><td>${fmtLevel(a.level)}</td>
           <td>${a.cleared ? '<span class="ok">✔ 합격</span>' : '<span class="ng">✕ 불합격</span>'}</td>
-          <td>${a.rate != null ? a.rate + '%' : '-'}</td><td>${a.cleared ? '-' : `${a.reached || '-'}곡째`}</td><td class="muted">${esc(a.note)}</td>
-          <td class="actions"><button class="icon" data-act="sdvx-edit" data-id="${a.id}" aria-label="수정">✎</button><button class="icon" data-act="sdvx-del" data-id="${a.id}" aria-label="삭제">✕</button></td>
-        </tr>`).join('')}</tbody></table></div>` : ''}`;
+          <td>${a.rate != null ? a.rate + '%' : '-'}</td><td>${a.cleared ? '-' : `${a.reached || '-'}곡째`}</td><td>${platChip(a.platform)}</td><td class="muted">${esc(a.note)}</td>
+          <td class="actions">${photoBtn(a)}<button class="icon" data-act="sdvx-edit" data-id="${a.id}" aria-label="수정">✎</button><button class="icon" data-act="sdvx-del" data-id="${a.id}" aria-label="삭제">✕</button></td>
+        </tr>`).join('')}</tbody></table></div>` : ''}
+
+      <div class="sub-head"><h2>곡별 성과</h2><button class="btn sm primary" data-act="svs-add">+ 곡 기록</button></div>
+      ${songs.length ? `${barChart(gradeRows, { unit: '곡', caption: '등급 분포' })}
+      <div class="table-wrap"><table>
+        <thead><tr><th>곡</th><th>난이도</th><th>점수</th><th>등급</th><th>마크</th><th>어디서</th><th>메모</th><th>날짜</th><th></th></tr></thead>
+        <tbody>${songs.map((x) => `<tr>
+          <td>${esc(x.song)}</td><td>${esc(x.chart)}${x.level ? ` ${esc(x.level)}` : ''}</td>
+          <td><b>${(x.score ?? 0).toLocaleString()}</b></td><td>${svGrade(x.score)}</td>
+          <td>${x.mark ? esc(markLabel[x.mark] || x.mark) : '-'}</td><td>${platChip(x.platform)}</td>
+          <td class="muted">${esc(x.memo)}</td><td class="muted small">${esc(x.date)}</td>
+          <td class="actions">${photoBtn(x)}<button class="icon" data-act="svs-edit" data-id="${x.id}" aria-label="수정">✎</button><button class="icon" data-act="svs-del" data-id="${x.id}" aria-label="삭제">✕</button></td>
+        </tr>`).join('')}</tbody></table></div>` : '<p class="empty">곡 점수를 기록하면 등급(S, AAA+ …)이 자동으로 계산돼요.</p>'}`;
   }
 
   function recMaimai() {
@@ -434,7 +494,7 @@
           <td>${maiRank(s.achievement || 0)}</td>
           <td>${s.goalRank ? (maiMet(s) ? `<span class="ok">✔ ${esc(s.goalRank)}</span>` : `${esc(s.goalRank)} <span class="muted small">−${(rankMin(s.goalRank) - (s.achievement || 0)).toFixed(4)}%</span>`) : '-'}</td>
           <td>${s.fc && s.fc !== '-' ? `<b>${esc(s.fc)}</b>` : '-'}</td><td class="muted">${esc(s.memo)}</td>
-          <td class="actions"><button class="icon" data-act="mai-edit" data-id="${s.id}" aria-label="수정">✎</button><button class="icon" data-act="mai-del" data-id="${s.id}" aria-label="삭제">✕</button></td>
+          <td class="actions">${photoBtn(s)}<button class="icon" data-act="mai-edit" data-id="${s.id}" aria-label="수정">✎</button><button class="icon" data-act="mai-del" data-id="${s.id}" aria-label="삭제">✕</button></td>
         </tr>`).join('')}</tbody></table></div>` : '<p class="empty">곡별 달성률을 기록하면 랭크가 자동으로 계산됩니다.</p>'}`;
   }
 
@@ -572,7 +632,7 @@
   }
 
   function viewSettings() {
-    const counts = `래더 ${D.djmax.ladder.length} · 미션 ${D.djmax.missions.length} · 사볼 ${sv('sdvx').attempts.length} · 집볼 ${sv('sdvxpc').attempts.length} · maimai ${D.maimai.songs.length} · 직접 추가 게임 ${D.customGames.length}(기록 ${D.customRecords.length}) · 목표 ${D.goals.length} · 메모 ${D.memos.length} · 실패 ${D.fails.length}`;
+    const counts = `래더 ${D.djmax.ladder.length} · 미션 ${D.djmax.missions.length} · 사볼/집볼 단 도전 ${sv().attempts.length} · 곡 ${sv().songs.length} · maimai ${D.maimai.songs.length} · 직접 추가 게임 ${D.customGames.length}(기록 ${D.customRecords.length}) · 목표 ${D.goals.length} · 메모 ${D.memos.length} · 실패 ${D.fails.length}`;
     const th = Theme.current;
     return `
       <div class="view-head"><h1>설정</h1><button class="btn" data-act="help-page" data-page="Home">사용법</button></div>
@@ -987,7 +1047,10 @@
       DJ_DLC.forEach((dlc) => { const it = D.djmax.missions.filter((m) => m.dlc === dlc); if (it.length) { const d = it.reduce((s, m) => s + (m.done || 0), 0); const t = it.reduce((s, m) => s + (m.total || 0), 0); lines.push(`${dlc} 미션 ${d}/${t} (${pct(d, t)}%)`); } });
       return `[DJMAX RESPECT V]\n${lines.join('\n')}`;
     }
-    if (kind === 'sdvx' || kind === 'sdvxpc') return `[${gameInfo(kind).name} 스킬 애널라이저]\n${sv(kind).current ? `${fmtLevel(sv(kind).current)} 도전 중\n` : ''}${sdvxStats(kind).map((s) => `${fmtLevel(s.level)}: ${s.clears}/${s.tries} 합격 (${s.rate}%)`).join('\n') || '도전 기록 없음'}`;
+    if (kind === 'sdvx' || kind === 'sdvxpc') {
+      const top = [...sv().songs].sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 5);
+      return `[사볼 · 집볼 스킬 애널라이저]\n${sv().current ? `${fmtLevel(sv().current)} 도전 중\n` : ''}${sdvxStats().map((s) => `${fmtLevel(s.level)}: ${s.clears}/${s.tries} 합격 (${s.rate}%)`).join('\n') || '도전 기록 없음'}${top.length ? `\n[곡 성과 TOP ${top.length}]\n${top.map((t) => `${t.song} ${t.chart} ${t.level || ''} ${(t.score ?? 0).toLocaleString()} (${svGrade(t.score)})`).join('\n')}` : ''}`;
+    }
     if (kind === 'maimai') return `[maimai 목표 곡]\n${[...D.maimai.songs].sort((a, b) => (b.achievement || 0) - (a.achievement || 0)).slice(0, 15).map((s) => `${s.title} ${s.chart} ${(s.achievement || 0).toFixed(4)}% ${maiRank(s.achievement || 0)}${s.fc && s.fc !== '-' ? ' ' + s.fc : ''}`).join('\n') || '곡 기록 없음'}`;
     if (kind === 'weak') return `[최근 30일 약점 TOP 5]\n${countBy(D.fails.filter((f) => daysAgo(f.date) < 30), (f) => f.tags).slice(0, 5).map(([k, v], i) => `${i + 1}. ${k} ${v}회`).join('\n') || '실패 기록 없음'}`;
     return '';
@@ -1003,7 +1066,7 @@
       { name: 'game', label: '게임', type: 'select', options: COMM_GAMES, half: true },
       { name: 'title', label: '제목', required: true },
       { name: 'body', label: '내용', type: 'textarea', required: true },
-      { name: 'attach', label: '내 기록 첨부', type: 'select', options: [['', '첨부 안 함'], ['djmax', 'DJMAX 래더 · 미션'], ['sdvx', '사볼 스킬 애널라이저'], ['sdvxpc', '집볼 스킬 애널라이저'], ['maimai', 'maimai 목표 곡'], ['weak', '내 약점 TOP 5']] },
+      { name: 'attach', label: '내 기록 첨부', type: 'select', options: [['', '첨부 안 함'], ['djmax', 'DJMAX 래더 · 미션'], ['sdvx', '사볼 · 집볼 기록'], ['maimai', 'maimai 목표 곡'], ['weak', '내 약점 TOP 5']] },
     ], null, async (v) => {
       try {
         await Community.createPost({ ...v, title: v.title.slice(0, 80), body: v.body.slice(0, 4000), attach: recordSummary(v.attach) });
@@ -1099,7 +1162,12 @@
 
   /* ---------- 이벤트 ---------- */
   const find = (arr, id) => arr.find((x) => x.id === id);
-  const remove = (arr, id) => arr.splice(arr.findIndex((x) => x.id === id), 1);
+  const remove = (arr, id) => {
+    const i = arr.findIndex((x) => x.id === id);
+    if (i < 0) return;
+    if (arr[i].photo) Photos.del(arr[i].photo);
+    arr.splice(i, 1);
+  };
 
   const ACTIONS = {
     'goal-add': () => goalForm(),
@@ -1132,8 +1200,12 @@
     'mission-del': (el) => { const m = find(D.djmax.missions, el.dataset.id); confirmDelete(m.name, () => { remove(D.djmax.missions, m.id); commit('삭제했습니다'); }); },
     'mission-step': (el) => { const m = find(D.djmax.missions, el.dataset.id); m.done = Math.max(0, Math.min(m.total, (m.done || 0) + Number(el.dataset.d))); commit(m.done === m.total ? '미션 완료' : null); },
     'sdvx-add': () => sdvxForm(),
-    'sdvx-edit': (el) => sdvxForm(find(sv(svKey()).attempts, el.dataset.id)),
-    'sdvx-del': (el) => confirmDelete('도전 기록', () => { remove(sv(svKey()).attempts, el.dataset.id); commit('삭제했습니다'); }),
+    'sdvx-edit': (el) => sdvxForm(find(sv().attempts, el.dataset.id)),
+    'sdvx-del': (el) => confirmDelete('도전 기록', () => { remove(sv().attempts, el.dataset.id); commit('삭제했습니다'); }),
+    'svs-add': () => svSongForm(),
+    'svs-edit': (el) => svSongForm(find(sv().songs, el.dataset.id)),
+    'svs-del': (el) => confirmDelete('곡 기록', () => { remove(sv().songs, el.dataset.id); commit('삭제했습니다'); }),
+    'photo-view': (el) => viewPhoto(el.dataset.photo),
     'mai-add': () => maiForm(),
     'mai-edit': (el) => maiForm(find(D.maimai.songs, el.dataset.id)),
     'mai-del': (el) => { const s = find(D.maimai.songs, el.dataset.id); confirmDelete(s.title, () => { remove(D.maimai.songs, s.id); commit('삭제했습니다'); }); },
@@ -1209,6 +1281,7 @@
       { name: 'placement', label: '배치 결과', list: DJ_TIER_HINTS, placeholder: '배치고사 후 받은 티어', half: true },
       { name: 'placementScore', label: '배치고사 점수', type: 'number', min: 0, step: 'any', half: true },
       { name: 'note', label: '메모' },
+      photoField(),
     ], l, (v) => {
       if (l) Object.assign(l, v); else D.djmax.ladder.push({ id: Store.uid(), ...v });
       commit('래더 기록을 저장했습니다');
@@ -1223,6 +1296,7 @@
       { name: 'done', label: '진행', type: 'number', min: 0, default: 0, half: true, required: true },
       { name: 'total', label: '전체', type: 'number', min: 1, default: 1, half: true, required: true },
       { name: 'note', label: '메모', placeholder: '조건, 막힌 곡 등' },
+      photoField(),
     ], m, (v) => {
       v.done = Math.min(v.done || 0, v.total || 1);
       if (m) Object.assign(m, v); else D.djmax.missions.push({ id: Store.uid(), ...v });
@@ -1237,10 +1311,29 @@
       { name: 'cleared', label: '', type: 'checkbox', checkLabel: '합격' },
       { name: 'rate', label: '달성률(%)', type: 'number', min: 0, max: 100, step: 'any', half: true, hint: '최종 게이지 등 기준을 정해 기록' },
       { name: 'reached', label: '불합격 시 도달 곡', type: 'number', min: 1, max: 3, half: true },
+      { name: 'platform', label: '어디서', type: 'select', options: SV_PLATS, half: true },
       { name: 'note', label: '메모' },
-    ], a || { level: sv(svKey()).current || '1' }, (v) => {
-      if (a) Object.assign(a, v); else sv(svKey()).attempts.push({ id: Store.uid(), ...v });
+      photoField(),
+    ], a || { level: sv().current || '1', platform: svPlat() }, (v) => {
+      if (a) Object.assign(a, v); else sv().attempts.push({ id: Store.uid(), ...v });
       commit(v.cleared ? `${fmtLevel(v.level)} 합격` : '저장했습니다');
+    });
+  }
+
+  function svSongForm(r) {
+    openForm(r ? '곡 기록 수정' : '사볼 · 집볼 곡 기록', [
+      { name: 'song', label: '곡 이름', required: true },
+      { name: 'chart', label: '난이도', type: 'select', options: SV_CHARTS.map((x) => [x, x]), default: 'EXH', half: true },
+      { name: 'level', label: '레벨', type: 'number', min: 1, max: 20, half: true, placeholder: '예: 18' },
+      { name: 'score', label: '점수', type: 'number', min: 0, max: 10000000, required: true, half: true, placeholder: '예: 9850000' },
+      { name: 'mark', label: '클리어 마크', type: 'select', options: SV_MARKS, half: true },
+      { name: 'platform', label: '어디서', type: 'select', options: SV_PLATS, half: true },
+      { name: 'date', label: '날짜', type: 'date', default: today(), half: true },
+      { name: 'memo', label: '메모', type: 'textarea', placeholder: '막히는 구간, 하이스피드 등' },
+      photoField(),
+    ], r || { platform: svPlat() }, (v) => {
+      if (r) Object.assign(r, v); else sv().songs.push({ id: Store.uid(), ...v });
+      commit(`${svGrade(v.score)} 기록을 저장했습니다`);
     });
   }
 
@@ -1253,6 +1346,7 @@
       { name: 'goalRank', label: '목표 랭크', type: 'select', options: [['', '없음']].concat(MAI_RANKS.slice(0, 9).map(([m, r]) => [r, `${r} (${m}%)`])), default: 'SSS', half: true },
       { name: 'fc', label: '풀콤보', type: 'select', options: MAI_FC },
       { name: 'memo', label: '메모', type: 'textarea', placeholder: '막히는 구간, 손배치 등' },
+      photoField(),
     ], s, (v) => {
       if (s) Object.assign(s, v); else D.maimai.songs.push({ id: Store.uid(), ...v });
       commit(`${maiRank(v.achievement)} 기록을 저장했습니다`);
@@ -1272,7 +1366,7 @@
   document.addEventListener('change', (ev) => {
     const el = ev.target;
     if (el.dataset.act === 'arcade-pick') { D.prefs.arcade = el.value; commit(); }
-    if (el.dataset.act === 'sdvx-current') { sv(svKey()).current = el.value; commit(null); }
+    if (el.dataset.act === 'sdvx-current') { sv().current = el.value; commit(null); }
     if (el.dataset.act === 'theme-custom') { Theme.set({ accent: 'custom', custom: el.value }); render(); }
     if (el.dataset.act === 'sync-auto') { Sync.auto = el.checked; toast(el.checked ? '자동 동기화를 켰습니다' : '"지금 동기화"를 누를 때만 동기화합니다'); }
     if (el.dataset.act === 'update-auto') { Updater.auto = el.checked; toast(el.checked ? '자동 업데이트를 켰습니다' : '새 버전이 있으면 먼저 묻습니다'); }

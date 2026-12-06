@@ -10,8 +10,8 @@ function emptyData() {
   return {
     schema: 1,
     djmax: { ladder: [], missions: [] },
-    sdvx: { attempts: [], current: '' },
-    sdvxpc: { attempts: [], current: '' },
+    /* 사볼 · 집볼 공용. 기록마다 platform('arcade' | 'pc')으로 어디서 했는지 남긴다. */
+    sdvx: { attempts: [], songs: [], current: '' },
     maimai: { songs: [] },
     customGames: [],
     customRecords: [],
@@ -46,8 +46,16 @@ const Store = {
     const base = emptyData();
     const d = Object.assign(base, raw);
     d.djmax = Object.assign({ ladder: [], missions: [] }, d.djmax);
-    d.sdvx = Object.assign({ attempts: [], current: '' }, d.sdvx);
-    d.sdvxpc = Object.assign({ attempts: [], current: '' }, d.sdvxpc);
+    d.sdvx = Object.assign({ attempts: [], songs: [], current: '' }, d.sdvx);
+    d.sdvx.attempts.forEach((a) => { if (!a.platform) a.platform = 'arcade'; });
+    d.sdvx.songs.forEach((a) => { if (!a.platform) a.platform = 'arcade'; });
+    /* 예전 집볼(sdvxpc) 기록은 사볼 기록으로 옮긴다 */
+    if (d.sdvxpc) {
+      const ids = new Set(d.sdvx.attempts.map((a) => a.id));
+      (d.sdvxpc.attempts || []).forEach((a) => { if (!ids.has(a.id)) d.sdvx.attempts.push(Object.assign({}, a, { platform: 'pc' })); });
+      d.sdvx.current = d.sdvx.current || d.sdvxpc.current || '';
+      delete d.sdvxpc;
+    }
     d.maimai = Object.assign({ songs: [] }, d.maimai);
     d.prefs = Object.assign({ arcade: '' }, d.prefs);
     return d;
@@ -66,7 +74,7 @@ const Store = {
 
   /** 기록이 하나라도 있는지 */
   hasRecords(d = this.data) {
-    return !!(d.djmax.ladder.length || d.djmax.missions.length || d.sdvx.attempts.length || d.sdvxpc.attempts.length
+    return !!(d.djmax.ladder.length || d.djmax.missions.length || d.sdvx.attempts.length || d.sdvx.songs.length
       || d.maimai.songs.length || d.customGames.length || d.customRecords.length || d.goals.length || d.memos.length
       || d.fails.length || d.arcades.length);
   },
@@ -79,7 +87,9 @@ const Store = {
     const uniq = (x, y) => [...new Set(x.concat(y))];
     a.djmax.ladder = byId(a.djmax.ladder, b.djmax.ladder);
     a.djmax.missions = byId(a.djmax.missions, b.djmax.missions);
-    for (const k of ['sdvx', 'sdvxpc']) { a[k].attempts = byId(a[k].attempts, b[k].attempts); a[k].current = a[k].current || b[k].current; }
+    a.sdvx.attempts = byId(a.sdvx.attempts, b.sdvx.attempts);
+    a.sdvx.songs = byId(a.sdvx.songs, b.sdvx.songs);
+    a.sdvx.current = a.sdvx.current || b.sdvx.current;
     a.maimai.songs = byId(a.maimai.songs, b.maimai.songs);
     for (const k of ['customGames', 'customRecords', 'goals', 'memos', 'fails']) a[k] = byId(a[k], b[k]);
     a.arcades = uniq(a.arcades, b.arcades);

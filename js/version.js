@@ -12,9 +12,9 @@
  * (맨 위 항목의 version은 CODENAME과 같아야 한다). 그다음 scripts/publish.sh "바뀐 점".
  */
 const APP_NAME = 'BEATLOG';
-const VERSION_CODE = 15;
-const CODENAME = 'op15';
-const BUILD = '1.1';
+const VERSION_CODE = 16;
+const CODENAME = 'op16';
+const BUILD = '1.2';
 /**
  * 베타 기간 표시. 베타 동안 true 로 두고 빌드 이름에 BETA 를 붙였다(예: BEAT 03 BETA (op03)).
  * 2026-12-05 10:26 (KST) 베타 종료 선언. 마지막 베타는 BEAT 13 BETA (op13), 정식은 1.0 (op14) 부터. 비교에는 쓰지 않는다(VERSION_CODE 로 비교).
@@ -30,6 +30,18 @@ const APP_VERSION_LABEL = versionLabel(BUILD, CODENAME, BETA);
 
 /** 버전별로 바뀐 점. code = VERSION_CODE, version = 코드명, build = 빌드 번호, date = 낸 날(한국 시간). */
 const CHANGELOG = [
+  {
+    code: 16,
+    version: 'op16',
+    build: '1.2',
+    beta: false,
+    date: '2026-12-06',
+    notes: [
+      '사볼 · 집볼 기록 합침: 어느 탭에서든 같은 기록이 보이고, 기록마다 사볼/집볼 표시 (예전 집볼 기록은 알아서 옮겨짐)',
+      '사볼 · 집볼 곡별 성과 기록 추가: 난이도, 레벨, 점수, 클리어 마크, 등급(S, AAA+ …) 자동 계산',
+      '성과 사진 첨부: 기록마다 결과 화면 사진을 붙이고 📷 로 크게 보기 (사진은 이 기기에만 저장)',
+    ],
+  },
   {
     code: 15,
     version: 'op15',

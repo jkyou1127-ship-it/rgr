@@ -1,9 +1,9 @@
 {
-  "versionCode": 15,
-  "versionName": "op15",
-  "build": "1.1",
+  "versionCode": 16,
+  "versionName": "op16",
+  "build": "1.2",
   "beta": false,
-  "notes": "버전 이름 정리 (1.0 · 1.1)",
+  "notes": "사볼 · 집볼 기록 합침, 사볼 곡별 성과 기록, 성과 사진 첨부",
   "files": [
     "index.html",
     "manifest.webmanifest",
@@ -13,6 +13,7 @@
     "js/config.js",
     "js/games.js",
     "js/help.js",
+    "js/photos.js",
     "js/store.js",
     "js/sync.js",
     "js/theme.js",
