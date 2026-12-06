@@ -3,8 +3,9 @@
  *
  *   node scripts/publish.mjs "이번 버전에서 바뀐 점"          보통 빌드
  *   node scripts/publish.mjs --fix "고친 점"                 핫픽스: 이름을 HF년.월.일.시.분(한국 시간)으로 정해서 올린다
+ *   node scripts/publish.mjs --rename "바뀐 점"              같은 코드로 이름만 고쳐 다시 올린다
  *
- * 채널은 release/ 하나다(알파 · 정식 구분 없음). 베타 기간(BEAT 12까지)에는 js/version.js 의 BETA = true 였다. 2026-12-05 베타 종료.
+ * 채널은 release/ 하나다(알파 · 정식 구분 없음). 베타 기간(BEAT 13까지, 정식은 1.0부터)에는 js/version.js 의 BETA = true 였다. 2026-12-05 베타 종료.
  *
  * 보통 빌드 전에: js/version.js 의 VERSION_CODE 를 1 올리고, CODENAME(코드명) · BUILD(빌드 번호)를 정하고
  * (BEATLOG는 둘을 같게 하지 않는다), CHANGELOG 맨 위에 항목을 더한다.
@@ -82,6 +83,8 @@ function bumpSwRev(code) {
 /* ---------- 실행 ---------- */
 const args = process.argv.slice(2);
 const fix = args.includes('--fix');
+// --rename: 같은 코드로 이름(빌드 번호 · 업데이트 내역)만 고쳐 다시 올린다
+const rename = args.includes('--rename');
 const notes = args.filter((a) => !a.startsWith('--')).join(' ').trim();
 if (!notes) {
   console.error('사용법: node scripts/publish.mjs [--fix] "바뀐 점"');
@@ -104,7 +107,7 @@ if (!fix && v.CODENAME === v.BUILD) {
 const dir = rel('release');
 const jsonPath = path.join(dir, 'version.json');
 const prev = fs.existsSync(jsonPath) ? JSON.parse(fs.readFileSync(jsonPath, 'utf8')) : null;
-if (prev && prev.versionCode >= v.VERSION_CODE) {
+if (prev && (prev.versionCode > v.VERSION_CODE || (prev.versionCode === v.VERSION_CODE && !rename))) {
   console.error(`이미 코드 ${prev.versionCode}(${prev.versionName})가 올라가 있습니다. VERSION_CODE 를 올리세요.`);
   process.exit(1);
 }

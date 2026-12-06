@@ -3,7 +3,8 @@
  * ControlPad(control)와 같은 방식:
  *   VERSION_CODE — 정수. 업데이트 비교에 쓴다(클수록 새 버전).
  *   CODENAME     — 코드명(versionName). 버전을 확인할 때 쓴다.
- *   BUILD        — 빌드 번호. 화면에 보여 줄 때 쓴다. 'BEAT 01 (op01)' 처럼 표시.
+ *   BUILD        — 빌드 번호. 화면에 보여 줄 때 쓴다. 베타 동안은 'BEAT 01', 정식(코드 14)부터는 '1.0', '1.1' … 처럼.
+ *                  '1.1 (op15)' 처럼 표시.
  * BEATLOG에서는 코드명과 빌드 번호를 같게 하지 않는다.
  * 핫픽스(scripts/publish.sh --fix)는 코드명 · 빌드 번호 모두 HF년.월.일.시.분(한국 시간)으로 한다.
  *
@@ -13,10 +14,10 @@
 const APP_NAME = 'BEATLOG';
 const VERSION_CODE = 15;
 const CODENAME = 'op15';
-const BUILD = 'BEAT 15';
+const BUILD = '1.1';
 /**
  * 베타 기간 표시. 베타 동안 true 로 두고 빌드 이름에 BETA 를 붙였다(예: BEAT 03 BETA (op03)).
- * 2026-12-05 10:26 (KST) 베타 종료 선언 → BEAT 13 (op13) 부터 false. 비교에는 쓰지 않는다(VERSION_CODE 로 비교).
+ * 2026-12-05 10:26 (KST) 베타 종료 선언. 마지막 베타는 BEAT 13 BETA (op13), 정식은 1.0 (op14) 부터. 비교에는 쓰지 않는다(VERSION_CODE 로 비교).
  */
 const BETA = false;
 
@@ -32,18 +33,19 @@ const CHANGELOG = [
   {
     code: 15,
     version: 'op15',
-    build: 'BEAT 15',
+    build: '1.1',
     beta: false,
     date: '2026-12-06',
     notes: [
       '웹은 업데이트 기능 없이 열 때마다 알아서 최신 버전으로 열림 (인터넷이 없으면 마지막 버전)',
       '앱 안 업데이트는 Android 앱(APK) · PC 앱(exe)에서만',
+      '버전 이름 정리: BEAT 13 BETA가 마지막 베타, 그다음부터 1.0 · 1.1 …',
     ],
   },
   {
     code: 14,
     version: 'op14',
-    build: 'BEAT 14',
+    build: '1.0',
     beta: false,
     date: '2026-12-06',
     notes: [
@@ -60,10 +62,10 @@ const CHANGELOG = [
     code: 13,
     version: 'op13',
     build: 'BEAT 13',
-    beta: false,
+    beta: true,
     date: '2026-12-05',
     notes: [
-      '베타 종료 (2026-12-05 10:26 KST). 이번 빌드부터 이름에 BETA가 붙지 않음',
+      '마지막 베타. 베타 종료 (2026-12-05 10:26 KST). 다음 버전부터 1.0, 1.1 … 로 이름이 바뀜',
       '그동안 베타에 함께해 주셔서 고마워요',
     ],
   },

@@ -1,6 +1,6 @@
 /* BEATLOG 업데이트 (ControlPad와 같은 방식)
  *
- * 채널은 하나(release/)다(알파 · 정식 구분 없음). 베타 기간(BEAT 12까지)에는 이름에 BETA 가 붙었다(js/version.js 의 BETA). 2026-12-05 베타 종료.
+ * 채널은 하나(release/)다(알파 · 정식 구분 없음). 베타 기간(BEAT 13까지, 정식은 1.0부터)에는 이름에 BETA 가 붙었다(js/version.js 의 BETA). 2026-12-05 베타 종료.
  * release/version.json 을 보고 versionCode 가 지금보다 크면 app/ 아래 파일을 받아 바꾼다.
  *   - 웹 · 모바일(PWA): 앱 안 업데이트를 하지 않는다. 열 때마다 서버(GitHub Pages)의 최신 파일을 쓴다(sw.js 가 네트워크 먼저).
  *     (아래 install() 의 웹 경로는 남아 있지만 부르지 않는다)

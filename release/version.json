@@ -1,9 +1,9 @@
 {
   "versionCode": 15,
   "versionName": "op15",
-  "build": "BEAT 15",
+  "build": "1.1",
   "beta": false,
-  "notes": "웹 자동 최신화",
+  "notes": "버전 이름 정리 (1.0 · 1.1)",
   "files": [
     "index.html",
     "manifest.webmanifest",
