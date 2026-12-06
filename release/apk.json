@@ -1,7 +1,7 @@
 {
-  "versionCode": 22,
-  "versionName": "op22",
-  "build": "1.8",
+  "versionCode": 23,
+  "versionName": "op23",
+  "build": "1.9",
   "beta": false,
-  "notes": "실패 태그 범위 · 태그별 곡 모아 보기, 클리어 임박 기준 보강"
+  "notes": "디맥 곡별 점수 기록, 디맥 클리어 임박 추천"
 }
