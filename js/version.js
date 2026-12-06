@@ -31,6 +31,7 @@ const APP_VERSION_LABEL = versionLabel(BUILD, CODENAME, BETA);
 /** 버전별로 바뀐 점. code = VERSION_CODE, version = 코드명, build = 빌드 번호, date = 낸 날(한국 시간). */
 const CHANGELOG = [
   {
+    code: 23,
     version: 'op23',
     build: '1.9',
     beta: false,

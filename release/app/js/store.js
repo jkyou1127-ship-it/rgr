@@ -9,7 +9,7 @@ const DEFAULT_TAGS = [
 function emptyData() {
   return {
     schema: 1,
-    djmax: { ladder: [], missions: [] },
+    djmax: { ladder: [], missions: [], songs: [] },
     /* 사볼 · 집볼 공용. 기록마다 platform('arcade' | 'pc')으로 어디서 했는지 남긴다. */
     sdvx: { attempts: [], songs: [], current: '', currentBy: { arcade: '', usta: '', konaste: '' } },
     maimai: { songs: [] },
@@ -45,7 +45,7 @@ const Store = {
   normalize(raw) {
     const base = emptyData();
     const d = Object.assign(base, raw);
-    d.djmax = Object.assign({ ladder: [], missions: [] }, d.djmax);
+    d.djmax = Object.assign({ ladder: [], missions: [], songs: [] }, d.djmax);
     d.sdvx = Object.assign({ attempts: [], songs: [], current: '' }, d.sdvx);
     /* platform: arcade(사볼) | usta(집볼 한섭) | konaste(집볼 일섭). 1.2 의 'pc' 는 USTA 로 본다 */
     const plat = (a) => { if (!a.platform) a.platform = 'arcade'; else if (a.platform === 'pc') a.platform = 'usta'; };
@@ -78,7 +78,7 @@ const Store = {
 
   /** 기록이 하나라도 있는지 */
   hasRecords(d = this.data) {
-    return !!(d.djmax.ladder.length || d.djmax.missions.length || d.sdvx.attempts.length || d.sdvx.songs.length
+    return !!(d.djmax.ladder.length || d.djmax.missions.length || d.djmax.songs.length || d.sdvx.attempts.length || d.sdvx.songs.length
       || d.maimai.songs.length || d.customGames.length || d.customRecords.length || d.goals.length || d.memos.length
       || d.fails.length || d.arcades.length);
   },
@@ -91,6 +91,7 @@ const Store = {
     const uniq = (x, y) => [...new Set(x.concat(y))];
     a.djmax.ladder = byId(a.djmax.ladder, b.djmax.ladder);
     a.djmax.missions = byId(a.djmax.missions, b.djmax.missions);
+    a.djmax.songs = byId(a.djmax.songs, b.djmax.songs);
     a.sdvx.attempts = byId(a.sdvx.attempts, b.sdvx.attempts);
     a.sdvx.songs = byId(a.sdvx.songs, b.sdvx.songs);
     for (const k of Object.keys(b.sdvx.currentBy)) a.sdvx.currentBy[k] = a.sdvx.currentBy[k] || b.sdvx.currentBy[k];

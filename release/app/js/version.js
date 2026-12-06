@@ -12,9 +12,9 @@
  * (맨 위 항목의 version은 CODENAME과 같아야 한다). 그다음 scripts/publish.sh "바뀐 점".
  */
 const APP_NAME = 'BEATLOG';
-const VERSION_CODE = 22;
-const CODENAME = 'op22';
-const BUILD = '1.8';
+const VERSION_CODE = 23;
+const CODENAME = 'op23';
+const BUILD = '1.9';
 /**
  * 베타 기간 표시. 베타 동안 true 로 두고 빌드 이름에 BETA 를 붙였다(예: BEAT 03 BETA (op03)).
  * 2026-12-05 10:26 (KST) 베타 종료 선언. 마지막 베타는 BEAT 13 BETA (op13), 정식은 1.0 (op14) 부터. 비교에는 쓰지 않는다(VERSION_CODE 로 비교).
@@ -30,6 +30,18 @@ const APP_VERSION_LABEL = versionLabel(BUILD, CODENAME, BETA);
 
 /** 버전별로 바뀐 점. code = VERSION_CODE, version = 코드명, build = 빌드 번호, date = 낸 날(한국 시간). */
 const CHANGELOG = [
+  {
+    code: 23,
+    version: 'op23',
+    build: '1.9',
+    beta: false,
+    date: '2026-12-06',
+    notes: [
+      '디맥 곡별 기록: 버튼 · 난이도 · 레벨 · 정확도 · 목표 정확도 · 결과(클리어 / 맥스 콤보 / 퍼펙트 플레이)',
+      '디맥도 목표 정확도의 98% 이상이면 클리어 임박에 추천',
+      '커뮤니티에 디맥 기록을 첨부하면 곡별 기록 상위 5곡도 함께',
+    ],
+  },
   {
     code: 22,
     version: 'op22',
