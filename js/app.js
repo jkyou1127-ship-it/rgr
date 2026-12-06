@@ -11,6 +11,12 @@
   const SDVX_LEVELS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '∞'];
   const MAI_CHARTS = ['BASIC', 'ADVANCED', 'EXPERT', 'MASTER', 'Re:MASTER'];
   const MAI_FC = [['-', '없음'], ['FC', 'FC (풀콤보)'], ['FC+', 'FC+'], ['AP', 'AP (올퍼펙트)'], ['AP+', 'AP+']];
+  /* 디맥 곡별 기록: 버튼 · 난이도 · 결과 */
+  const DJ_MODES = ['4B', '5B', '6B', '8B'];
+  const DJ_CHARTS = ['NM', 'HD', 'MX', 'SC'];
+  const DJ_RESULTS = [['', '-'], ['fail', '실패'], ['clear', '클리어'], ['maxcombo', '맥스 콤보'], ['perfect', '퍼펙트 플레이']];
+  const DJ_CLEARED = ['clear', 'maxcombo', 'perfect'];
+  const djMet = (x) => x.goal != null && (x.rate || 0) >= x.goal;
   const DJ_DLC = ['TECHNIKA', 'TECHNIKA 2', 'TECHNIKA 3', 'TECHNIKA TUNE & Q', '기타'];
   const DJ_TIER_HINTS = ['아이언', '브론즈', '실버', '골드', '플래티넘', '다이아몬드', '마스터', '그랜드마스터']
     .flatMap((t) => [1, 2, 3].map((n) => `${t} ${n}`));
@@ -270,6 +276,11 @@
       const gap = ((next[0] - x.score) / next[0]) * 100;
       push({ game: x.platform === 'arcade' ? 'sdvx' : 'sdvxpc', song: x.song, chart: `${x.chart}${x.level ? ' ' + x.level : ''}`, target: next[1], now: x.score.toLocaleString(), gap, gapText: `−${(next[0] - x.score).toLocaleString()}점 (${(100 - gap).toFixed(1)}%)` });
     }
+    for (const x of D.djmax.songs) {
+      if (x.goal == null || djMet(x) || x.rate == null || x.rate / x.goal < 0.98) continue;
+      const gap = x.goal - x.rate;
+      push({ game: 'djmax', song: x.song, chart: `${x.mode || ''} ${x.chart || ''}${x.level ? ' ' + x.level : ''}`.trim(), target: `${x.goal}%`, now: `${x.rate.toFixed(2)}%`, gap, gapText: `−${gap.toFixed(2)}%` });
+    }
     const num = (t) => { const m = String(t || '').replace(/,/g, '').match(/(\d+(?:\.\d+)?)\s*%/); return m ? Number(m[1]) : null; };
     for (const r of D.customRecords) {
       if (['clear', 'fc', 'ap'].includes(r.result)) continue;
@@ -280,7 +291,8 @@
     }
     // 막노트 실수로 떨어진 곡: 그 뒤에 깬 기록(오늘 목표 완료 · 클리어 결과)이 없으면 완주 직전으로 본다
     const cleared = (game, song, after) => D.goals.some((g) => g.done && g.game === game && norm(g.song) === norm(song) && String(g.date) >= after)
-      || D.customRecords.some((r) => r.game === game && norm(r.song) === norm(song) && ['clear', 'fc', 'ap'].includes(r.result) && String(r.date || '') >= after);
+      || D.customRecords.some((r) => r.game === game && norm(r.song) === norm(song) && ['clear', 'fc', 'ap'].includes(r.result) && String(r.date || '') >= after)
+      || (game === 'djmax' && D.djmax.songs.some((x) => norm(x.song) === norm(song) && (DJ_CLEARED.includes(x.result) || djMet(x)) && String(x.date || '') >= after));
     const lastNote = new Map();
     D.fails.filter((f) => (f.tags || []).includes(LAST_NOTE)).forEach((f) => {
       const k = `${f.game}|${norm(f.song)}`;
@@ -550,6 +562,43 @@
     });
   }
 
+  function djSongs() {
+    const songs = [...D.djmax.songs].sort((a, b) => (b.rate || 0) - (a.rate || 0));
+    const resLabel = Object.fromEntries(DJ_RESULTS);
+    const withGoal = songs.filter((x) => x.goal != null);
+    const byMode = DJ_MODES.map((m) => { const it = songs.filter((x) => x.mode === m); return { label: m, value: it.length ? Math.round((it.reduce((t, x) => t + (x.rate || 0), 0) / it.length) * 100) / 100 : 0, sub: `${it.length}곡` }; }).filter((r) => r.sub !== '0곡');
+    return `<div class="sub-head"><h2>곡별 기록</h2><button class="btn sm primary" data-act="djs-add">+ 곡 기록</button></div>
+      ${songs.length ? `<p class="muted">${songs.length}곡 · 맥스 콤보 이상 ${songs.filter((x) => ['maxcombo', 'perfect'].includes(x.result)).length}곡${withGoal.length ? ` · 목표 달성 ${withGoal.filter(djMet).length}/${withGoal.length}` : ''}</p>
+      ${barChart(byMode, { unit: '%', max: 100, caption: '버튼별 평균 정확도' })}
+      <div class="table-wrap"><table>
+        <thead><tr><th>곡</th><th>패턴</th><th>정확도</th><th>목표</th><th>결과</th><th>메모</th><th>날짜</th><th></th></tr></thead>
+        <tbody>${songs.map((x) => `<tr>
+          <td>${esc(x.song)}</td><td>${esc(x.mode || '')} ${esc(x.chart || '')}${x.level ? ` ${esc(x.level)}` : ''}</td>
+          <td><b>${x.rate != null ? x.rate.toFixed(2) + '%' : '-'}</b></td>
+          <td>${x.goal != null ? (djMet(x) ? `<span class="ok">✔ ${x.goal}%</span>` : `${x.goal}% <span class="muted small">−${(x.goal - (x.rate || 0)).toFixed(2)}%</span>`) : '-'}</td>
+          <td>${esc(resLabel[x.result] || '-')}</td><td class="muted">${esc(x.memo)}</td><td class="muted small">${esc(x.date)}</td>
+          <td class="actions">${photoBtn(x)}<button class="icon" data-act="djs-edit" data-id="${x.id}" aria-label="수정">✎</button><button class="icon" data-act="djs-del" data-id="${x.id}" aria-label="삭제">✕</button></td>
+        </tr>`).join('')}</tbody></table></div>` : '<p class="empty">곡마다 정확도와 목표 정확도를 기록하면, 목표의 98% 이상인 곡은 홈의 클리어 임박에 떠요.</p>'}`;
+  }
+
+  function djSongForm(x) {
+    openForm(x ? '곡 기록 수정' : '디맥 곡 기록', [
+      { name: 'song', label: '곡 이름', required: true },
+      { name: 'mode', label: '버튼', type: 'select', options: DJ_MODES.map((m) => [m, m]), default: '4B', half: true },
+      { name: 'chart', label: '난이도', type: 'select', options: DJ_CHARTS.map((m) => [m, m]), default: 'MX', half: true },
+      { name: 'level', label: '레벨', type: 'number', min: 1, max: 15, half: true, placeholder: '예: 12' },
+      { name: 'rate', label: '정확도(%)', type: 'number', min: 0, max: 100, step: '0.01', required: true, half: true, placeholder: '예: 98.75' },
+      { name: 'goal', label: '목표 정확도(%)', type: 'number', min: 0, max: 100, step: '0.01', half: true, placeholder: '예: 99.5' },
+      { name: 'result', label: '결과', type: 'select', options: DJ_RESULTS, half: true },
+      { name: 'date', label: '날짜', type: 'date', default: today(), half: true },
+      { name: 'memo', label: '메모', type: 'textarea', placeholder: '막히는 구간, 배속 등' },
+      photoField(),
+    ], x, (v) => {
+      if (x) Object.assign(x, v); else D.djmax.songs.push({ id: Store.uid(), ...v });
+      commit(v.goal != null && v.rate >= v.goal ? '목표 달성!' : '기록을 저장했습니다');
+    });
+  }
+
   function recDjmax() {
     const ladder = [...D.djmax.ladder].sort(bySeasonDesc);
     const stageKey = (m) => String(m.stage || '');
@@ -582,7 +631,9 @@
               <button class="icon" data-act="mission-edit" data-id="${m.id}" aria-label="수정">✎</button>
               <button class="icon" data-act="mission-del" data-id="${m.id}" aria-label="삭제">✕</button>
             </div></li>`).join('')}</ul></div>`;
-      }).join('') : '<p class="empty">테크니카 DLC 미션을 스테이지별로 추가하고 진행도를 +/−로 관리하세요.</p>'}`;
+      }).join('') : '<p class="empty">테크니카 DLC 미션을 스테이지별로 추가하고 진행도를 +/−로 관리하세요.</p>'}
+
+      ${djSongs()}`;
   }
 
   function recSdvx() {
@@ -792,7 +843,7 @@
   }
 
   function viewSettings() {
-    const counts = `래더 ${D.djmax.ladder.length} · 미션 ${D.djmax.missions.length} · 사볼/집볼 단 도전 ${sv().attempts.length} · 곡 ${sv().songs.length} · maimai ${D.maimai.songs.length} · 직접 추가 게임 ${D.customGames.length}(기록 ${D.customRecords.length}) · 목표 ${D.goals.length} · 메모 ${D.memos.length} · 실패 ${D.fails.length}`;
+    const counts = `래더 ${D.djmax.ladder.length} · 미션 ${D.djmax.missions.length} · 디맥 곡 ${D.djmax.songs.length} · 사볼/집볼 단 도전 ${sv().attempts.length} · 곡 ${sv().songs.length} · maimai ${D.maimai.songs.length} · 직접 추가 게임 ${D.customGames.length}(기록 ${D.customRecords.length}) · 목표 ${D.goals.length} · 메모 ${D.memos.length} · 실패 ${D.fails.length}`;
     const th = Theme.current;
     return `
       <div class="view-head"><h1>설정</h1><button class="btn" data-act="help-page" data-page="Home">사용법</button></div>
@@ -1222,6 +1273,8 @@
       const l = [...D.djmax.ladder].sort(bySeasonDesc)[0];
       const lines = [l ? `래더 시즌 ${l.season}: ${l.tier || '-'} (배치 ${l.placement || '-'}${l.placementScore != null ? `, ${l.placementScore}점` : ''})` : '래더 기록 없음'];
       DJ_DLC.forEach((dlc) => { const it = D.djmax.missions.filter((m) => m.dlc === dlc); if (it.length) { const d = it.reduce((s, m) => s + (m.done || 0), 0); const t = it.reduce((s, m) => s + (m.total || 0), 0); lines.push(`${dlc} 미션 ${d}/${t} (${pct(d, t)}%)`); } });
+      const ds = [...(D.djmax.songs || [])].sort((a, b) => (b.rate || 0) - (a.rate || 0)).slice(0, 5);
+      if (ds.length) lines.push('[곡별 기록]', ...ds.map((x) => `${x.song} ${x.mode || ''} ${x.chart || ''}${x.level ? ` ${x.level}` : ''}: ${(x.rate || 0).toFixed(2)}%`));
       return `[DJMAX RESPECT V]\n${lines.join('\n')}`;
     }
     if (kind === 'sdvx' || kind === 'sdvxpc') {
@@ -1283,7 +1336,7 @@
       { name: 'game', label: '게임', type: 'select', options: postGameFor(pre.category || 'free'), half: true },
       { name: 'title', label: '제목', required: true },
       { name: 'body', label: '내용', type: 'textarea', required: true, placeholder: pre.theme ? '어떤 테마인지 한마디 (예: 밤에 눈 안 아픈 색)' : '', hint: '엔터 = 올리기 · Shift+엔터 = 줄바꿈' },
-      ...(pre.theme ? [] : [{ name: 'attach', label: '내 기록 첨부', type: 'select', options: [['', '첨부 안 함'], ['djmax', 'DJMAX 래더 · 미션'], ['sdvx', '사볼 · 집볼 기록'], ['maimai', 'maimai 목표 곡'], ['weak', '내 약점 TOP 5']] }]),
+      ...(pre.theme ? [] : [{ name: 'attach', label: '내 기록 첨부', type: 'select', options: [['', '첨부 안 함'], ['djmax', 'DJMAX 래더 · 미션 · 곡'], ['sdvx', '사볼 · 집볼 기록'], ['maimai', 'maimai 목표 곡'], ['weak', '내 약점 TOP 5']] }]),
     ], { category: pre.category || 'free', game: 'etc', title: pre.title || '' }, async (v) => {
       try {
         await Community.createPost({ ...v, title: v.title.slice(0, 80), body: v.body.slice(0, 4000), attach: themeText || recordSummary(v.attach) });
@@ -1503,6 +1556,9 @@
     'ladder-del': (el) => confirmDelete('래더 기록', () => { remove(D.djmax.ladder, el.dataset.id); commit('삭제했습니다'); }),
     'mission-add': () => missionForm(),
     'mission-edit': (el) => missionForm(find(D.djmax.missions, el.dataset.id)),
+    'djs-add': () => djSongForm(),
+    'djs-edit': (el) => djSongForm(find(D.djmax.songs, el.dataset.id)),
+    'djs-del': (el) => confirmDelete('곡 기록', () => { remove(D.djmax.songs, el.dataset.id); commit('삭제했습니다'); }),
     'mission-del': (el) => { const m = find(D.djmax.missions, el.dataset.id); confirmDelete(m.name, () => { remove(D.djmax.missions, m.id); commit('삭제했습니다'); }); },
     'mission-step': (el) => { const m = find(D.djmax.missions, el.dataset.id); m.done = Math.max(0, Math.min(m.total, (m.done || 0) + Number(el.dataset.d))); commit(m.done === m.total ? '미션 완료' : null); },
     'sdvx-add': () => sdvxForm(),
