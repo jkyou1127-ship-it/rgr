@@ -1287,6 +1287,47 @@
     return '';
   }
 
+  /** 하나씩 골라 올릴 수 있는 내 기록: [그룹, [[값, 고를 때 보이는 이름, 게임, 올라갈 글]]] */
+  function pickableRecords() {
+    const byDate = (a, b) => String(b.date || '').localeCompare(String(a.date || ''));
+    const res = (list, k) => (Object.fromEntries(list)[k] || '');
+    const L = (...xs) => xs.filter(Boolean).join('\n');
+    const groups = [];
+    const djs = [...(D.djmax.songs || [])].sort(byDate).map((x) => {
+      const pat = `${x.mode || ''} ${x.chart || ''}${x.level ? ` ${x.level}` : ''}`.trim();
+      const r = `${(x.rate || 0).toFixed(2)}%`;
+      return [`djs:${x.id}`, `${x.song} ${pat} · ${r}`, 'djmax', L('[DJMAX 곡 기록]', `${x.song} ${pat}`, `정확도 ${r}${x.goal != null ? ` (목표 ${x.goal}%)` : ''}`, res(DJ_RESULTS, x.result) && `결과: ${res(DJ_RESULTS, x.result)}`, x.date, x.memo)];
+    });
+    const djl = [...D.djmax.ladder].sort(bySeasonDesc).map((x) => [`djl:${x.id}`, `래더 시즌 ${x.season} · ${x.tier || '-'}`, 'djmax',
+      L(`[DJMAX 래더 시즌 ${x.season}]`, `현재 티어: ${x.tier || '-'}`, `배치: ${x.placement || '-'}${x.placementScore != null ? ` (${x.placementScore}점)` : ''}`, x.note)]);
+    if (djs.length || djl.length) groups.push(['디맥', djs.concat(djl)]);
+    const svs = [...sv().songs].sort(byDate).map((x) => {
+      const where = SV_SHORT[x.platform] || '사볼';
+      const sc = `${(x.score ?? 0).toLocaleString()} (${svGrade(x.score)})`;
+      return [`svs:${x.id}`, `${where} · ${x.song} ${x.chart} ${x.level || ''} · ${sc}`, x.platform === 'arcade' || !x.platform ? 'sdvx' : 'sdvxpc', L(`[${where} 곡 기록]`, `${x.song} ${x.chart}${x.level ? ` ${x.level}` : ''}`, `점수 ${sc}${res(SV_MARKS, x.mark) && x.mark ? ` · ${res(SV_MARKS, x.mark)}` : ''}`, x.date, x.memo)];
+    });
+    const sva = [...sv().attempts].sort(byDate).map((x) => {
+      const where = SV_SHORT[x.platform] || '사볼';
+      const ok = x.cleared ? '합격' : `불합격${x.reached ? ` (${x.reached}곡째)` : ''}`;
+      return [`sva:${x.id}`, `${where} 스킬 애널라이저 · ${fmtLevel(x.level)} ${ok} · ${x.date || ''}`, x.platform === 'arcade' || !x.platform ? 'sdvx' : 'sdvxpc', L(`[${where} 스킬 애널라이저]`, `${fmtLevel(x.level)} ${ok}${x.rate != null ? ` · 달성률 ${x.rate}%` : ''}`, x.date, x.note)];
+    });
+    if (svs.length || sva.length) groups.push(['사볼 · 집볼', svs.concat(sva)]);
+    const mai = [...D.maimai.songs].sort((a, b) => (b.achievement || 0) - (a.achievement || 0)).map((x) => {
+      const a = `${(x.achievement || 0).toFixed(4)}% ${maiRank(x.achievement || 0)}${x.fc && x.fc !== '-' ? ` ${x.fc}` : ''}`;
+      return [`mai:${x.id}`, `${x.title} ${x.chart} · ${a}`, 'maimai', L('[maimai 곡 기록]', `${x.title} ${x.chart}${x.level ? ` ${x.level}` : ''}`, `달성률 ${a}${x.goalRank ? ` (목표 ${x.goalRank})` : ''}`, x.memo)];
+    });
+    if (mai.length) groups.push(['maimai', mai]);
+    const byGame = new Map();
+    [...D.customRecords].sort(byDate).forEach((x) => {
+      const g = gameName(x.game);
+      if (!byGame.has(g)) byGame.set(g, []);
+      byGame.get(g).push([`cr:${x.id}`, `${x.song}${x.chart ? ` ${x.chart}` : ''}${x.score ? ` · ${x.score}` : ''}`, x.game,
+        L(`[${g} 곡 기록]`, `${x.song}${x.chart ? ` ${x.chart}` : ''}`, [x.score && `점수 ${x.score}`, res(CUSTOM_RESULTS, x.result)].filter(Boolean).join(' · '), x.goal && `목표: ${x.goal}`, x.date, x.memo)]);
+    });
+    byGame.forEach((items, g) => groups.push([g, items]));
+    return groups;
+  }
+
   /** 닉네임 + 관리자 표시 (admin 은 서버 규칙이 관리자만 넣게 막는다) */
   const nickHtml = (x) => `${esc(x.nick)}${x.admin ? ' <span class="badge admin">관리자</span>' : ''}`;
 
@@ -1336,10 +1377,17 @@
       { name: 'game', label: '게임', type: 'select', options: postGameFor(pre.category || 'free'), half: true },
       { name: 'title', label: '제목', required: true },
       { name: 'body', label: '내용', type: 'textarea', required: true, placeholder: pre.theme ? '어떤 테마인지 한마디 (예: 밤에 눈 안 아픈 색)' : '', hint: '엔터 = 올리기 · Shift+엔터 = 줄바꿈' },
-      ...(pre.theme ? [] : [{ name: 'attach', label: '내 기록 첨부', type: 'select', options: [['', '첨부 안 함'], ['djmax', 'DJMAX 래더 · 미션 · 곡'], ['sdvx', '사볼 · 집볼 기록'], ['maimai', 'maimai 목표 곡'], ['weak', '내 약점 TOP 5']] }]),
-    ], { category: pre.category || 'free', game: 'etc', title: pre.title || '' }, async (v) => {
+      ...(pre.theme ? [] : [
+        { name: 'attach', label: '내 기록 첨부', type: 'select', options: [['', '첨부 안 함'], ['one', '기록 하나 골라 올리기 (곡 · 스킬 애널라이저 등)'], ['djmax', 'DJMAX 래더 · 미션 · 곡 요약'], ['sdvx', '사볼 · 집볼 기록 요약'], ['maimai', 'maimai 목표 곡 요약'], ['weak', '내 약점 TOP 5']] },
+        { name: 'pick', label: '올릴 기록', type: 'select', options: [['', '-']] },
+      ]),
+    ], { category: pre.category || 'free', game: 'etc', title: pre.title || '', attach: pre.pick ? 'one' : '' }, async (v) => {
+      const picked = v.attach === 'one' ? picks.find(([k]) => k === v.pick) : null;
+      if (v.attach === 'one' && !picked) { toast('올릴 기록을 골라 주세요'); return; }
+      const attach = themeText || (picked ? picked[3] : recordSummary(v.attach));
+      delete v.pick;
       try {
-        await Community.createPost({ ...v, title: v.title.slice(0, 80), body: v.body.slice(0, 4000), attach: themeText || recordSummary(v.attach) });
+        await Community.createPost({ ...v, title: v.title.slice(0, 80), body: v.body.slice(0, 4000), attach: attach.slice(0, 2000) });
         toast('글을 올렸습니다');
       } catch (e) { toast(`올리지 못했습니다: ${e.message}`); }
     }, '올리기');
@@ -1357,7 +1405,20 @@
     };
     cat.addEventListener('change', () => { if (cat.value === 'free') game.value = 'etc'; sync(); });
     sync();
+    // 기록 하나 골라 올리기: 게임별로 묶어서 보여 준다
+    const att = $('#f_attach'); const pick = $('#f_pick');
+    if (!att || !pick) return;
+    const groups = pickableRecords();
+    picks = groups.flatMap(([, items]) => items);
+    pick.innerHTML = groups.length ? `<option value="">기록을 골라 주세요</option>${groups.map(([g, items]) => `<optgroup label="${esc(g)}">${items.map(([k, l]) => `<option value="${esc(k)}" ${k === pre.pick ? 'selected' : ''}>${esc(l)}</option>`).join('')}</optgroup>`).join('')}`
+      : '<option value="">아직 남긴 기록이 없어요</option>';
+    const showPick = () => { pick.closest('.field').hidden = att.value !== 'one'; pick.required = att.value === 'one'; };
+    att.addEventListener('change', showPick);
+    // 기록을 고르면 게임 칸도 그 게임으로
+    pick.addEventListener('change', () => { const it = picks.find(([k]) => k === pick.value); if (it && cat.value !== 'theme' && [...game.options].some((o) => o.value === it[2])) game.value = it[2]; });
+    showPick();
   }
+  let picks = [];
 
   /* ---------- 뷰: 사용법 (wiki/ 와 같은 내용, js/help.js) ---------- */
   const helpState = { page: 'Home' };
