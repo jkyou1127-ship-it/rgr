@@ -1,7 +1,7 @@
 {
-  "versionCode": 15,
-  "versionName": "op15",
-  "build": "BEAT 15",
+  "versionCode": 16,
+  "versionName": "op16",
+  "build": "1.2",
   "beta": false,
-  "notes": "웹 자동 최신화"
+  "notes": "사볼 · 집볼 기록 합침, 사볼 곡별 성과 기록, 성과 사진 첨부"
 }
