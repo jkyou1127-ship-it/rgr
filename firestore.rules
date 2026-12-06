@@ -4,7 +4,7 @@ rules_version = '2';
 // 커뮤니티: 누구나 읽고, 로그인(익명 포함)한 사람만 쓰며, 자기 글 · 댓글만 지울 수 있다.
 // 동기화(users/{uid}): 이메일로 로그인한 본인만 읽고 쓴다.
 // 관리자: 인증된 관리자 이메일로 로그인한 계정(이메일은 SHA-256 으로만 적는다). 모든 글 · 댓글 삭제, 공지 쓰기,
-//         관리자 표시, 운영자 닉네임(cupompu)은 관리자만.
+//         관리자 표시, cupompu 가 들어간 닉네임은 관리자만. (관리자 표시는 앱이 닉네임에 cupompu 가 있을 때만 붙인다)
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
@@ -14,7 +14,7 @@ service cloud.firestore {
         && hashing.sha256(request.auth.token.email.lower()).toHexString().lower()
            == 'c6afec76c663b9bd88d682558545d5379d76314772e18818f871876d04c49009';
     }
-    function nickOk(n) { return !(n.trim().lower() in ['cupompu']) || isAdmin(); }
+    function nickOk(n) { return !n.lower().matches('.*cupompu.*') || isAdmin(); }
     function adminFlagOk(d) { return !('admin' in d) || (d.admin == true && isAdmin()); }
 
     match /users/{uid} {

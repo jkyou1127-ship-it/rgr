@@ -11,7 +11,25 @@ const Updater = (() => {
   const BASE = 'https://raw.githubusercontent.com/jkyou1127-ship-it/rgr/claude/upbeat-babbage-b0j4uy/release/';
   const SHELL_CACHE = 'beatlog-shell';
   const RECHECK_MS = 10 * 60 * 1000;
+  const TRY_KEY = 'beatlog.updateTries';
   let lastCheck = 0;
+
+  /** 같은 버전 자동 설치를 10분 안에 두 번 넘게 하지 않는다(무한 새로고침 막기) */
+  function triesFor(code) {
+    try {
+      const t = JSON.parse(localStorage.getItem(TRY_KEY) || '{}');
+      return t.code === code && Date.now() - t.at < RECHECK_MS ? t.n : 0;
+    } catch (e) { return 0; }
+  }
+  function countTry(code) {
+    localStorage.setItem(TRY_KEY, JSON.stringify({ code, n: triesFor(code) + 1, at: Date.now() }));
+  }
+
+  /** 받은 js/version.js 가 정말 그 버전인지 (GitHub 파일 서버가 몇 분 동안 옛 파일을 줄 때가 있다) */
+  async function verifyVersion(blob, code) {
+    const m = (await blob.text()).match(/const VERSION_CODE = (\d+);/);
+    if (!m || Number(m[1]) !== code) throw new Error('서버 파일이 아직 바뀌는 중이에요. 몇 분 뒤에 다시 시도해 주세요');
+  }
 
   const pref = (k, def) => {
     const v = localStorage.getItem(`beatlog.${k}`);
@@ -75,7 +93,8 @@ const Updater = (() => {
       const info = await U.latest();
       if (!info) { if (!silent) ui.toast('업데이트를 확인하지 못했습니다. 인터넷 연결을 확인하세요'); return; }
       if (info.code <= VERSION_CODE) { if (!silent) ui.toast(`최신 버전입니다 (${APP_VERSION_LABEL})`); return; }
-      if (silent && U.auto) {
+      if (silent && U.auto && triesFor(info.code) < 2) {
+        countTry(info.code);
         ui.toast(`새 버전 ${info.label}을(를) 받아 설치합니다`);
         U.install(info).catch((e) => ui.toast(`업데이트에 실패했습니다: ${e.message}`));
       } else ui.prompt(info);
@@ -112,6 +131,7 @@ const Updater = (() => {
       for (let i = 0; i < info.files.length; i++) {
         const f = info.files[i];
         const body = await (await fetchRaw(base + f)).blob();
+        if (f === 'js/version.js') await verifyVersion(body, info.code);
         got.push([f, body]);
         onProgress(Math.round(((i + 1) / info.files.length) * 100));
       }

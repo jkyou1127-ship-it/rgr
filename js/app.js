@@ -668,7 +668,7 @@
         ${policy}</section>`;
     }
     return `<section class="panel"><h3>계정</h3>
-      <p><b>${esc(u.email)}</b> ${u.verified ? '<span class="badge">인증됨</span>' : '<span class="muted small">(메일 인증 전)</span>'}${Community.isAdmin ? ' <span class="badge admin">관리자</span>' : ''}</p>
+      <p><b>${esc(u.email)}</b> ${u.verified ? '<span class="badge">인증됨</span>' : '<span class="muted small">(메일 인증 전)</span>'}${Community.isAdmin ? ` <span class="badge admin">관리자</span>${Community.showAdminBadge ? '' : ' <span class="muted small">(닉네임에 cupompu가 없어서 글에는 관리자 표시가 안 붙어요)</span>'}` : ''}</p>
       ${u.verified ? '' : `<div class="notice"><span>받은 메일의 인증 링크를 누른 뒤 "인증 확인"을 누르세요. ${MAIL_NOTE}${Community.verifyError ? `<br><span class="ng small">보내지 못했습니다: ${esc(Community.verifyError)}</span>` : ''}</span>
         <span class="row" style="margin:0"><button class="btn sm primary" data-act="auth-verify-check">인증 확인</button><button class="btn sm" data-act="auth-verify-send">인증 메일 다시 보내기</button></span></div>`}
       <div class="row">
@@ -790,12 +790,59 @@
     });
   }
 
+  /** 링크와 이메일로 로그인 (이메일을 모르면 묻는다) */
+  function loginWithLink(url) {
+    const email = Community.linkEmail;
+    if (email) { finishLink(url, email); return; }
+    if ($('#modal').open) $('#modal').close();
+    openForm('이메일 확인', [emailField()], null, (v) => finishLink(url, v.email), '로그인');
+    $('#modalBody').insertAdjacentHTML('beforeend', '<p class="muted small">링크를 받은 이메일을 한 번 더 입력해 주세요.</p>');
+  }
+
+  /** APK · exe 가 브라우저에서 넘겨받은 로그인 링크 (android MainActivity · desktop main.js 가 부른다) */
+  window.__beatlogSignInLink = (url) => {
+    if (!Community.configured || !Community.isLink(String(url))) { toast('로그인 링크가 아닙니다'); return; }
+    if (state.view !== 'settings') go('settings');
+    loginWithLink(String(url));
+  };
+
+  /** 앱에서 보낸 링크가 브라우저에서 열렸을 때: 링크를 여기서 쓰지 않고(한 번만 쓸 수 있다) 앱으로 넘긴다 */
+  function handoffToApp(url, from) {
+    const enc = encodeURIComponent(url);
+    const appHref = from === 'android'
+      ? `intent://signin?link=${enc}#Intent;scheme=beatlog;package=com.beatlog.app;end`
+      : `beatlog://signin?link=${enc}`;
+    const appName = from === 'android' ? 'Android 앱' : 'PC 앱';
+    $('#modalTitle').textContent = `${appName}에서 로그인하기`;
+    $('#modalBody').innerHTML = `<div class="info-body">
+      <p>${appName}에서 보낸 로그인 링크예요. 아래 버튼을 누르면 ${appName}이 열리면서 로그인돼요.</p>
+      <div class="choice">
+        <a class="btn primary" href="${esc(appHref)}" id="handoffOpen">BEATLOG ${appName}에서 열기 <small>추천</small></a>
+        <button type="button" class="btn" id="handoffCopy">링크 복사 <small>앱의 "받은 링크 붙여 넣기"에 넣기</small></button>
+        <button type="button" class="btn" id="handoffHere">이 브라우저에서 로그인 <small>앱 말고 여기서</small></button>
+      </div>
+      <textarea id="handoffText" rows="3" readonly hidden></textarea>
+      <p class="small muted">링크는 한 번만 쓸 수 있어요. 한쪽에서만 로그인해 주세요.</p></div>`;
+    $('#modalOk').style.display = 'none';
+    $('#handoffCopy').onclick = async () => {
+      const ta = $('#handoffText');
+      ta.value = url; ta.hidden = false; ta.select();
+      try { await navigator.clipboard.writeText(url); toast('링크를 복사했어요. 앱의 설정 > 계정 > 받은 링크 붙여 넣기에 넣어 주세요'); }
+      catch (e) { try { document.execCommand('copy'); toast('링크를 복사했어요'); } catch (e2) { toast('위 칸의 주소를 길게 눌러 복사해 주세요'); } }
+    };
+    $('#handoffHere').onclick = () => { $('#modal').close(); loginWithLink(url); };
+    $('#modal').addEventListener('close', () => { $('#modalOk').style.display = ''; }, { once: true });
+    $('#modal').showModal();
+  }
+
   /** 메일의 로그인 링크로 웹 앱이 열렸을 때 */
   function handleLinkOnStart() {
     if (!Community.configured || !Community.isLink(location.href)) return;
     const url = location.href;
+    const from = new URLSearchParams(location.search).get('from');
     history.replaceState(null, '', location.pathname + '#settings');
     state.view = 'settings';
+    if ((from === 'android' || from === 'desktop') && !window.beatlogAndroid && !window.beatlogDesktop) { render(); handoffToApp(url, from); return; }
     const email = Community.linkEmail;
     if (email) finishLink(url, email);
     else {
@@ -870,13 +917,15 @@
         <p class="muted small">기록 · 목표 · 분석 같은 나머지 기능은 서버 없이 그대로 쓸 수 있어요.</p></section>`;
     }
     Community.start();
-    if (Community.status === 'connecting' || Community.status === 'off') return `${head}<p class="empty">커뮤니티에 연결하는 중…</p>`;
-    if (Community.status === 'error') return `${head}<section class="panel danger"><h3>연결하지 못했습니다</h3><p>${esc(Community.error)}</p><button class="btn" data-act="comm-retry">다시 연결</button></section>`;
+    if ((Community.status === 'connecting' || Community.status === 'off') && !Community.posts.length) return `${head}<p class="empty">커뮤니티에 연결하는 중…</p>`;
+    if (Community.status === 'error' && !Community.posts.length) return `${head}<section class="panel danger"><h3>연결하지 못했습니다</h3><p>${esc(Community.error)}</p><button class="btn" data-act="comm-retry">다시 연결</button></section>`;
 
     if (commState.open) return head + postDetail();
     const posts = Community.posts.filter((p) => (commState.cat === 'all' || p.category === commState.cat) && (commState.game === 'all' || p.game === commState.game))
       .sort((a, b) => (b.category === 'notice') - (a.category === 'notice')); // 공지는 위로
     return `${head}
+      ${Community.warn || Community.status === 'error' ? `<div class="notice"><span class="ng">${esc(Community.status === 'error' ? `연결하지 못했어요: ${Community.error}` : Community.warn)}</span> <button class="btn sm" data-act="comm-retry">다시 연결</button></div>` : ''}
+      ${Community.fromCache && !Community.warn && Community.status !== 'error' ? '<p class="muted small">새 글 불러오는 중…</p>' : ''}
       ${Community.user && Community.user.anon ? '<div class="notice">익명으로 이용 중입니다. 기기를 바꿔도 내 글을 지우려면 로그인하세요. <button class="btn sm" data-nav="settings">로그인</button></div>' : ''}
       ${!Community.nick ? '<div class="notice">닉네임이 없으면 "익명"으로 올라갑니다. <button class="btn sm" data-nav="settings">닉네임 정하기</button></div>' : ''}
       <div class="filters">
@@ -887,7 +936,7 @@
         <li class="item post ${p.category === 'notice' ? 'notice-post' : ''}" data-act="post-open" data-id="${p.id}">
           <div class="item-main">
             <div class="item-title"><span class="chip">${esc(catName(p.category))}</span> <span class="badge ${badgeClass(p.game)}">${esc(gameName(p.game))}</span> ${esc(p.title)}</div>
-            <div class="item-sub">${nickHtml(p)}${p.uid === Community.uid ? ' (나)' : ''} · ${fmtTime(p.createdAt)} · 좋아요 ${(p.likes || []).length} · 댓글 ${p.commentCount || 0}</div>
+            <div class="item-sub">${nickHtml(p)}${p.uid === Community.uid ? ' (나)' : ''}${p.pending ? ' · <span class="ng">서버에 올리는 중</span>' : ''} · ${fmtTime(p.createdAt)} · 좋아요 ${(p.likes || []).length} · 댓글 ${p.commentCount || 0}</div>
           </div>
         </li>`).join('')}</ul>` : '<p class="empty">글 없음</p>'}`;
   }
@@ -1251,6 +1300,8 @@
   Sync.onConflict = (remote) => { if (!$('#modal').open) conflictModal(remote); };
   Sync.onChange(() => { const el = $('#syncStatus'); if (el) el.textContent = syncText(); });
   if (Sync.wasSignedIn && Community.configured) Community.ensure().catch(() => {});
+  // 커뮤니티를 열 때 기다리지 않게 Firebase 를 미리 불러 둔다 (로그인은 하지 않음)
+  else if (Community.configured) setTimeout(() => Community.boot().catch(() => {}), 1500);
   // 메일에서 인증하고 돌아오면 바로 반영
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && Community.user && !Community.user.anon && !Community.user.verified) Community.refreshUser().catch(() => {});

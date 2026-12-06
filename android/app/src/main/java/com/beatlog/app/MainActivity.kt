@@ -24,6 +24,8 @@ class MainActivity : Activity() {
     private lateinit var web: WebView
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var pendingSave: String? = null
+    private var pendingSignIn: String? = null
+    private var pageReady = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -51,6 +53,11 @@ class MainActivity : Activity() {
                 return true
             }
 
+            override fun onPageFinished(view: WebView, url: String) {
+                pageReady = true
+                pendingSignIn?.let { pendingSignIn = null; callJs("__beatlogSignInLink", it) }
+            }
+
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 if (request.url.host == HOST) return false
                 // 바깥 링크(APK 다운로드 등)는 브라우저로
@@ -76,12 +83,29 @@ class MainActivity : Activity() {
 
         // WebView 상태를 Bundle 에 저장하지 않는다: 커지면 TransactionTooLargeException 으로 강제 종료된다.
         web.loadUrl(START)
+        handleSignInIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleSignInIntent(intent)
+    }
+
+    /** beatlog://signin?link=<메일의 로그인 링크> 로 열렸으면 웹 화면에 넘긴다 */
+    private fun handleSignInIntent(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme != "beatlog" || data.host != "signin") return
+        val link = data.getQueryParameter("link") ?: return
+        if (!link.startsWith("https://")) return
+        if (pageReady) callJs("__beatlogSignInLink", link) else pendingSignIn = link
     }
 
     private fun recreateWebView() {
         runOnUiThread {
             (web.parent as? android.view.ViewGroup)?.removeView(web)
             web.destroy()
+            pageReady = false
             recreate()
         }
     }

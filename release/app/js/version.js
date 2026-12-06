@@ -11,9 +11,9 @@
  * (맨 위 항목의 version은 CODENAME과 같아야 한다). 그다음 scripts/publish.sh "바뀐 점".
  */
 const APP_NAME = 'BEATLOG';
-const VERSION_CODE = 13;
-const CODENAME = 'op13';
-const BUILD = 'BEAT 13';
+const VERSION_CODE = 14;
+const CODENAME = 'op14';
+const BUILD = 'BEAT 14';
 /**
  * 베타 기간 표시. 베타 동안 true 로 두고 빌드 이름에 BETA 를 붙였다(예: BEAT 03 BETA (op03)).
  * 2026-12-05 10:26 (KST) 베타 종료 선언 → BEAT 13 (op13) 부터 false. 비교에는 쓰지 않는다(VERSION_CODE 로 비교).
@@ -29,6 +29,22 @@ const APP_VERSION_LABEL = versionLabel(BUILD, CODENAME, BETA);
 
 /** 버전별로 바뀐 점. code = VERSION_CODE, version = 코드명, build = 빌드 번호, date = 낸 날(한국 시간). */
 const CHANGELOG = [
+  {
+    code: 14,
+    version: 'op14',
+    build: 'BEAT 14',
+    beta: false,
+    date: '2026-12-06',
+    notes: [
+      '웹앱 업데이트 때 무한 로딩 고침: 받은 파일이 새 버전인지 확인하고, 같은 버전 자동 설치는 10분에 두 번까지만',
+      '앱(APK · exe)에서 보낸 이메일 링크: 브라우저에서 열리면 "앱에서 열기 · 링크 복사 · 이 브라우저에서 로그인" 중에서 고름',
+      'APK · PC 앱이 beatlog:// 링크로 로그인 링크를 넘겨받음 (PC 앱은 exe를 새로 받아야 함)',
+      '커뮤니티 빨라짐: 지난번 글을 바로 보여 주고, 로그인 기다리지 않고 글을 받고, 앱을 켤 때 미리 연결',
+      '글이 서버에 저장되지 않으면 15초 안에 알려 줌 (새로고침하면 글이 사라지던 문제의 원인 표시)',
+      '관리자 표시는 닉네임에 cupompu가 있을 때만. 관리자 기능은 닉네임과 상관없이 그대로',
+      'cupompu가 들어간 닉네임은 관리자만',
+    ],
+  },
   {
     code: 13,
     version: 'op13',

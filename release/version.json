@@ -1,9 +1,9 @@
 {
-  "versionCode": 13,
-  "versionName": "op13",
-  "build": "BEAT 13",
+  "versionCode": 14,
+  "versionName": "op14",
+  "build": "BEAT 14",
   "beta": false,
-  "notes": "베타 종료",
+  "notes": "웹 업데이트 무한 로딩 · 앱 링크 로그인 · 커뮤니티 속도 · 관리자 표시",
   "files": [
     "index.html",
     "manifest.webmanifest",

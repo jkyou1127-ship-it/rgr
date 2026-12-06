@@ -324,3 +324,5 @@ dialog h2 { margin-bottom: 14px; }
 .badge.admin { background: var(--text); color: var(--bg); border-left: 0; }
 .item.notice-post .item-title { font-weight: 800; }
 .item.notice-post { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+
+#handoffText { width: 100%; font-family: var(--mono); font-size: .75rem; margin-bottom: 8px; }

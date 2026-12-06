@@ -13,7 +13,7 @@ const Community = (() => {
   // 관리자: 인증된 이 이메일로 로그인한 계정 (이메일 자체는 앱에 넣지 않고 SHA-256 만 둔다).
   // 서버에서는 firestore.rules 의 isAdmin() 이 같은 걸 검사한다.
   const ADMIN_HASH = 'c6afec76c663b9bd88d682558545d5379d76314772e18818f871876d04c49009';
-  const RESERVED_NICKS = ['cupompu']; // 관리자만 쓸 수 있는 닉네임
+  const RESERVED_NICKS = ['cupompu']; // 이 글자가 들어간 닉네임은 관리자만
   const PAGE = 50;
 
   const LINK_EMAIL = 'beatlog.linkEmail';
@@ -24,6 +24,8 @@ const Community = (() => {
   let auth = null;
   let unsub = null;
   let ready = null;       // ensure() 가 한 번만 돌게
+  let booted = null;      // boot() 가 한 번만 돌게
+  const CACHE = 'beatlog.postsCache';
   const listeners = new Set();
 
   const C = {
@@ -35,11 +37,16 @@ const Community = (() => {
     isAdmin: false,
     user: null,           // { uid, email, anon, verified }
     authReady: false,
-    posts: [],
+    posts: loadCache(),   // 지난번에 본 글 (서버에서 새로 받기 전까지 바로 보여 준다)
+    fromCache: true,
+    serverOk: false,      // 서버에서 글을 한 번이라도 받았는지
+    warn: '',
 
     get nick() { return localStorage.getItem('beatlog.nick') || ''; },
     /** 관리자 전용 닉네임(cupompu)은 관리자만 */
-    nickAllowed(n) { return C.isAdmin || !RESERVED_NICKS.includes(String(n || '').trim().toLowerCase()); },
+    nickAllowed(n) { const v = String(n || '').toLowerCase(); return C.isAdmin || !RESERVED_NICKS.some((r) => v.includes(r)); },
+    /** 관리자 표시: 관리자 계정이고 닉네임에 cupompu 가 들어갈 때만. 표시가 없어도 관리자 기능은 그대로 쓴다. */
+    get showAdminBadge() { const v = C.nick.toLowerCase(); return C.isAdmin && RESERVED_NICKS.some((r) => v.includes(r)); },
     set nick(v) { localStorage.setItem('beatlog.nick', String(v).trim().slice(0, 20)); },
 
     onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
@@ -48,44 +55,66 @@ const Community = (() => {
     _fs() { if (!db) throw new Error('서버에 연결되지 않았습니다'); return { fb, db }; },
 
     /** Firebase 를 불러오고 로그인 상태를 잡는다(없으면 익명 로그인). 여러 번 불러도 한 번만 돈다. */
-    ensure() {
+    /** Firebase SDK 를 불러오고 앱 · DB 만 준비한다(로그인 없음). 앱을 켤 때 미리 불러 둔다. */
+    boot() {
       if (!C.configured) return Promise.reject(new Error('서버 설정이 없습니다'));
-      if (!ready) {
-        ready = (async () => {
+      if (!booted) {
+        booted = (async () => {
           const [app, a, fs] = await Promise.all([
             import(`${SDK}firebase-app.js`), import(`${SDK}firebase-auth.js`), import(`${SDK}firebase-firestore.js`),
           ]);
           fb = { ...a, ...fs };
           const fapp = app.getApps().length ? app.getApp() : app.initializeApp(FIREBASE_CONFIG);
-          db = fs.getFirestore(fapp);
+          // 한 번 받은 글은 기기에 저장해 두고 다음엔 바로 보여 준다(되면). 안 되는 환경이면 기본값으로.
+          try {
+            db = fs.initializeFirestore(fapp, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) });
+          } catch (e) { db = fs.getFirestore(fapp); }
           auth = a.getAuth(fapp);
           a.useDeviceLanguage(auth);
+        })();
+        booted.catch(() => { booted = null; });
+      }
+      return booted;
+    },
+
+    /** 로그인 상태까지 잡는다(없으면 익명 로그인). 여러 번 불러도 한 번만 돈다. */
+    ensure() {
+      if (!C.configured) return Promise.reject(new Error('서버 설정이 없습니다'));
+      if (!ready) {
+        ready = (async () => {
+          await C.boot();
           await new Promise((res) => {
             let first = true;
-            a.onAuthStateChanged(auth, (u) => {
+            fb.onAuthStateChanged(auth, (u) => {
               setUser(u);
               if (first) { first = false; res(); }
             });
           });
-          if (!auth.currentUser) setUser((await a.signInAnonymously(auth)).user);
+          if (!auth.currentUser) setUser((await fb.signInAnonymously(auth)).user);
         })();
         ready.catch(() => { ready = null; });
       }
       return ready;
     },
 
-    /** 처음 커뮤니티 탭을 열 때 부른다. */
+    /** 처음 커뮤니티 탭을 열 때 부른다. 글은 로그인을 기다리지 않고 바로 받는다(누구나 읽을 수 있다). */
     async start() {
       // 한 번만 시도한다. 실패하면 retry() 로 다시.
       if (!C.configured || C.status !== 'off') return;
       C.status = 'connecting'; emit();
       try {
-        await C.ensure();
+        await C.boot();
         const q = fb.query(fb.collection(db, 'posts'), fb.orderBy('createdAt', 'desc'), fb.limit(PAGE));
-        unsub = fb.onSnapshot(q, (snap) => {
-          C.posts = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-          C.status = 'ready'; emit();
-        }, (err) => fail(err));
+        // 서버에서 한 번도 못 받으면(데이터베이스가 없거나 막힘) 알려 준다. 기기에 남은 것만 보이면 다른 사람 글이 안 보인다.
+        const warnTimer = setTimeout(() => { if (!C.serverOk) { C.warn = '서버에서 글을 받지 못하고 있어요. 지금 보이는 건 이 기기에 남아 있던 글이에요.'; emit(); } }, 12000);
+        unsub = fb.onSnapshot(q, { includeMetadataChanges: true }, (snap) => {
+          C.posts = snap.docs.map((d) => ({ id: d.id, ...d.data(), pending: d.metadata.hasPendingWrites }));
+          if (!snap.metadata.fromCache) { C.serverOk = true; C.warn = ''; clearTimeout(warnTimer); C.fromCache = false; saveCache(C.posts.filter((p) => !p.pending)); }
+          if (C.uid) C.status = 'ready';
+          emit();
+        }, (err) => { clearTimeout(warnTimer); fail(err); });
+        await C.ensure(); // 글쓰기 · 좋아요에 필요
+        C.status = 'ready'; emit();
       } catch (err) { fail(err); }
     },
 
@@ -146,7 +175,9 @@ const Community = (() => {
     async sendLink(email) {
       await C.ensure();
       try {
-        await fb.sendSignInLinkToEmail(auth, email, { url: CONTINUE_URL, handleCodeInApp: true });
+        // 앱(APK · exe)에서 보낸 링크는 브라우저에서 열려도 앱으로 넘겨주도록 표시해 둔다 (js/app.js handleLinkOnStart)
+        const from = window.beatlogAndroid ? 'android' : window.beatlogDesktop ? 'desktop' : '';
+        await fb.sendSignInLinkToEmail(auth, email, { url: from ? `${CONTINUE_URL}?from=${from}` : CONTINUE_URL, handleCodeInApp: true });
       } catch (e) { throw authError(e); }
       localStorage.setItem(LINK_EMAIL, email);
     },
@@ -201,7 +232,7 @@ const Community = (() => {
       setUser((await fb.signInAnonymously(auth)).user);
     },
 
-    retry() { C.stop(); C.status = 'off'; C.error = ''; return C.start(); },
+    retry() { C.stop(); C.status = 'off'; C.error = ''; C.warn = ''; return C.start(); },
 
     stop() { if (unsub) unsub(); unsub = null; },
 
@@ -214,8 +245,10 @@ const Community = (() => {
         createdAt: fb.serverTimestamp(), likes: [], commentCount: 0,
       };
       if (attach) doc.attach = attach.slice(0, 2000);
-      if (C.isAdmin) doc.admin = true;
-      await fb.addDoc(fb.collection(db, 'posts'), doc);
+      if (C.showAdminBadge) doc.admin = true;
+      // 서버가 받지 않으면 SDK 는 오류 없이 계속 기다린다. 15초 안에 저장 확인이 없으면 실패로 알린다.
+      const ref = fb.doc(fb.collection(db, 'posts'));
+      try { await withTimeout(fb.setDoc(ref, doc), 15000); } catch (e) { fb.deleteDoc(ref).catch(() => {}); throw e; }
     },
 
     async removePost(id) { need(); await fb.deleteDoc(fb.doc(db, 'posts', id)); },
@@ -227,7 +260,7 @@ const Community = (() => {
     },
 
     async comments(postId) {
-      need();
+      await C.boot();
       const q = fb.query(fb.collection(db, 'posts', postId, 'comments'), fb.orderBy('createdAt', 'asc'), fb.limit(200));
       return (await fb.getDocs(q)).docs.map((d) => ({ id: d.id, ...d.data() }));
     },
@@ -236,8 +269,8 @@ const Community = (() => {
       need();
       if (!C.nickAllowed(C.nick)) throw new Error('운영자 닉네임은 쓸 수 없습니다. 설정에서 닉네임을 바꿔 주세요');
       const c = { uid: C.uid, nick: C.nick || '익명', text, createdAt: fb.serverTimestamp() };
-      if (C.isAdmin) c.admin = true;
-      await fb.addDoc(fb.collection(db, 'posts', postId, 'comments'), c);
+      if (C.showAdminBadge) c.admin = true;
+      await withTimeout(fb.addDoc(fb.collection(db, 'posts', postId, 'comments'), c), 15000);
       await fb.updateDoc(fb.doc(db, 'posts', postId), { commentCount: fb.increment(1) });
     },
 
@@ -247,6 +280,18 @@ const Community = (() => {
       await fb.updateDoc(fb.doc(db, 'posts', postId), { commentCount: fb.increment(-1) });
     },
   };
+
+  /** 지난번 글 목록을 기기에 저장해 두었다가 바로 보여 준다 (createdAt 은 ms 로) */
+  function saveCache(posts) {
+    try {
+      localStorage.setItem(CACHE, JSON.stringify(posts.slice(0, PAGE).map((p) => ({ ...p, createdAt: p.createdAt && p.createdAt.toMillis ? p.createdAt.toMillis() : null }))));
+    } catch (e) { /* 저장 못 해도 괜찮다 */ }
+  }
+  function loadCache() {
+    try {
+      return JSON.parse(localStorage.getItem(CACHE) || '[]').map((p) => ({ ...p, createdAt: p.createdAt ? { toDate: () => new Date(p.createdAt), toMillis: () => p.createdAt } : null }));
+    } catch (e) { return []; }
+  }
 
   function setUser(u) {
     C.user = u ? { uid: u.uid, email: u.email || '', anon: u.isAnonymous, verified: !!u.emailVerified } : null;
@@ -288,6 +333,10 @@ const Community = (() => {
     const err = new Error((e && AUTH_MSG[e.code]) || (e && e.message) || '실패했습니다');
     err.code = e && e.code;
     return err;
+  }
+
+  function withTimeout(p, ms) {
+    return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('서버에 저장되지 않았습니다. 인터넷 연결을 확인해 주세요. 계속 이러면 운영자에게 알려 주세요(서버 데이터베이스 문제일 수 있어요)')), ms))]);
   }
 
   function need() { if (C.status !== 'ready' || !db) throw new Error('커뮤니티 서버에 연결되지 않았습니다'); }

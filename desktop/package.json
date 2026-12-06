@@ -45,6 +45,14 @@
     },
     "portable": {
       "artifactName": "BEATLOG.exe"
-    }
+    },
+    "protocols": [
+      {
+        "name": "BEATLOG",
+        "schemes": [
+          "beatlog"
+        ]
+      }
+    ]
   }
 }

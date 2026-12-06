@@ -29,6 +29,50 @@ function appDir() {
   return versionCodeOf(up) > versionCodeOf(BUNDLED) ? up : BUNDLED;
 }
 
+/* 브라우저에서 넘겨받는 이메일 로그인 링크: beatlog://signin?link=... */
+const PROTOCOL = 'beatlog';
+let mainWin = null;
+let pendingSignIn = null;
+
+function signInLinkFrom(argv) {
+  const arg = (argv || []).find((a) => typeof a === 'string' && a.startsWith(`${PROTOCOL}://`));
+  if (!arg) return null;
+  try {
+    const link = new URL(arg).searchParams.get('link');
+    return link && link.startsWith('https://') ? link : null;
+  } catch (e) { return null; }
+}
+
+function deliverSignIn(link, loaded = false) {
+  if (!link) return;
+  if (!mainWin || mainWin.isDestroyed() || (!loaded && mainWin.webContents.isLoading())) { pendingSignIn = link; return; }
+  if (mainWin.isMinimized()) mainWin.restore();
+  mainWin.focus();
+  mainWin.webContents.executeJavaScript(`window.__beatlogSignInLink && window.__beatlogSignInLink(${JSON.stringify(link)})`).catch(() => {});
+}
+
+// 이미 켜져 있으면 새로 켜지 않고 링크만 넘긴다
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', (_e, argv) => {
+    deliverSignIn(signInLinkFrom(argv));
+    if (mainWin && !mainWin.isDestroyed()) { if (mainWin.isMinimized()) mainWin.restore(); mainWin.focus(); }
+  });
+}
+app.on('open-url', (e, url) => { e.preventDefault(); deliverSignIn(signInLinkFrom([url])); }); // macOS
+pendingSignIn = signInLinkFrom(process.argv);
+
+function registerProtocol() {
+  // 포터블 exe 는 실행할 때마다 임시 폴더에서 돌기 때문에 원래 exe 경로(PORTABLE_EXECUTABLE_FILE)로 등록한다
+  const exe = process.env.PORTABLE_EXECUTABLE_FILE;
+  try {
+    if (exe) app.setAsDefaultProtocolClient(PROTOCOL, exe, []);
+    else if (process.defaultApp) app.setAsDefaultProtocolClient(PROTOCOL, process.execPath, [path.resolve(process.argv[1] || '.')]);
+    else app.setAsDefaultProtocolClient(PROTOCOL);
+  } catch (e) { /* 등록 못 해도 앱은 쓴다 */ }
+}
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1200,
@@ -41,7 +85,9 @@ function createWindow() {
     autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true },
   });
+  mainWin = win;
   win.loadFile(path.join(appDir(), 'index.html'));
+  win.webContents.on('did-finish-load', () => { const l = pendingSignIn; pendingSignIn = null; deliverSignIn(l, true); });
   // F11 전체화면
   win.webContents.on('before-input-event', (e, input) => {
     if (input.type === 'keyDown' && input.key === 'F11') { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); }
@@ -68,6 +114,11 @@ ipcMain.handle('beatlog:update', async (_e, base, files, info) => {
     fs.mkdirSync(path.dirname(out), { recursive: true });
     fs.writeFileSync(out, Buffer.from(await res.arrayBuffer()));
   }
+  // GitHub 파일 서버가 몇 분 동안 옛 파일을 줄 때가 있다: 받은 게 정말 그 버전인지 보고 아니면 바꾸지 않는다(무한 재시작 막기)
+  if (info && info.versionCode && versionCodeOf(tmp) !== Number(info.versionCode)) {
+    fs.rmSync(tmp, { recursive: true, force: true });
+    throw new Error('서버 파일이 아직 바뀌는 중이에요. 몇 분 뒤에 다시 시도해 주세요');
+  }
   fs.writeFileSync(path.join(tmp, 'installed.json'), JSON.stringify(info || {}));
   fs.rmSync(UPDATED(), { recursive: true, force: true });
   fs.renameSync(tmp, UPDATED());
@@ -84,6 +135,7 @@ app.on('child-process-gone', (_e, d) => {
 });
 
 app.whenReady().then(() => {
+  registerProtocol();
   createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
