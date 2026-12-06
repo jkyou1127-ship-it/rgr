@@ -15,7 +15,9 @@ const ARCADE_GAMES = [
   { id: 'chunithm', name: 'CHUNITHM', short: '츄니즘' },
   { id: 'sdvx', name: 'SOUND VOLTEX', short: '사볼', kind: 'sdvx', color: 'sdvx' },
   { id: 'jubeat', name: 'jubeat', short: '유비트' },
-  { id: 'gitadora', name: 'GITADORA', short: '기타도라' },
+  // 기타도라는 기타와 드럼이 따로 (예전 'gitadora' 기록은 기타로 남는다)
+  { id: 'gitadora', name: 'GITADORA GuitarFreaks', short: '기타프릭스' },
+  { id: 'gitadora_dm', name: 'GITADORA DrumMania', short: '드럼매니아' },
   { id: 'ddr', name: 'DanceDanceRevolution', short: 'DDR' },
   { id: 'pump', name: 'PUMP IT UP', short: '펌프' },
   // 차후 추가 예정
