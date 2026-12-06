@@ -29,7 +29,7 @@
     { id: 'settings', label: '설정', icon: '⚙' },
   ];
 
-  const state = { view: 'home', platform: 'arcade', recordsTab: '', weakTab: 'log', period: '30', gameFilter: 'all' };
+  const state = { view: 'home', platform: 'arcade', recordsTab: '', weakTab: 'log', period: '30', gameFilter: 'all', tagFilter: '', dashRange: 'd14' };
   let D = Store.load();
 
   /* ---------- 유틸 ---------- */
@@ -218,7 +218,8 @@
   function filteredFails() {
     return D.fails.filter((f) =>
       (state.gameFilter === 'all' || f.game === state.gameFilter) &&
-      (state.period === 'all' || daysAgo(f.date) < Number(state.period)));
+      (state.period === 'all' || daysAgo(f.date) < Number(state.period)) &&
+      (!state.tagFilter || (f.tags || []).includes(state.tagFilter)));
   }
 
   function countBy(items, keyFn) {
@@ -229,36 +230,68 @@
 
   /* ---------- 뷰: 홈 ---------- */
   /* ---------- 대시보드: 실패 태그 Top 3 · 오늘의 추천 연습곡 ---------- */
-  /** 최근 n일 실패 태그 비율 (태그가 붙은 횟수 전체 중 몇 %) */
-  function tagTop(days = 14, n = 3) {
-    const rows = countBy(D.fails.filter((f) => daysAgo(f.date) < days), (f) => f.tags);
+  /* 실패 태그 집계 범위: 최근 2주 · 최근 20회 · 전체 */
+  const DASH_RANGES = [['d14', '최근 2주'], ['n20', '최근 20회'], ['all', '전체']];
+  function failsInRange(range = state.dashRange) {
+    if (range === 'd14') return D.fails.filter((f) => daysAgo(f.date) < 14);
+    if (range === 'n20') return [...D.fails].sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 20);
+    return D.fails;
+  }
+  /** 실패 태그 비율 (그 범위에서 단 태그 전체 개수 중 몇 %) */
+  function tagTop(n = 3) {
+    const rows = countBy(failsInRange(), (f) => f.tags);
     const total = rows.reduce((t, [, c]) => t + c, 0);
     return { total, top: rows.slice(0, n).map(([tag, c]) => ({ tag, count: c, pct: Math.round((c / total) * 100) })) };
   }
 
-  /** 목표까지 1% 이내로 남은 곡: maimai(목표 랭크), 사볼 · 집볼(다음 등급), 직접 추가 게임(% 점수와 % 목표) */
-  function nearGoals(limit = 8) {
+  /*
+   * 클리어 임박 곡 (아직 못 깬 곡만, 격차가 작은 순):
+   *  - maimai: 목표 랭크까지 1% 이내
+   *  - 사볼 · 집볼: 다음 등급 점수 컷의 98% 이상
+   *  - 직접 추가 게임: 점수와 목표가 둘 다 % 일 때 1% 이내
+   *  - 모든 게임(디맥 포함): '막노트 실수' 태그가 1회 이상 달린 곡 중 아직 못 깬 곡 (완주 직전)
+   * gap: 목표 대비 남은 비율(%). 막노트 곡은 수치가 없으니 뒤로.
+   */
+  const LAST_NOTE = '막노트 실수';
+  const norm = (x) => String(x || '').toLowerCase().replace(/\s+/g, '');
+  function nearGoals(limit = 5) {
     const out = [];
+    const seen = new Set();
+    const push = (o) => { const k = `${o.game}|${norm(o.song)}`; if (seen.has(k)) return; seen.add(k); out.push(o); };
     for (const m of D.maimai.songs) {
       if (!m.goalRank || maiMet(m)) continue;
       const gap = rankMin(m.goalRank) - (m.achievement || 0);
-      if (gap > 0 && gap <= 1) out.push({ game: 'maimai', song: m.title, chart: m.chart, target: m.goalRank, now: `${(m.achievement || 0).toFixed(4)}%`, gap, gapText: `−${gap.toFixed(4)}%` });
+      if (gap > 0 && gap <= 1) push({ game: 'maimai', song: m.title, chart: m.chart, target: m.goalRank, now: `${(m.achievement || 0).toFixed(4)}%`, gap, gapText: `−${gap.toFixed(4)}%` });
     }
     for (const x of sv().songs) {
       if (x.score == null) continue;
       const next = [...SV_GRADES].reverse().find(([min]) => min > x.score);
-      if (!next) continue;
-      const gap = (next[0] - x.score) / 100000; // 1,000만 점 = 100%
-      if (gap > 0 && gap <= 1) out.push({ game: x.platform === 'arcade' ? 'sdvx' : 'sdvxpc', song: x.song, chart: `${x.chart}${x.level ? ' ' + x.level : ''}`, target: next[1], now: x.score.toLocaleString(), gap, gapText: `−${(next[0] - x.score).toLocaleString()}점` });
+      if (!next || x.score / next[0] < 0.98) continue;
+      const gap = ((next[0] - x.score) / next[0]) * 100;
+      push({ game: x.platform === 'arcade' ? 'sdvx' : 'sdvxpc', song: x.song, chart: `${x.chart}${x.level ? ' ' + x.level : ''}`, target: next[1], now: x.score.toLocaleString(), gap, gapText: `−${(next[0] - x.score).toLocaleString()}점 (${(100 - gap).toFixed(1)}%)` });
     }
     const num = (t) => { const m = String(t || '').replace(/,/g, '').match(/(\d+(?:\.\d+)?)\s*%/); return m ? Number(m[1]) : null; };
     for (const r of D.customRecords) {
+      if (['clear', 'fc', 'ap'].includes(r.result)) continue;
       const a = num(r.score); const g = num(r.goal);
       if (a == null || g == null) continue;
       const gap = g - a;
-      if (gap > 0 && gap <= 1) out.push({ game: r.game, song: r.song, chart: r.chart, target: r.goal, now: r.score, gap, gapText: `−${gap.toFixed(2)}%` });
+      if (gap > 0 && gap <= 1) push({ game: r.game, song: r.song, chart: r.chart, target: r.goal, now: r.score, gap, gapText: `−${gap.toFixed(2)}%` });
     }
-    return out.sort((a, b) => a.gap - b.gap).slice(0, limit);
+    // 막노트 실수로 떨어진 곡: 그 뒤에 깬 기록(오늘 목표 완료 · 클리어 결과)이 없으면 완주 직전으로 본다
+    const cleared = (game, song, after) => D.goals.some((g) => g.done && g.game === game && norm(g.song) === norm(song) && String(g.date) >= after)
+      || D.customRecords.some((r) => r.game === game && norm(r.song) === norm(song) && ['clear', 'fc', 'ap'].includes(r.result) && String(r.date || '') >= after);
+    const lastNote = new Map();
+    D.fails.filter((f) => (f.tags || []).includes(LAST_NOTE)).forEach((f) => {
+      const k = `${f.game}|${norm(f.song)}`;
+      const v = lastNote.get(k) || { f, n: 0, last: '' };
+      v.n++; if (String(f.date) > v.last) { v.last = String(f.date); v.f = f; }
+      lastNote.set(k, v);
+    });
+    const tail = [...lastNote.values()].filter((v) => !cleared(v.f.game, v.f.song, v.last)).sort((a, b) => b.n - a.n || b.last.localeCompare(a.last));
+    out.sort((a, b) => a.gap - b.gap); // 수치가 있는 곡을 먼저, 격차 작은 순
+    for (const v of tail) push({ game: v.f.game, song: v.f.song, chart: v.f.chart, target: '클리어', now: v.f.result || '', gap: 99, gapText: `${LAST_NOTE} ${v.n}회 · 완주 직전`, tagOnly: true });
+    return out.slice(0, limit);
   }
 
   function dashTop() {
@@ -266,20 +299,21 @@
     const near = nearGoals();
     return `<section class="dash">
       <div class="dash-box">
-        <h3>최근 2주 실패 원인 Top 3</h3>
-        ${tt.top.length ? `<ol class="tag-top">${tt.top.map((t) => `<li><span class="tt-name">${esc(t.tag)}</span><span class="tt-bar"><i style="width:${t.pct}%"></i></span><b class="num">${t.pct}%</b></li>`).join('')}</ol>
-          <p class="muted small">태그 ${tt.total}개 기준 · <a href="#weak" data-nav="weak">약점 분석 보기</a></p>`
-          : '<p class="muted small">최근 2주 실패 기록이 없어요. 실패할 때 태그를 달아 두면 여기에 모여요.</p>'}
+        <div class="dash-head"><h3>실패 원인 Top 3</h3>
+          <div class="seg mini">${DASH_RANGES.map(([k, l]) => `<button class="${state.dashRange === k ? 'on' : ''}" data-act="dash-range" data-range="${k}">${l}</button>`).join('')}</div></div>
+        ${tt.top.length ? `<ol class="tag-top">${tt.top.map((t) => `<li><button class="tt-name link" data-act="tag-filter" data-tag="${esc(t.tag)}" title="이 원인으로 실패한 곡 보기">${esc(t.tag)}</button><span class="tt-bar"><i style="width:${t.pct}%"></i></span><b class="num">${t.pct}%</b></li>`).join('')}</ol>
+          <p class="muted small">태그 ${tt.total}개 기준 · 태그를 누르면 그 원인으로 실패한 곡만 모아 봐요</p>`
+          : '<p class="muted small">이 범위에 실패 기록이 없어요. 실패할 때 태그를 달아 두면 여기에 모여요.</p>'}
       </div>
       <div class="dash-box">
-        <h3>오늘 각 잡으면 바로 깰 수 있는 곡</h3>
+        <h3>클리어 임박 · 오늘 각 잡으면 깰 곡</h3>
         ${near.length ? `<ul class="near">${near.map((n, i) => `<li>
             <span class="badge ${badgeClass(n.game)}">${esc(gameName(n.game))}</span>
-            <span class="near-main"><b>${esc(n.song)}</b> ${n.chart ? `<span class="muted">${esc(n.chart)}</span>` : ''}<br><span class="small">${esc(n.now)} → ${esc(n.target)} <b class="${n.gap <= 0.5 ? 'ng' : ''}">${esc(n.gapText)}</b>${n.gap <= 0.5 ? ' 🔥' : ''}</span></span>
+            <span class="near-main"><b>${esc(n.song)}</b> ${n.chart ? `<span class="muted">${esc(n.chart)}</span>` : ''}<br><span class="small">${n.tagOnly ? `${n.now ? esc(n.now) + ' · ' : ''}<b>${esc(n.gapText)}</b>` : `${esc(n.now)} → ${esc(n.target)} <b class="${n.gap <= 0.5 ? 'ng' : ''}">${esc(n.gapText)}</b>${n.gap <= 0.5 ? ' 🔥' : ''}`}</span></span>
             <button class="btn sm" data-act="near-goal" data-i="${i}" title="오늘 목표에 넣기">+ 오늘 목표</button>
           </li>`).join('')}</ul>
-          <p class="muted small">목표까지 1% 이내로 남은 곡이에요. 🔥 는 0.5% 이내.</p>`
-          : '<p class="muted small">목표까지 1% 이내인 곡이 아직 없어요. maimai 목표 랭크, 사볼 · 집볼 점수, 직접 추가 게임의 % 점수와 % 목표를 기록하면 여기에 떠요.</p>'}
+          <p class="muted small">못 깬 곡 중 목표와 가까운 순 · maimai 1% 이내 · 사볼 컷의 98% 이상 · 막노트 실수로 떨어진 곡. 🔥 는 0.5% 이내.</p>`
+          : '<p class="muted small">아직 클리어 임박 곡이 없어요. maimai 목표 랭크, 사볼 · 집볼 점수를 기록하거나, 실패 기록에 "막노트 실수" 태그를 달면 여기에 떠요.</p>'}
       </div>
     </section>`;
   }
@@ -659,20 +693,30 @@
       <div class="filters">
         <div class="seg">${tabs.map(([k, l]) => `<button class="${state.weakTab === k ? 'on' : ''}" data-act="weak-tab" data-tab="${k}">${l}</button>`).join('')}</div>
         <select data-act="filter-game" aria-label="게임">${gameOptions(true).map(([k, l]) => `<option value="${k}" ${state.gameFilter === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
-        <select data-act="filter-period" aria-label="기간">${[['7', '최근 7일'], ['30', '최근 30일'], ['90', '최근 90일'], ['all', '전체 기간']].map(([k, l]) => `<option value="${k}" ${state.period === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        <select data-act="filter-period" aria-label="기간">${[['7', '최근 7일'], ['14', '최근 2주'], ['30', '최근 30일'], ['90', '최근 90일'], ['all', '전체 기간']].map(([k, l]) => `<option value="${k}" ${state.period === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
       </div>
       ${state.weakTab === 'log' ? failLog() : failAnalysis()}`;
   }
 
   function failLog() {
     const list = filteredFails().sort((a, b) => b.date.localeCompare(a.date));
-    if (!list.length) return '<p class="empty">이 기간에 실패 기록 없음</p>';
-    return `<ul class="list">${list.map((f) => `
+    let head = '';
+    if (state.tagFilter) {
+      // 이 원인으로 실패한 곡 모아 보기 (복습용)
+      const bySong = new Map();
+      list.forEach((f) => { const k = `${f.game}|${f.song}|${f.chart || ''}`; const v = bySong.get(k) || { f, n: 0 }; v.n++; bySong.set(k, v); });
+      const songs = [...bySong.values()].sort((a, b) => b.n - a.n);
+      head = `<div class="tag-filter"><span>실패 원인 <span class="tag on">${esc(state.tagFilter)}</span> 으로 실패한 곡 <b>${songs.length}곡</b></span><button class="btn sm" data-act="tag-filter" data-tag="">✕ 태그 필터 끄기</button></div>
+        ${songs.length ? `<ul class="review">${songs.map(({ f, n }) => `<li><span class="badge ${badgeClass(f.game)}">${esc(gameName(f.game))}</span> <b>${esc(f.song)}</b> <span class="muted">${esc(f.chart || '')}</span> <span class="num">${n}회</span> <span class="muted small">마지막 ${esc(f.date)}</span></li>`).join('')}</ul>` : ''}
+        <h3 class="section-title">실패 기록</h3>`;
+    }
+    if (!list.length) return head + '<p class="empty">이 기간에 실패 기록 없음</p>';
+    return head + `<ul class="list">${list.map((f) => `
       <li class="item">
         <div class="item-main">
           <div class="item-title"><span class="badge ${badgeClass(f.game)}">${esc(gameName(f.game))}</span> ${esc(f.song)} <span class="muted">${esc(f.chart)}</span></div>
           <div class="item-sub">${esc(f.date)}${f.result ? ' · ' + esc(f.result) : ''}</div>
-          <div class="tags">${(f.tags || []).map((t) => `<span class="tag on">${esc(t)}</span>`).join('')}</div>
+          <div class="tags">${(f.tags || []).map((t) => `<button class="tag on" data-act="tag-filter" data-tag="${esc(t)}" title="이 원인으로 실패한 곡만 보기">${esc(t)}</button>`).join('')}</div>
           ${f.note ? `<div class="item-sub">${esc(f.note)}</div>` : ''}
         </div>
         <div class="item-actions">
@@ -1468,6 +1512,15 @@
     'svs-edit': (el) => svSongForm(find(sv().songs, el.dataset.id)),
     'svs-del': (el) => confirmDelete('곡 기록', () => { remove(sv().songs, el.dataset.id); commit('삭제했습니다'); }),
     'photo-view': (el) => viewPhoto(el.dataset.photo),
+    'dash-range': (el) => { state.dashRange = el.dataset.range; render(); },
+    'tag-filter': (el) => {
+      state.tagFilter = el.dataset.tag;
+      if (state.tagFilter) {
+        state.weakTab = 'log'; state.gameFilter = 'all';
+        state.period = state.dashRange === 'd14' && state.view === 'home' ? '14' : 'all';
+        go('weak');
+      } else render();
+    },
     'near-goal': (el) => {
       const n = nearGoals()[Number(el.dataset.i)];
       if (!n) return;

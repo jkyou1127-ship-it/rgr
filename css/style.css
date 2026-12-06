@@ -381,3 +381,12 @@ dialog h2 { margin-bottom: 14px; }
 .near { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 10px; }
 .near li { display: flex; align-items: flex-start; gap: 8px; }
 .near-main { flex: 1; min-width: 0; line-height: 1.35; }
+.dash-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 10px; }
+.dash-head h3 { margin: 0; }
+.seg.mini button { padding: 3px 8px; font-size: .78rem; }
+button.link { border: 0; background: none; padding: 0; color: inherit; font: inherit; cursor: pointer; text-align: left; text-decoration: underline dotted; text-underline-offset: 3px; }
+button.link:hover { color: var(--accent); }
+.tags button.tag { font: inherit; font-size: .8rem; cursor: pointer; }
+.tag-filter { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 12px; }
+.review { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.review li { padding: 6px 0; border-bottom: var(--rule); }
