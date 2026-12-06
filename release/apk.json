@@ -1,7 +1,7 @@
 {
-  "versionCode": 23,
-  "versionName": "op23",
-  "build": "1.9",
+  "versionCode": 24,
+  "versionName": "op24",
+  "build": "1.10",
   "beta": false,
-  "notes": "디맥 곡별 점수 기록, 디맥 클리어 임박 추천"
+  "notes": "기타도라 기타 · 드럼 분리"
 }
