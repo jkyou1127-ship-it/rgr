@@ -59,6 +59,23 @@ const Updater = (() => {
     get label() { return versionLabel(this.build, this.name, this.beta); }
   }
 
+  /**
+   * 지금 브랜치 끝 커밋에 고정한 release/ 주소와 그 커밋의 version.json.
+   * 브랜치 주소(raw)는 파일마다 따로 최대 5분 캐시돼서 새 목록 + 옛 파일이 섞일 수 있다. 커밋 주소는 바뀌지 않아 섞이지 않는다.
+   * 실패하면 null (브랜치 주소로 받는다).
+   */
+  async function pinned() {
+    try {
+      const r = await fetch('https://api.github.com/repos/jkyou1127-ship-it/rgr/commits/claude%2Fupbeat-babbage-b0j4uy', { headers: { Accept: 'application/vnd.github.sha' }, cache: 'no-store' });
+      if (!r.ok) return null;
+      const sha = (await r.text()).trim();
+      if (!/^[0-9a-f]{40}$/.test(sha)) return null;
+      const root = BASE.replace('/claude/upbeat-babbage-b0j4uy/', `/${sha}/`);
+      const info = new Info(await (await fetch(`${root}version.json`)).json());
+      return info.code && info.files.length ? { root, info } : null;
+    } catch (e) { return null; }
+  }
+
   async function fetchRaw(url) {
     // 캐시된 옛 파일을 받지 않도록 주소에 시각을 붙인다.
     const r = await fetch(`${url}?t=${Date.now()}`, { cache: 'no-store' });
@@ -145,7 +162,10 @@ const Updater = (() => {
           window.beatlogAndroid.update(U.apkUrl());
         });
       }
-      const base = `${BASE}app/`;
+      // 커밋에 고정한 주소에서 받는다 (그사이 더 새 버전이 올라왔으면 그것을 받는다)
+      const pin = await pinned();
+      if (pin && pin.info.code >= info.code) info = pin.info;
+      const base = `${pin && pin.info === info ? pin.root : BASE}app/`;
       if (!info.files.length) throw new Error('받을 파일 목록이 없습니다');
       if (window.beatlogDesktop) {
         onProgress(10);

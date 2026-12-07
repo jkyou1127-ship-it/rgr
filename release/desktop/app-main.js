@@ -11,7 +11,7 @@
  * 기록(localStorage 등)은 사용자 데이터 폴더에 있어서 exe · 본체 · 화면을 바꿔도 그대로 남는다.
  */
 // 이 본체 파일의 번호: scripts/publish.mjs 가 본체가 바뀌었을 때만 올린다. 손으로 고치지 말 것.
-const BEATLOG_DESKTOP_FILE_CODE = 44;
+const BEATLOG_DESKTOP_FILE_CODE = 46;
 const { app, BrowserWindow, ipcMain, shell, net } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -110,8 +110,27 @@ function createWindow() {
 }
 
 /** 새 버전 파일을 모두 받은 뒤에 한꺼번에 바꾸고 다시 시작한다. */
+/* 브랜치 주소(raw)는 파일마다 따로 최대 5분 캐시돼서 새 목록 + 옛 파일이 섞일 수 있다.
+ * 브랜치 끝 커밋에 고정한 주소와 그 커밋의 version.json 으로 바꿔 받는다. 실패하면 null(받은 그대로). */
+const BRANCH = 'claude/upbeat-babbage-b0j4uy';
+async function pinToCommit(base) {
+  if (!base.includes(`/${BRANCH}/`)) return null;
+  try {
+    const r = await net.fetch(`https://api.github.com/repos/jkyou1127-ship-it/rgr/commits/${encodeURIComponent(BRANCH)}`, { headers: { Accept: 'application/vnd.github.sha', 'User-Agent': 'BEATLOG' }, cache: 'no-store' });
+    if (!r.ok) return null;
+    const sha = (await r.text()).trim();
+    if (!/^[0-9a-f]{40}$/.test(sha)) return null;
+    const pb = base.replace(`/${BRANCH}/`, `/${sha}/`);
+    const v = await (await net.fetch(pb.replace(/app\/$/, 'version.json'), { cache: 'no-store' })).json();
+    if (!Array.isArray(v.files) || !v.files.length || !Number(v.versionCode)) return null;
+    return { base: pb, files: v.files, info: { versionCode: Number(v.versionCode), versionName: v.versionName || '', build: v.build || '' } };
+  } catch (e) { return null; }
+}
+
 ipcMain.handle('beatlog:update', async (_e, base, files, info) => {
   if (typeof base !== 'string' || !base.startsWith(ALLOWED_BASE)) throw new Error('허용되지 않은 업데이트 주소');
+  const pin = await pinToCommit(base);
+  if (pin && (!info || pin.info.versionCode >= Number(info.versionCode || 0))) ({ base, files, info } = pin);
   if (!Array.isArray(files) || !files.length) throw new Error('받을 파일 목록이 없습니다');
   const tmp = `${UPDATED()}.download`;
   fs.rmSync(tmp, { recursive: true, force: true });
