@@ -1179,6 +1179,16 @@
       <h4>${esc(versionLabel(c.build, c.version, c.beta))}</h4><ul>${c.notes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`).join(''));
   }
 
+  // 자동 업데이트가 없는 예전 exe: 화면은 새로 받았으니, 새 exe 를 한 번만 직접 받으라고 알린다 (켤 때마다 한 번)
+  if (window.beatlogDesktop && !window.beatlogDesktop.onExeReady && navigator.userAgent.includes('Windows')) {
+    // 서버의 exe 가 자동 업데이트가 들어간 빌드(op31 이상)일 때만 알린다
+    fetch(`${Updater.exeUrl().replace(/BEATLOG\.exe$/, 'exe.json')}?t=${Date.now()}`, { cache: 'no-store' }).then((r) => r.json()).then((x) => {
+      if (Number((String(x.builtWith || '').match(/\(op(\d+)\)/) || [])[1]) < 31) return;
+      infoModal('새 PC 앱을 받아 주세요',
+      '<p>이제 PC 앱(exe)도 알아서 업데이트돼요. 그런데 지금 쓰는 exe는 이 기능이 생기기 전 버전이라 <b>한 번만</b> 새로 받아야 해요.</p><p class="muted small">받은 BEATLOG.exe 로 지금 exe를 바꾸면 돼요. 기록은 그대로 남아요.</p>',
+      '새 exe 받기', () => { window.open(Updater.exeUrl(), '_blank'); $('#modal').close(); });
+    }).catch(() => {});
+  }
   // PC 앱(exe)이 새 exe 를 받아 두면 앱 화면 안에서 알린다
   if (window.beatlogDesktop && window.beatlogDesktop.onExeReady) {
     window.beatlogDesktop.onExeReady((info) => infoModal('PC 앱 새 버전을 받았어요',

@@ -1,9 +1,9 @@
 {
-  "versionCode": 31,
-  "versionName": "op31",
-  "build": "1.16",
+  "versionCode": 32,
+  "versionName": "op32",
+  "build": "1.17",
   "beta": false,
-  "notes": "PC 앱 exe 자동 업데이트",
+  "notes": "예전 exe 에 새 exe 받기 안내",
   "files": [
     "index.html",
     "manifest.webmanifest",
