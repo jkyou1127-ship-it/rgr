@@ -1,7 +1,7 @@
 {
-  "versionCode": 26,
-  "versionName": "op26",
-  "build": "1.11",
+  "versionCode": 27,
+  "versionName": "op27",
+  "build": "1.12",
   "beta": false,
-  "notes": "첨부 기록을 게임별로, 엔터로 닫히던 문제 고침"
+  "notes": "글에 성과 사진 붙이기, 웹앱 아이콘 이름"
 }
