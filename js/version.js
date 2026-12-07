@@ -38,7 +38,7 @@ const CHANGELOG = [
     date: '2026-12-07',
     notes: [
       '커뮤니티 글에 기록을 붙일 때 그 기록의 성과 사진도 같이 올리기 (글 아래에 보이고, 누르면 크게)',
-      '앱 아이콘 아래에 배지: 아이폰 홈 화면 ios, 안드로이드 웹앱 wedapp, Windows 앱 pc (APK는 배지 없음)',
+      '앱 아이콘 아래에 배지: 아이폰 홈 화면 ios, 안드로이드 웹앱 wedapp, APK android, Windows 앱 pc',
     ],
   },
   {

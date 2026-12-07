@@ -3,7 +3,7 @@
   "versionName": "op27",
   "build": "1.12",
   "beta": false,
-  "notes": "앱 아이콘 배지: ios / wedapp / pc",
+  "notes": "APK 아이콘에 android 배지",
   "files": [
     "index.html",
     "manifest.webmanifest",
