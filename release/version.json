@@ -1,9 +1,9 @@
 {
-  "versionCode": 38,
-  "versionName": "op38",
-  "build": "1.23",
+  "versionCode": 39,
+  "versionName": "op39",
+  "build": "1.24",
   "beta": false,
-  "notes": "테마 S-에디터, PC 작업표시줄 아이콘 캐시 새로 고침",
+  "notes": "서버 점검 안내 문구에서도 F3 타임스탬프",
   "files": [
     "index.html",
     "manifest.webmanifest",
@@ -29,6 +29,9 @@
     "icons/web-512.png"
   ],
   "recent": [
+    {
+      "code": 39
+    },
     {
       "code": 38
     },
@@ -115,9 +118,6 @@
     },
     {
       "code": 10
-    },
-    {
-      "code": 9
     }
   ]
 }

@@ -129,6 +129,7 @@
     $('#modalTitle').textContent = title;
     $('#modalOk').textContent = okLabel;
     delete modal.dataset.enterSubmit;
+    delete modal.dataset.stamp;
     $('#modalBody').innerHTML = `<div class="fields">${fields.map((f) => field(f, initial ? initial[f.name] : undefined)).join('')}</div>`;
     $('#modalBody').querySelectorAll('.tagpick input').forEach((cb) =>
       cb.addEventListener('change', () => cb.parentElement.classList.toggle('on', cb.checked)));
@@ -1824,8 +1825,9 @@
         return;
       }
       openForm('서버 점검 (업데이트 중)', [
-        { name: 'message', label: '안내 문구', placeholder: '예: 12/7 02:00 ~ 03:00 업데이트', hint: '켜면 모든 화면 위에 점검 띠가 뜨고, 관리자 말고는 글 · 댓글을 못 써요. 기록 · 동기화는 그대로 돼요.' },
+        { name: 'message', label: '안내 문구', placeholder: '예: 12/7 02:00 ~ 03:00 업데이트', hint: 'F3 = 지금 시각 넣기. 켜면 모든 화면 위에 점검 띠가 뜨고, 관리자 말고는 글 · 댓글을 못 써요. 기록 · 동기화는 그대로 돼요.' },
       ], null, (v) => { Community.setMaint(true, v.message).then(() => toast('서버 점검을 켰어요')).catch((e) => toast(e.message)); }, '점검 시작');
+      $('#modal').dataset.stamp = '1';
     },
     'theme-skin': (el) => { Theme.set({ skin: el.dataset.skin, skinAccent: '' }); render(); },
     'theme-make': (el) => themeForm(el.dataset.id, el.dataset.s === '1'),
@@ -1985,11 +1987,14 @@
   });
 
   /* 엔터로 등록: 댓글 칸은 엔터, 글쓰기 · 공지 내용 칸은 엔터로 올리고 Shift+엔터로 줄바꿈 */
-  // 공지 쓸 때 F3: 커서 자리에 지금 시각(타임스탬프)을 넣는다
+  // 공지 · 서버 점검 안내를 쓸 때 F3: 커서 자리에 지금 시각(타임스탬프)을 넣는다
   document.addEventListener('keydown', (ev) => {
     if (ev.key !== 'F3') return;
     const el = ev.target; const cat = $('#f_category');
-    if (!cat || cat.value !== 'notice' || !el.form || el.form.id !== 'modalForm' || !['f_title', 'f_body'].includes(el.id)) return;
+    if (!el.form || el.form.id !== 'modalForm') return;
+    const notice = cat && cat.value === 'notice' && ['f_title', 'f_body'].includes(el.id);
+    const maint = $('#modal').dataset.stamp === '1' && el.id === 'f_message';
+    if (!notice && !maint) return;
     ev.preventDefault();
     const d = new Date(); const p2 = (n) => String(n).padStart(2, '0');
     const stamp = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
