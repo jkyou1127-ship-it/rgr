@@ -1,7 +1,7 @@
 {
-  "versionCode": 35,
-  "versionName": "op35",
-  "build": "1.20",
+  "versionCode": 36,
+  "versionName": "op36",
+  "build": "1.21",
   "beta": false,
-  "notes": "업데이트 실패 알림 고침"
+  "notes": "닉네임 동기화, 플랫폼 전용 패치, 목표달성 임박"
 }
