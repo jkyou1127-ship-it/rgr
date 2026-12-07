@@ -106,6 +106,9 @@
           <input type="file" id="${id}" accept="image/*">
           ${v ? `<label class="check"><input type="checkbox" class="photo-clear"> 사진 빼기</label>` : ''}</div>`;
         break;
+      case 'image': // 한 번 쓰는 사진 고르기 (기기에 저장하지 않음): 글 사진 등
+        input = `<div class="photo-field image-pick"><input type="file" id="${id}" name="${f.name}" accept="image/*"><img class="photo-prev" alt="고른 사진" hidden></div>`;
+        break;
       default: {
         const list = f.list ? `list="${id}_list"` : '';
         const dl = f.list ? `<datalist id="${id}_list">${f.list.map((o) => `<option value="${esc(o)}">`).join('')}</datalist>` : '';
@@ -127,6 +130,13 @@
     $('#modalBody').querySelectorAll('.tagpick input').forEach((cb) =>
       cb.addEventListener('change', () => cb.parentElement.classList.toggle('on', cb.checked)));
     fillPhotos($('#modalBody'));
+    $('#modalBody').querySelectorAll('.image-pick input[type=file]').forEach((inp) => inp.addEventListener('change', () => {
+      const img = inp.nextElementSibling;
+      if (img.src) URL.revokeObjectURL(img.src);
+      const f = inp.files[0];
+      img.hidden = !f;
+      if (f) img.src = URL.createObjectURL(f); else img.removeAttribute('src');
+    }));
 
     form.onsubmit = (ev) => {
       if (ev.submitter && ev.submitter.value === 'cancel') return;
@@ -148,6 +158,8 @@
           out[f.name] = clear && clear.checked ? '' : old;
           if (file) photoJobs.push(Photos.put(file).then((pid) => { out[f.name] = pid; if (old) Photos.del(old); }));
           else if (old && !out[f.name]) Photos.del(old);
+        } else if (f.type === 'image') {
+          out[f.name] = form.elements[f.name].files[0] || null;
         } else if (f.type === 'number') {
           const raw = form.elements[f.name].value;
           out[f.name] = raw === '' ? null : Number(raw);
@@ -1415,6 +1427,7 @@
       { name: 'title', label: '제목', required: true },
       { name: 'body', label: '내용', type: 'textarea', required: true, placeholder: pre.theme ? '어떤 테마인지 한마디 (예: 밤에 눈 안 아픈 색)' : '', hint: '엔터 = 올리기 · Shift+엔터 = 줄바꿈' },
       ...(pre.theme ? [] : [
+        { name: 'image', label: '사진', type: 'image', hint: '글 아래에 보여요. 올릴 때 작게 줄여서 올라가요' },
         { name: 'attach', label: '내 기록 첨부', type: 'select', options: [['', '첨부 안 함']], hint: '게임을 먼저 고르면 그 게임 기록만 나와요' },
         { name: 'pick', label: '올릴 기록', type: 'select', options: [['', '-']] },
         { name: 'withPhoto', label: '', type: 'checkbox', checkLabel: '📷 이 기록의 성과 사진도 같이 올리기', default: true },
@@ -1424,10 +1437,15 @@
       if (v.attach === 'one' && !picked) { toast('올릴 기록을 골라 주세요'); return; }
       const attach = themeText || (picked ? picked[3] : recordSummary(v.attach));
       const photoId = picked && v.withPhoto ? photoOfPick(picked[0]) : '';
-      delete v.pick; delete v.withPhoto;
+      const image = v.image; // 직접 고른 사진 (있으면 기록 사진 대신)
+      delete v.pick; delete v.withPhoto; delete v.image;
       try {
         let photo = null;
-        if (photoId) {
+        if (image) { // 직접 고른 사진이 먼저
+          toast('사진을 준비하는 중…');
+          photo = await Photos.fromFile(image);
+          if (!photo) toast('사진이 너무 커서 글만 올려요');
+        } else if (photoId) {
           toast('사진을 준비하는 중…');
           photo = await Photos.forPost(photoId);
           if (!photo) toast('사진을 찾지 못해 글만 올려요');
@@ -1449,6 +1467,10 @@
       game.closest('.field').hidden = cat.value === 'theme';
     };
     cat.addEventListener('change', () => { if (cat.value === 'free') game.value = 'etc'; sync(); });
+    // 공지일 때만 F3 안내
+    const bodyHint = $('#f_body') && $('#f_body').parentElement.querySelector('small');
+    const hintSync = () => { if (bodyHint) bodyHint.textContent = `엔터 = 올리기 · Shift+엔터 = 줄바꿈${cat.value === 'notice' ? ' · F3 = 지금 시각 넣기' : ''}`; };
+    cat.addEventListener('change', hintSync); hintSync();
     sync();
     // 내 기록 첨부: 고른 게임의 기록 · 요약만 보여 준다 (기타 · 공지는 전부)
     const att = $('#f_attach'); const pick = $('#f_pick');
@@ -1909,6 +1931,18 @@
   });
 
   /* 엔터로 등록: 댓글 칸은 엔터, 글쓰기 · 공지 내용 칸은 엔터로 올리고 Shift+엔터로 줄바꿈 */
+  // 공지 쓸 때 F3: 커서 자리에 지금 시각(타임스탬프)을 넣는다
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'F3') return;
+    const el = ev.target; const cat = $('#f_category');
+    if (!cat || cat.value !== 'notice' || !el.form || el.form.id !== 'modalForm' || !['f_title', 'f_body'].includes(el.id)) return;
+    ev.preventDefault();
+    const d = new Date(); const p2 = (n) => String(n).padStart(2, '0');
+    const stamp = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+    el.setRangeText(stamp, el.selectionStart, el.selectionEnd, 'end');
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+
   document.addEventListener('keydown', (ev) => {
     if (ev.key !== 'Enter' || ev.isComposing || ev.keyCode === 229) return; // 한글 조합 중엔 무시
     const el = ev.target;

@@ -141,6 +141,12 @@ const Photos = (() => {
       if (blob.size > POST_LIMIT) return null;
       return { data: await toB64(blob), type: blob.type || 'image/jpeg' };
     },
+    /** 글에 직접 고른 사진: 기기에 저장하지 않고 줄여서 base64 로 */
+    async fromFile(file) {
+      let blob = await shrink(file, POST_LIMIT, 1280);
+      if (blob.size > POST_LIMIT) return null;
+      return { data: await toB64(blob), type: blob.type || 'image/jpeg' };
+    },
     fromB64,
 
     async url(id) {
