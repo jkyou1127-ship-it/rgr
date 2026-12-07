@@ -11,7 +11,7 @@
  * 기록(localStorage 등)은 사용자 데이터 폴더에 있어서 exe · 본체 · 화면을 바꿔도 그대로 남는다.
  */
 // 이 본체 파일의 번호: scripts/publish.mjs 가 본체가 바뀌었을 때만 올린다. 손으로 고치지 말 것.
-const BEATLOG_DESKTOP_FILE_CODE = 34;
+const BEATLOG_DESKTOP_FILE_CODE = 35;
 const { app, BrowserWindow, ipcMain, shell, net } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -118,6 +118,8 @@ ipcMain.handle('beatlog:update', async (_e, base, files, info) => {
   for (const f of files) {
     if (typeof f !== 'string' || f.includes('..') || path.isAbsolute(f)) throw new Error(`잘못된 파일 이름: ${f}`);
     const res = await net.fetch(`${base}${f}?t=${Date.now()}`, { cache: 'no-store' });
+    // 404 는 대개 서버가 옛 파일 목록을 주는 중이라 생긴다(지운 파일). 잠시 뒤 다시 받게 알린다
+    if (res.status === 404) throw new Error(`서버 파일이 아직 바뀌는 중이에요 (${f} 없음). 몇 분 뒤에 다시 시도해 주세요`);
     if (!res.ok) throw new Error(`${f}: HTTP ${res.status}`);
     const out = path.join(tmp, f);
     fs.mkdirSync(path.dirname(out), { recursive: true });

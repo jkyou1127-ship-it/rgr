@@ -101,7 +101,7 @@ const Updater = (() => {
         ui.toast(`새 버전 ${info.label}을(를) 받아 설치합니다`);
         U.install(info).catch((e) => {
           // 방금 올라온 버전이라 GitHub 파일 서버가 아직 옛 파일을 주는 중: 실패로 알리지 않고 2분 뒤 조용히 다시 받는다
-          if (/바뀌는 중/.test(e.message)) {
+          if (/바뀌는 중|HTTP 404/.test(e.message)) { // 404: 옛 파일 목록에 있던 파일이 이미 지워진 경우
             localStorage.removeItem(TRY_KEY);
             setTimeout(() => { lastCheck = 0; U.autoCheck(ui); }, 2 * 60 * 1000);
             return;
