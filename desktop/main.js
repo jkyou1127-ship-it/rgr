@@ -79,7 +79,7 @@ function createWindow() {
     height: 860,
     minWidth: 380,
     minHeight: 560,
-    title: 'BEATLOG',
+    title: 'BEATLOG PC',
     backgroundColor: '#0f0f0e',
     icon: path.join(BUNDLED, 'icons', 'icon-512.png'),
     autoHideMenuBar: true,
@@ -87,6 +87,8 @@ function createWindow() {
   });
   mainWin = win;
   win.loadFile(path.join(appDir(), 'index.html'));
+  // 창 제목은 웹 페이지 제목 대신 'BEATLOG PC' 로 (웹앱 · APK 와 구분)
+  win.on('page-title-updated', (e) => e.preventDefault());
   win.webContents.on('did-finish-load', () => { const l = pendingSignIn; pendingSignIn = null; deliverSignIn(l, true); });
   // F11 전체화면
   win.webContents.on('before-input-event', (e, input) => {

@@ -7,7 +7,7 @@
 ## 1.12 (op27) — 2026-12-07 · 코드 27
 
 - 커뮤니티 글에 기록을 붙일 때 그 기록의 성과 사진도 같이 올리기 (글 아래에 보이고, 누르면 크게)
-- 홈 화면에 추가한 웹앱 아이콘 이름: 아이폰은 BEATLOG iOS, 안드로이드는 BEATLOG webapp
+- 앱 이름 구분: 아이폰 홈 화면은 BEATLOG iOS, 안드로이드 웹앱은 BEATLOG webapp, Windows 앱은 BEATLOG PC (APK는 그대로 BEATLOG)
 
 ## 1.11 (op26) — 2026-12-07 · 코드 26
 

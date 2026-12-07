@@ -3,7 +3,7 @@
   "versionName": "op27",
   "build": "1.12",
   "beta": false,
-  "notes": "웹앱 아이콘 이름: iOS / webapp",
+  "notes": "앱 이름 구분: iOS / webapp / PC",
   "files": [
     "index.html",
     "manifest.webmanifest",

@@ -934,7 +934,7 @@
           <li><b>웹</b> 브라우저에서 바로. 폭이 좁으면 모바일 화면으로 바뀜</li>
           <li><b>iOS</b> 웹만 지원. Safari 공유 버튼 → 홈 화면에 추가</li>
           <li><b>Android</b> Chrome에서 웹 앱 설치, 또는 APK</li>
-          <li><b>PC</b> Chrome/Edge 주소창의 설치 버튼, 또는 <a href="${Updater.exeUrl()}" download>Windows 앱(exe)</a></li>
+          <li><b>PC</b> Chrome/Edge 주소창의 설치 버튼, 또는 <a href="${Updater.exeUrl()}" download="BEATLOG PC.exe">Windows 앱(exe)</a></li>
         </ul>
         ${window.beatlogAndroid ? '' : androidInstallBox()}
       </section>
