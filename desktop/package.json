@@ -30,7 +30,7 @@
       "target": [
         "portable"
       ],
-      "icon": "web/icons/pc-512.png"
+      "icon": "web/icons/icon-512.png"
     },
     "mac": {
       "target": [

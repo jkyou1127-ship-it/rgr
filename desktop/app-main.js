@@ -90,7 +90,7 @@ function createWindow() {
     minHeight: 560,
     title: 'BEATLOG',
     backgroundColor: '#0f0f0e',
-    icon: path.join(BUNDLED, 'icons', 'pc-512.png'), // PC 앱은 아이콘 아래에 pc 배지
+    icon: path.join(BUNDLED, 'icons', 'icon-512.png'), // PC 앱은 배지 없는 원래 아이콘 (작게 보여서 배지가 안 보임)
     autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true },
   });

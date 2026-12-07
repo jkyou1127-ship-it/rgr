@@ -32,7 +32,7 @@ jobs:
         id: need
         run: |
           # exe 전체를 다시 만들 때: 로더 · 설정 · 아이콘이 바뀌었을 때만. 본체(app-main.js · preload.js)는 따로 받는다(release/desktop/)
-          hash=$(cat desktop/main.js desktop/package.json desktop/sync-web.mjs icons/pc-512.png | sha256sum | cut -c1-16)
+          hash=$(cat desktop/main.js desktop/package.json desktop/sync-web.mjs | sha256sum | cut -c1-16)
           have=$(jq -r .desktopHash release/exe.json 2>/dev/null || echo none)
           echo "hash=$hash" >> "$GITHUB_OUTPUT"
           if [ "$hash" = "$have" ] && [ -f release/BEATLOG.exe ]; then echo "build=0" >> "$GITHUB_OUTPUT"; echo "exe 그대로"; else echo "build=1" >> "$GITHUB_OUTPUT"; fi

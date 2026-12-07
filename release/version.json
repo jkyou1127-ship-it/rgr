@@ -1,9 +1,9 @@
 {
-  "versionCode": 33,
-  "versionName": "op33",
-  "build": "1.18",
+  "versionCode": 34,
+  "versionName": "op34",
+  "build": "1.19",
   "beta": false,
-  "notes": "PC 앱 본체만 업데이트",
+  "notes": "PC 앱 아이콘 원래대로",
   "files": [
     "index.html",
     "manifest.webmanifest",
@@ -25,7 +25,6 @@
     "icons/ios-180.png",
     "icons/madeby.png",
     "icons/madeby.svg",
-    "icons/pc-512.png",
     "icons/web-192.png",
     "icons/web-512.png"
   ]

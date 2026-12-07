@@ -11,7 +11,7 @@
  * 기록(localStorage 등)은 사용자 데이터 폴더에 있어서 exe · 본체 · 화면을 바꿔도 그대로 남는다.
  */
 // 이 본체 파일의 번호: scripts/publish.mjs 가 본체가 바뀌었을 때만 올린다. 손으로 고치지 말 것.
-const BEATLOG_DESKTOP_FILE_CODE = 33;
+const BEATLOG_DESKTOP_FILE_CODE = 34;
 const { app, BrowserWindow, ipcMain, shell, net } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -90,7 +90,7 @@ function createWindow() {
     minHeight: 560,
     title: 'BEATLOG',
     backgroundColor: '#0f0f0e',
-    icon: path.join(BUNDLED, 'icons', 'pc-512.png'), // PC 앱은 아이콘 아래에 pc 배지
+    icon: path.join(BUNDLED, 'icons', 'icon-512.png'), // PC 앱은 배지 없는 원래 아이콘 (작게 보여서 배지가 안 보임)
     autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true },
   });
