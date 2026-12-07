@@ -1,9 +1,9 @@
 {
-  "versionCode": 39,
-  "versionName": "op39",
-  "build": "1.24",
+  "versionCode": 40,
+  "versionName": "op40",
+  "build": "1.25",
   "beta": false,
-  "notes": "서버 점검 안내 문구에서도 F3 타임스탬프",
+  "notes": "공지에는 기록 첨부 없음",
   "files": [
     "index.html",
     "manifest.webmanifest",
@@ -29,6 +29,9 @@
     "icons/web-512.png"
   ],
   "recent": [
+    {
+      "code": 40
+    },
     {
       "code": 39
     },
@@ -115,9 +118,6 @@
     },
     {
       "code": 11
-    },
-    {
-      "code": 10
     }
   ]
 }

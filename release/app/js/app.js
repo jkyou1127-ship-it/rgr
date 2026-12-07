@@ -1488,6 +1488,7 @@
         { name: 'withPhoto', label: '', type: 'checkbox', checkLabel: '📷 이 기록의 성과 사진도 같이 올리기', default: true },
       ]),
     ], { category: pre.category || 'free', game: 'etc', title: pre.title || '', attach: pre.pick ? 'one' : '' }, async (v) => {
+      if (v.category === 'notice') v.attach = ''; // 공지에는 기록을 붙이지 않는다
       const picked = v.attach === 'one' ? picks.find(([k]) => k === v.pick) : null;
       if (v.attach === 'one' && !picked) { toast('올릴 기록을 골라 주세요'); return; }
       const attach = themeText || (picked ? picked[3] : recordSummary(v.attach));
@@ -1549,8 +1550,11 @@
     };
     const withPhoto = $('#f_withPhoto');
     const showPick = () => {
-      pick.closest('.field').hidden = att.value !== 'one'; pick.required = att.value === 'one';
-      withPhoto.closest('.field').hidden = !(att.value === 'one' && photoOfPick(pick.value));
+      const notice = cat.value === 'notice'; // 공지는 기록 첨부 없음 (사진은 돼요)
+      att.closest('.field').hidden = notice;
+      const one = !notice && att.value === 'one';
+      pick.closest('.field').hidden = !one; pick.required = one;
+      withPhoto.closest('.field').hidden = !(one && photoOfPick(pick.value));
     };
     att.addEventListener('change', showPick);
     pick.addEventListener('change', showPick);
