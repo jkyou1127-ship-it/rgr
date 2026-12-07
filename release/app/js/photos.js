@@ -9,6 +9,7 @@ const Photos = (() => {
   const STORE = 'photos';
   const UP_KEY = 'beatlog.photosUp'; // { uid: [올린 사진 id] }
   const LIMIT = 700000;              // 사진 한 장 최대 바이트 (base64 로 바꿔도 Firestore 문서 1MB 안)
+  const POST_LIMIT = 450000;         // 커뮤니티 글 사진 최대 바이트 (모두가 받아 보니 더 작게)
   const KEEP_MS = 864e5;             // 기록에서 빠진 사진을 계정에서 지우기 전 기다리는 시간 (다른 기기가 막 올린 것 보호)
   let dbp = null;
   const urls = new Map();
@@ -39,10 +40,10 @@ const Photos = (() => {
   const localIds = () => tx('readonly', (s) => s.getAllKeys());
 
   /** 사진을 줄여서 JPEG 로 만든다. LIMIT 를 넘으면 화질 · 크기를 더 줄인다. */
-  async function shrink(file) {
+  async function shrink(file, limit = LIMIT, start = 1600) {
     let bmp;
     try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) { return file; }
-    let side = 1600;
+    let side = start;
     let out = file;
     for (let step = 0; step < 6; step++) {
       const k = Math.min(1, side / Math.max(bmp.width, bmp.height));
@@ -52,7 +53,7 @@ const Photos = (() => {
       c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
       const q = step % 2 ? 0.7 : 0.85;
       out = (await new Promise((res) => c.toBlob(res, 'image/jpeg', q))) || file;
-      if (out.size <= LIMIT) break;
+      if (out.size <= limit) break;
       if (step % 2) side = Math.round(side * 0.75);
     }
     if (bmp.close) bmp.close();
@@ -127,6 +128,20 @@ const Photos = (() => {
       upload(id, blob).catch((e) => console.warn('사진 올리기', e)); // 실패하면 다음 syncAll 때 다시
       return id;
     },
+
+    /**
+     * 커뮤니티 글에 붙일 사진: 이 기기(없으면 계정)에서 꺼내 더 작게 줄인 base64.
+     * 글 사진은 모두가 받아 보므로 POST_LIMIT 아래로 줄인다.
+     */
+    async forPost(id) {
+      let blob = await getLocal(id);
+      if (!blob) blob = await download(id).catch(() => null);
+      if (!blob) return null;
+      if (blob.size > POST_LIMIT) blob = await shrink(blob, POST_LIMIT, 1280);
+      if (blob.size > POST_LIMIT) return null;
+      return { data: await toB64(blob), type: blob.type || 'image/jpeg' };
+    },
+    fromB64,
 
     async url(id) {
       if (urls.has(id)) return urls.get(id);

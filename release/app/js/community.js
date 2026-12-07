@@ -4,7 +4,8 @@
  * 로그인: 처음엔 익명. 이메일+비밀번호 가입 / 로그인, 이메일 링크 로그인.
  * 익명 상태에서 가입하거나 링크로 로그인하면 같은 계정(uid)에 이메일을 붙여서 지금까지 쓴 글이 그대로 내 글로 남는다.
  *
- * posts/{id}: uid, nick, category, game, title, body, attach?, createdAt, likes[uid], commentCount
+ * posts/{id}: uid, nick, category, game, title, body, attach?, photo?, createdAt, likes[uid], commentCount
+ * postPhotos/{글 id}: uid, data(base64 JPEG), type, createdAt — 글에 붙인 성과 사진. 누구나 읽는다
  * posts/{id}/comments/{id}: uid, nick, text, createdAt
  */
 const Community = (() => {
@@ -20,6 +21,7 @@ const Community = (() => {
   const CONTINUE_URL = 'https://jkyou1127-ship-it.github.io/rgr/';
 
   let fb = null;          // 불러온 SDK 함수들
+  const photoUrls = new Map(); // 글 사진 id → Promise<주소>
   let db = null;
   let auth = null;
   let unsub = null;
@@ -219,6 +221,7 @@ const Community = (() => {
       for (const d of mine.docs) {
         const cs = await fb.getDocs(fb.collection(db, 'posts', d.id, 'comments'));
         for (const c of cs.docs) { if (c.data().uid === u.uid) await fb.deleteDoc(c.ref).catch(() => {}); }
+        if (d.data().photo) await fb.deleteDoc(fb.doc(db, 'postPhotos', d.id)).catch(() => {});
         await fb.deleteDoc(d.ref);
       }
       // 동기화를 멈추고 계정에 올린 기록을 지운 뒤 계정을 없앤다(계정이 먼저 없어지면 규칙상 문서를 못 지운다).
@@ -242,7 +245,7 @@ const Community = (() => {
 
     stop() { if (unsub) unsub(); unsub = null; },
 
-    async createPost({ category, game, title, body, attach }) {
+    async createPost({ category, game, title, body, attach, photo }) {
       need();
       if (C.maintOn && !C.isAdmin) throw new Error('서버 점검 중이라 지금은 글을 쓸 수 없어요');
       if (!C.nickAllowed(C.nick)) throw new Error('운영자 닉네임은 쓸 수 없습니다. 설정에서 닉네임을 바꿔 주세요');
@@ -255,10 +258,38 @@ const Community = (() => {
       if (C.showAdminBadge) doc.admin = true;
       // 서버가 받지 않으면 SDK 는 오류 없이 계속 기다린다. 15초 안에 저장 확인이 없으면 실패로 알린다.
       const ref = fb.doc(fb.collection(db, 'posts'));
-      try { await withTimeout(fb.setDoc(ref, doc), 15000); } catch (e) { fb.deleteDoc(ref).catch(() => {}); throw e; }
+      if (!photo) {
+        try { await withTimeout(fb.setDoc(ref, doc), 15000); } catch (e) { fb.deleteDoc(ref).catch(() => {}); throw e; }
+        return;
+      }
+      // 사진이 있으면 글과 사진(postPhotos/{글 id})을 한 번에 쓴다. 둘 중 하나만 올라가는 일이 없다.
+      doc.photo = true;
+      const pref = fb.doc(db, 'postPhotos', ref.id);
+      const batch = fb.writeBatch(db);
+      batch.set(ref, doc);
+      batch.set(pref, { uid: C.uid, data: photo.data, type: photo.type, createdAt: fb.serverTimestamp() });
+      try { await withTimeout(batch.commit(), 30000); } catch (e) { fb.deleteDoc(pref).catch(() => {}); fb.deleteDoc(ref).catch(() => {}); throw e; }
     },
 
-    async removePost(id) { need(); await fb.deleteDoc(fb.doc(db, 'posts', id)); },
+    /** 글에 붙은 사진 (한 번 받으면 기억해 둔다) → 화면에 띄울 주소 */
+    async postPhoto(id) {
+      if (photoUrls.has(id)) return photoUrls.get(id);
+      const job = (async () => {
+        await C.ensure();
+        const snap = await fb.getDoc(fb.doc(db, 'postPhotos', id));
+        if (!snap.exists()) return '';
+        const d = snap.data();
+        return URL.createObjectURL(Photos.fromB64(d.data, d.type));
+      })().catch(() => { photoUrls.delete(id); return ''; });
+      photoUrls.set(id, job);
+      return job;
+    },
+
+    async removePost(id) {
+      need();
+      await fb.deleteDoc(fb.doc(db, 'postPhotos', id)).catch(() => {}); // 사진이 없거나 남의 글이면 그냥 넘어간다
+      await fb.deleteDoc(fb.doc(db, 'posts', id));
+    },
 
     async toggleLike(post) {
       need();

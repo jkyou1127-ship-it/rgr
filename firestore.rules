@@ -85,11 +85,25 @@ service cloud.firestore {
         && request.resource.data.createdAt is int;
     }
 
+    // 글에 붙인 성과 사진: 누구나 읽고, 글과 한 번에(batch) 자기 글에만 붙인다. 글쓴이 · 관리자만 지운다.
+    match /postPhotos/{postId} {
+      allow read: if true;
+      allow create: if signedIn() && writable()
+        && request.resource.data.keys().hasOnly(['uid', 'data', 'type', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.data is string && request.resource.data.data.size() <= 650000
+        && request.resource.data.type is string && request.resource.data.type.size() <= 40
+        && request.resource.data.createdAt == request.time
+        && getAfter(/databases/$(database)/documents/posts/$(postId)).data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/posts/$(postId)).data.photo == true;
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+
     match /posts/{postId} {
       allow read: if true;
 
       allow create: if signedIn() && writable()
-        && request.resource.data.keys().hasOnly(['uid', 'nick', 'category', 'game', 'title', 'body', 'attach', 'createdAt', 'likes', 'commentCount', 'admin'])
+        && request.resource.data.keys().hasOnly(['uid', 'nick', 'category', 'game', 'title', 'body', 'attach', 'photo', 'createdAt', 'likes', 'commentCount', 'admin'])
         && request.resource.data.uid == request.auth.uid
         && text(request.resource.data.nick, 20) && nickOk(request.resource.data.nick)
         && adminFlagOk(request.resource.data)
@@ -99,6 +113,7 @@ service cloud.firestore {
             || (request.resource.data.category == 'notice' && isAdmin() && request.resource.data.nick.lower().matches('.*cupompu.*')))
         && request.resource.data.game is string && request.resource.data.game.size() <= 30
         && (!('attach' in request.resource.data) || (request.resource.data.attach is string && request.resource.data.attach.size() <= 2000))
+        && (!('photo' in request.resource.data) || request.resource.data.photo == true)
         && request.resource.data.createdAt == request.time
         && request.resource.data.likes == []
         && request.resource.data.commentCount == 0;

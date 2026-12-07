@@ -191,6 +191,13 @@
       else img.replaceWith(Object.assign(document.createElement('p'), { className: 'muted small', textContent: '사진을 불러오지 못했어요. 다른 기기에서 붙인 사진이면, 같은 계정으로 로그인하고 인터넷에 연결된 상태로 다시 열어 보세요.' }));
     }).catch(() => {}));
   }
+  /** 커뮤니티 글 사진 채우기 (서버에서 받아 온다) */
+  function fillPostPhotos(root) {
+    root.querySelectorAll('img[data-post-photo]').forEach((img) => Community.postPhoto(img.dataset.postPhoto).then((u) => {
+      const note = img.nextElementSibling;
+      if (u) { img.src = u; if (note) note.remove(); } else if (note) note.textContent = '사진을 불러오지 못했어요';
+    }));
+  }
   function viewPhoto(pid) {
     infoModal('성과 사진', `<img class="photo-full" data-photo="${esc(pid)}" alt="성과 사진">`);
     fillPhotos($('#modalBody'));
@@ -1246,6 +1253,7 @@
         <p class="muted small">${nickHtml(p)} · ${fmtTime(p.createdAt)}</p>
         <div class="post-body">${esc(p.body).replace(/\n/g, '<br>')}</div>
         ${p.attach ? (() => { const t = Theme.decode(p.attach); return t ? themeCard(t, p.id) : `<pre class="attach">${esc(p.attach)}</pre>`; })() : ''}
+        ${p.photo ? `<button class="post-photo" data-act="post-photo" data-id="${esc(p.id)}" aria-label="사진 크게 보기"><img data-post-photo="${esc(p.id)}" alt="성과 사진"><span class="muted small">사진 불러오는 중…</span></button>` : ''}
         <div class="row">
           <button class="btn ${liked ? 'primary' : ''}" data-act="post-like">좋아요 ${(p.likes || []).length}</button>
           ${p.uid === Community.uid || Community.isAdmin ? `<button class="btn danger" data-act="post-del">글 지우기${p.uid !== Community.uid ? ' (관리자)' : ''}</button>` : ''}
@@ -1285,6 +1293,14 @@
     if (kind === 'maimai') return `[maimai 목표 곡]\n${[...D.maimai.songs].sort((a, b) => (b.achievement || 0) - (a.achievement || 0)).slice(0, 15).map((s) => `${s.title} ${s.chart} ${(s.achievement || 0).toFixed(4)}% ${maiRank(s.achievement || 0)}${s.fc && s.fc !== '-' ? ' ' + s.fc : ''}`).join('\n') || '곡 기록 없음'}`;
     if (kind === 'weak') return `[최근 30일 약점 TOP 5]\n${countBy(D.fails.filter((f) => daysAgo(f.date) < 30), (f) => f.tags).slice(0, 5).map(([k, v], i) => `${i + 1}. ${k} ${v}회`).join('\n') || '실패 기록 없음'}`;
     return '';
+  }
+
+  /** 골라 올릴 기록(값 'djs:id' 등)에 붙은 성과 사진 id */
+  function photoOfPick(key) {
+    const [k, id] = String(key || '').split(':');
+    const src = { djs: D.djmax.songs, djl: D.djmax.ladder, svs: sv().songs, sva: sv().attempts, mai: D.maimai.songs, cr: D.customRecords }[k];
+    const r = src && src.find((x) => x.id === id);
+    return (r && r.photo) || '';
   }
 
   /** 하나씩 골라 올릴 수 있는 내 기록: [그룹, [[값, 고를 때 보이는 이름, 게임, 올라갈 글]]] */
@@ -1380,15 +1396,23 @@
       ...(pre.theme ? [] : [
         { name: 'attach', label: '내 기록 첨부', type: 'select', options: [['', '첨부 안 함']], hint: '게임을 먼저 고르면 그 게임 기록만 나와요' },
         { name: 'pick', label: '올릴 기록', type: 'select', options: [['', '-']] },
+        { name: 'withPhoto', label: '', type: 'checkbox', checkLabel: '📷 이 기록의 성과 사진도 같이 올리기', default: true },
       ]),
     ], { category: pre.category || 'free', game: 'etc', title: pre.title || '', attach: pre.pick ? 'one' : '' }, async (v) => {
       const picked = v.attach === 'one' ? picks.find(([k]) => k === v.pick) : null;
       if (v.attach === 'one' && !picked) { toast('올릴 기록을 골라 주세요'); return; }
       const attach = themeText || (picked ? picked[3] : recordSummary(v.attach));
-      delete v.pick;
+      const photoId = picked && v.withPhoto ? photoOfPick(picked[0]) : '';
+      delete v.pick; delete v.withPhoto;
       try {
-        await Community.createPost({ ...v, title: v.title.slice(0, 80), body: v.body.slice(0, 4000), attach: attach.slice(0, 2000) });
-        toast('글을 올렸습니다');
+        let photo = null;
+        if (photoId) {
+          toast('사진을 준비하는 중…');
+          photo = await Photos.forPost(photoId);
+          if (!photo) toast('사진을 찾지 못해 글만 올려요');
+        }
+        await Community.createPost({ ...v, title: v.title.slice(0, 80), body: v.body.slice(0, 4000), attach: attach.slice(0, 2000), photo });
+        toast(photo ? '사진과 함께 글을 올렸습니다' : '글을 올렸습니다');
       } catch (e) { toast(`올리지 못했습니다: ${e.message}`); }
     }, '올리기');
     $('#modal').dataset.enterSubmit = '1'; // 내용 칸에서 엔터 = 올리기, Shift+엔터 = 줄바꿈
@@ -1425,8 +1449,13 @@
       pick.innerHTML = `<option value="">기록을 골라 주세요</option>${mine.map(([label, items]) => `<optgroup label="${esc(label)}">${items.map(([k, l]) => `<option value="${esc(k)}" ${k === keepPick ? 'selected' : ''}>${esc(l)}</option>`).join('')}</optgroup>`).join('')}`;
       showPick();
     };
-    const showPick = () => { pick.closest('.field').hidden = att.value !== 'one'; pick.required = att.value === 'one'; };
+    const withPhoto = $('#f_withPhoto');
+    const showPick = () => {
+      pick.closest('.field').hidden = att.value !== 'one'; pick.required = att.value === 'one';
+      withPhoto.closest('.field').hidden = !(att.value === 'one' && photoOfPick(pick.value));
+    };
     att.addEventListener('change', showPick);
+    pick.addEventListener('change', showPick);
     game.addEventListener('change', fillAttach);
     cat.addEventListener('change', fillAttach);
     fillAttach();
@@ -1571,6 +1600,7 @@
   function render() {
     renderNav();
     $('#view').innerHTML = maintBanner() + VIEWS[state.view]();
+    fillPostPhotos($('#view'));
     if (state.view === 'settings') fillChannels();
   }
 
@@ -1731,6 +1761,7 @@
     'post-open': (el) => { commState.open = el.dataset.id; commState.comments = []; loadComments(); },
     'post-close': () => { commState.open = null; render(); },
     'post-like': () => { const p = Community.posts.find((x) => x.id === commState.open); Community.toggleLike(p).catch((e) => toast(e.message)); },
+    'post-photo': (el) => Community.postPhoto(el.dataset.id).then((u) => { if (u) infoModal('성과 사진', `<img class="photo-full" src="${esc(u)}" alt="성과 사진">`); }),
     'post-del': () => { if (confirm('이 글을 지울까요?')) { Community.removePost(commState.open).then(() => { commState.open = null; toast('지웠습니다'); render(); }).catch((e) => toast(e.message)); } },
     'comment-add': () => {
       const box = $('#commentInput'); const t = box.value.trim(); if (!t) return;
