@@ -153,13 +153,21 @@ async function updateExe() {
   if (!mine) return; // 직접 빌드한 exe 등
   const info = await (await net.fetch(`${EXE_RELEASE}exe.json?t=${Date.now()}`, { cache: 'no-store' })).json();
   if (!info.desktopHash || info.desktopHash === mine) return;
+  // 이 PC 에서 바꾸기에 실패한 빌드는 다시 받지 않는다 (켤 때마다 큰 파일을 받지 않게)
+  const failed = path.join(app.getPath('userData'), 'exe-update-failed');
+  try { if (fs.readFileSync(failed, 'utf8') === info.desktopHash) return; } catch (e) { /* 없음 */ }
   const res = await net.fetch(`${EXE_RELEASE}BEATLOG.exe?t=${Date.now()}`, { cache: 'no-store' });
   if (!res.ok) throw new Error(`BEATLOG.exe: HTTP ${res.status}`);
   const buf = Buffer.from(await res.arrayBuffer());
   if (buf.length < 10e6 || buf[0] !== 0x4d || buf[1] !== 0x5a) throw new Error('받은 exe 가 이상해요'); // 'MZ' 로 시작하는 실행 파일인지
-  fs.writeFileSync(tmp, buf);
-  fs.renameSync(exe, old);
-  try { fs.renameSync(tmp, exe); } catch (e) { fs.renameSync(old, exe); throw e; }
+  try {
+    fs.writeFileSync(tmp, buf);
+    fs.renameSync(exe, old);
+    try { fs.renameSync(tmp, exe); } catch (e) { fs.renameSync(old, exe); throw e; }
+  } catch (e) {
+    try { fs.rmSync(tmp, { force: true }); fs.writeFileSync(failed, info.desktopHash); } catch (e2) { /* 무시 */ }
+    throw e;
+  }
   // 앱 화면(BEATLOG 창)으로 알린다. 화면이 아직 안 떴으면 뜬 뒤에 알린다.
   exeReady = { builtWith: info.builtWith || '' };
   tellExeReady();
