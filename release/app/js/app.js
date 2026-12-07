@@ -1530,8 +1530,13 @@
     $('#tabs').innerHTML = html;
     $('#bottomnav').innerHTML = html;
     // 로고 아래 배지: 어디서 쓰는 BEATLOG 인지 (홈 화면 아이콘 배지와 같은 글자)
-    const plat = window.beatlogAndroid ? 'android' : window.beatlogDesktop ? 'pc' : /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios' : 'wedapp';
-    Object.assign($('#platBadge'), { textContent: plat, hidden: false });
+    // APK = android, exe = pc, 사파리에서 설치한 웹앱(아이폰 · 맥) = ios, 크롬 · 엣지에서 설치한 웹앱 = wedapp. 그냥 브라우저 탭에선 안 보인다.
+    const ua = navigator.userAgent;
+    const installed = window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
+    const safari = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+      || (/Safari/.test(ua) && !/Chrome|Chromium|CriOS|Edg|OPR|Firefox|Android/.test(ua));
+    const plat = window.beatlogAndroid ? 'android' : window.beatlogDesktop ? 'pc' : !installed ? '' : safari ? 'ios' : 'wedapp';
+    Object.assign($('#platBadge'), { textContent: plat, hidden: !plat });
     $('#versionChip').textContent = `${/^\d/.test(BUILD) ? 'v' : ''}${BUILD}${BETA ? ' BETA' : ''}`;
     $('#versionChip').title = `업데이트 내역 · ${APP_VERSION_LABEL}`;
   }

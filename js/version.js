@@ -12,9 +12,9 @@
  * (맨 위 항목의 version은 CODENAME과 같아야 한다). 그다음 scripts/publish.sh "바뀐 점".
  */
 const APP_NAME = 'BEATLOG';
-const VERSION_CODE = 29;
-const CODENAME = 'op29';
-const BUILD = '1.14';
+const VERSION_CODE = 30;
+const CODENAME = 'op30';
+const BUILD = '1.15';
 /**
  * 베타 기간 표시. 베타 동안 true 로 두고 빌드 이름에 BETA 를 붙였다(예: BEAT 03 BETA (op03)).
  * 2026-12-05 10:26 (KST) 베타 종료 선언. 마지막 베타는 BEAT 13 BETA (op13), 정식은 1.0 (op14) 부터. 비교에는 쓰지 않는다(VERSION_CODE 로 비교).
@@ -30,6 +30,16 @@ const APP_VERSION_LABEL = versionLabel(BUILD, CODENAME, BETA);
 
 /** 버전별로 바뀐 점. code = VERSION_CODE, version = 코드명, build = 빌드 번호, date = 낸 날(한국 시간). */
 const CHANGELOG = [
+  {
+    code: 30,
+    version: 'op30',
+    build: '1.15',
+    beta: false,
+    date: '2026-12-07',
+    notes: [
+      '로고 아래 배지: 크롬 · 엣지에서 설치한 웹앱은 wedapp, 사파리에서 설치한 웹앱(아이폰 · 맥)은 ios, APK는 android, PC 앱은 pc. 그냥 브라우저 탭에선 안 보여요',
+    ],
+  },
   {
     code: 29,
     version: 'op29',

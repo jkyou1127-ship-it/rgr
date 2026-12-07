@@ -1,9 +1,9 @@
 {
-  "versionCode": 29,
-  "versionName": "op29",
-  "build": "1.14",
+  "versionCode": 30,
+  "versionName": "op30",
+  "build": "1.15",
   "beta": false,
-  "notes": "로고 아래 플랫폼 배지",
+  "notes": "설치 방식별 배지",
   "files": [
     "index.html",
     "manifest.webmanifest",
