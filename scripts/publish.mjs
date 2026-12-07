@@ -84,6 +84,7 @@ function copyApp(dest, files) {
   }
 }
 
+const PLATFORM_NAMES = { android: 'Android 앱', pc: 'PC 앱', ios: 'iOS', wedapp: '웹앱', web: '웹' };
 function writeChangelogMd(v) {
   const label = (c) => `${c.build || c.version}${c.beta ? ' BETA' : ''}${c.build && c.build !== c.version ? ` (${c.version})` : ''}`;
   const md = [
@@ -93,7 +94,7 @@ function writeChangelogMd(v) {
     '',
     '표시는 `빌드 번호 (코드명)`, 괄호 앞은 화면 표시용 빌드 번호, 괄호 안은 버전 확인용 코드명입니다.',
     '',
-    ...v.CHANGELOG.flatMap((c) => [`## ${label(c)} — ${c.date || ''} · 코드 ${c.code}`, '', ...c.notes.map((n) => `- ${n}`), '']),
+    ...v.CHANGELOG.flatMap((c) => [`## ${label(c)} — ${c.date || ''} · 코드 ${c.code}${c.only && c.only.length ? ` · ${c.only.map((t) => PLATFORM_NAMES[t] || t).join(' · ')} 전용` : ''}`, '', ...c.notes.map((n) => `- ${n}`), '']),
   ].join('\n');
   fs.writeFileSync(rel('CHANGELOG.md'), md);
 }
@@ -140,7 +141,10 @@ writeChangelogMd(v);
 execFileSync(process.execPath, [rel('scripts/build-help.mjs')], { stdio: 'inherit' }); // wiki/ → 앱 안 사용법
 
 const files = APP_FILES();
-const info = { versionCode: v.VERSION_CODE, versionName: v.CODENAME, build: v.BUILD, beta: !!v.BETA, notes, files };
+// recent: 최근 버전들이 어느 플랫폼용인지(only). 앱은 자기 플랫폼에 해당하는 새 버전이 있을 때만 받는다.
+const recent = v.CHANGELOG.slice(0, 30).map((c) => (c.only && c.only.length ? { code: c.code, only: c.only } : { code: c.code }));
+const head = v.CHANGELOG[0];
+const info = { versionCode: v.VERSION_CODE, versionName: v.CODENAME, build: v.BUILD, beta: !!v.BETA, notes, files, ...(head.only && head.only.length ? { only: head.only } : {}), recent };
 copyApp(path.join(dir, 'app'), files);
 publishDesktop(path.join(dir, 'desktop'), v);
 fs.writeFileSync(jsonPath, `${JSON.stringify(info, null, 2)}\n`);

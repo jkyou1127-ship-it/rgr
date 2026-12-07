@@ -12,9 +12,9 @@
  * (맨 위 항목의 version은 CODENAME과 같아야 한다). 그다음 scripts/publish.sh "바뀐 점".
  */
 const APP_NAME = 'BEATLOG';
-const VERSION_CODE = 35;
-const CODENAME = 'op35';
-const BUILD = '1.20';
+const VERSION_CODE = 36;
+const CODENAME = 'op36';
+const BUILD = '1.21';
 /**
  * 베타 기간 표시. 베타 동안 true 로 두고 빌드 이름에 BETA 를 붙였다(예: BEAT 03 BETA (op03)).
  * 2026-12-05 10:26 (KST) 베타 종료 선언. 마지막 베타는 BEAT 13 BETA (op13), 정식은 1.0 (op14) 부터. 비교에는 쓰지 않는다(VERSION_CODE 로 비교).
@@ -28,8 +28,24 @@ const versionLabel = (build, codename, beta) => {
 };
 const APP_VERSION_LABEL = versionLabel(BUILD, CODENAME, BETA);
 
-/** 버전별로 바뀐 점. code = VERSION_CODE, version = 코드명, build = 빌드 번호, date = 낸 날(한국 시간). */
+/**
+ * 버전별로 바뀐 점. code = VERSION_CODE, version = 코드명, build = 빌드 번호, date = 낸 날(한국 시간).
+ * only(선택) = 특정 플랫폼 버그만 고친 패치: ['android'] · ['pc'] · ['ios'] · ['wedapp'] · ['web'](웹 전부).
+ *   그 플랫폼만 업데이트를 받고(APK 빌드도 android 가 있을 때만), 업데이트 내역도 그 플랫폼에만 보인다.
+ */
 const CHANGELOG = [
+  {
+    code: 36,
+    version: 'op36',
+    build: '1.21',
+    beta: false,
+    date: '2026-12-07',
+    notes: [
+      '닉네임 동기화: 이메일로 로그인하면 닉네임도 기기끼리 같이 맞춰져요',
+      '플랫폼 전용 패치: 특정 플랫폼 버그를 고친 업데이트는 그 플랫폼만 받고, 업데이트 내역에도 그 플랫폼에만 보여요',
+      '홈의 "클리어 임박"을 "목표달성 임박 · 오늘 각 잡으면 목표 달성 할 곡"으로 이름 변경',
+    ],
+  },
   {
     code: 35,
     version: 'op35',

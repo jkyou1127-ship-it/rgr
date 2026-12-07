@@ -1,9 +1,9 @@
 {
-  "versionCode": 35,
-  "versionName": "op35",
-  "build": "1.20",
+  "versionCode": 36,
+  "versionName": "op36",
+  "build": "1.21",
   "beta": false,
-  "notes": "업데이트 실패 알림 고침",
+  "notes": "닉네임 동기화, 플랫폼 전용 패치, 목표달성 임박",
   "files": [
     "index.html",
     "manifest.webmanifest",
@@ -27,5 +27,97 @@
     "icons/madeby.svg",
     "icons/web-192.png",
     "icons/web-512.png"
+  ],
+  "recent": [
+    {
+      "code": 36
+    },
+    {
+      "code": 35
+    },
+    {
+      "code": 34
+    },
+    {
+      "code": 33
+    },
+    {
+      "code": 32
+    },
+    {
+      "code": 31
+    },
+    {
+      "code": 30
+    },
+    {
+      "code": 29
+    },
+    {
+      "code": 28
+    },
+    {
+      "code": 27
+    },
+    {
+      "code": 26
+    },
+    {
+      "code": 25
+    },
+    {
+      "code": 24
+    },
+    {
+      "code": 23
+    },
+    {
+      "code": 22
+    },
+    {
+      "code": 21
+    },
+    {
+      "code": 20
+    },
+    {
+      "code": 19
+    },
+    {
+      "code": 18
+    },
+    {
+      "code": 17
+    },
+    {
+      "code": 16
+    },
+    {
+      "code": 15
+    },
+    {
+      "code": 14
+    },
+    {
+      "code": 13
+    },
+    {
+      "code": 12
+    },
+    {
+      "code": 11
+    },
+    {
+      "code": 10
+    },
+    {
+      "code": 9
+    },
+    {
+      "code": 8
+    },
+    {
+      "code": 7
+    }
   ]
 }

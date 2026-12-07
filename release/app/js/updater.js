@@ -49,6 +49,12 @@ const Updater = (() => {
       this.beta = !!o.beta;
       this.notes = o.notes || '';
       this.files = Array.isArray(o.files) ? o.files : [];
+      this.recent = Array.isArray(o.recent) ? o.recent : []; // [{ code, only? }] 최근 버전들이 어느 플랫폼용인지
+    }
+    /** 지금 버전(from)보다 새 버전 중에 이 플랫폼에 해당하는 게 있는지. 다른 플랫폼 전용 패치만 있으면 받지 않는다. */
+    forMe(from) {
+      if (!this.recent.length) return true; // 예전 version.json
+      return this.recent.some((r) => Number(r.code) > from && PLATFORM.matches(r.only));
     }
     get label() { return versionLabel(this.build, this.name, this.beta); }
   }
@@ -60,8 +66,27 @@ const Updater = (() => {
     return r;
   }
 
+  /**
+   * 플랫폼: 패치(CHANGELOG 의 only)를 어디에 줄지 · 업데이트 내역에 무엇을 보여 줄지.
+   *   android = APK, pc = PC 앱(exe), ios = 아이폰 · 아이패드 · 사파리 웹, wedapp = 그 밖의 웹(크롬 등), web = 웹 전부(ios + wedapp)
+   */
+  const PLATFORM = {
+    get tags() {
+      if (window.beatlogAndroid) return ['android'];
+      if (window.beatlogDesktop) return ['pc'];
+      const ua = navigator.userAgent;
+      const safari = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+        || (/Safari/.test(ua) && !/Chrome|Chromium|CriOS|Edg|OPR|Firefox|Android/.test(ua));
+      return ['web', safari ? 'ios' : 'wedapp'];
+    },
+    /** only 가 없으면 모든 플랫폼. 있으면 그 안에 내 플랫폼이 있을 때만 */
+    matches(only) { return !Array.isArray(only) || !only.length || only.some((t) => PLATFORM.tags.includes(t)); },
+    NAMES: { android: 'Android 앱', pc: 'PC 앱', ios: 'iOS', wedapp: '웹앱', web: '웹' },
+  };
+
   const U = {
     BASE,
+    PLATFORM,
     /** 켜져 있으면 앱을 켤 때 새 버전을 묻지 않고 바로 받아 바꾼다. */
     get auto() { return pref('autoUpdate', true); },
     set auto(on) { localStorage.setItem('beatlog.autoUpdate', on); },
@@ -95,7 +120,7 @@ const Updater = (() => {
     async check(ui, silent = false) {
       const info = await U.latest();
       if (!info) { if (!silent) ui.toast('업데이트를 확인하지 못했습니다. 인터넷 연결을 확인하세요'); return; }
-      if (info.code <= VERSION_CODE) { if (!silent) ui.toast(`최신 버전입니다 (${APP_VERSION_LABEL})`); return; }
+      if (info.code <= VERSION_CODE || !info.forMe(VERSION_CODE)) { if (!silent) ui.toast(`최신 버전입니다 (${APP_VERSION_LABEL})`); return; }
       if (silent && U.auto && triesFor(info.code) < 2) {
         countTry(info.code);
         ui.toast(`새 버전 ${info.label}을(를) 받아 설치합니다`);

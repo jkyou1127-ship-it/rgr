@@ -258,7 +258,7 @@
   }
 
   /*
-   * 클리어 임박 곡 (아직 못 깬 곡만, 격차가 작은 순):
+   * 목표달성 임박 곡 (아직 못 깬 곡만, 격차가 작은 순):
    *  - maimai: 목표 랭크까지 1% 이내
    *  - 사볼 · 집볼: 다음 등급 점수 컷의 98% 이상
    *  - 직접 추가 게임: 점수와 목표가 둘 다 % 일 때 1% 이내
@@ -325,14 +325,14 @@
           : '<p class="muted small">이 범위에 실패 기록이 없어요. 실패할 때 태그를 달아 두면 여기에 모여요.</p>'}
       </div>
       <div class="dash-box">
-        <h3>클리어 임박 · 오늘 각 잡으면 깰 곡</h3>
+        <h3>목표달성 임박 · 오늘 각 잡으면 목표 달성 할 곡</h3>
         ${near.length ? `<ul class="near">${near.map((n, i) => `<li>
             <span class="badge ${badgeClass(n.game)}">${esc(gameName(n.game))}</span>
             <span class="near-main"><b>${esc(n.song)}</b> ${n.chart ? `<span class="muted">${esc(n.chart)}</span>` : ''}<br><span class="small">${n.tagOnly ? `${n.now ? esc(n.now) + ' · ' : ''}<b>${esc(n.gapText)}</b>` : `${esc(n.now)} → ${esc(n.target)} <b class="${n.gap <= 0.5 ? 'ng' : ''}">${esc(n.gapText)}</b>${n.gap <= 0.5 ? ' 🔥' : ''}`}</span></span>
             <button class="btn sm" data-act="near-goal" data-i="${i}" title="오늘 목표에 넣기">+ 오늘 목표</button>
           </li>`).join('')}</ul>
           <p class="muted small">못 깬 곡 중 목표와 가까운 순 · maimai 1% 이내 · 사볼 컷의 98% 이상 · 막노트 실수로 떨어진 곡. 🔥 는 0.5% 이내.</p>`
-          : '<p class="muted small">아직 클리어 임박 곡이 없어요. maimai 목표 랭크, 사볼 · 집볼 점수를 기록하거나, 실패 기록에 "막노트 실수" 태그를 달면 여기에 떠요.</p>'}
+          : '<p class="muted small">아직 목표달성 임박 곡이 없어요. maimai 목표 랭크, 사볼 · 집볼 점수를 기록하거나, 실패 기록에 "막노트 실수" 태그를 달면 여기에 떠요.</p>'}
       </div>
     </section>`;
   }
@@ -585,7 +585,7 @@
           <td>${x.goal != null ? (djMet(x) ? `<span class="ok">✔ ${x.goal}%</span>` : `${x.goal}% <span class="muted small">−${(x.goal - (x.rate || 0)).toFixed(2)}%</span>`) : '-'}</td>
           <td>${esc(resLabel[x.result] || '-')}</td><td class="muted">${esc(x.memo)}</td><td class="muted small">${esc(x.date)}</td>
           <td class="actions">${photoBtn(x)}<button class="icon" data-act="djs-edit" data-id="${x.id}" aria-label="수정">✎</button><button class="icon" data-act="djs-del" data-id="${x.id}" aria-label="삭제">✕</button></td>
-        </tr>`).join('')}</tbody></table></div>` : '<p class="empty">곡마다 정확도와 목표 정확도를 기록하면, 목표의 98% 이상인 곡은 홈의 클리어 임박에 떠요.</p>'}`;
+        </tr>`).join('')}</tbody></table></div>` : '<p class="empty">곡마다 정확도와 목표 정확도를 기록하면, 목표의 98% 이상인 곡은 홈의 목표달성 임박에 떠요.</p>'}`;
   }
 
   function djSongForm(x) {
@@ -1162,21 +1162,25 @@
     return `
       <div class="view-head"><h1>업데이트 내역</h1></div>
       <p class="muted">지금 빌드 ${esc(APP_VERSION_LABEL)}</p>
-      ${CHANGELOG.map((c) => `
+      ${CHANGELOG.filter((c) => Updater.PLATFORM.matches(c.only)).map((c) => `
         <section class="panel changelog">
-          <h3>${esc(versionLabel(c.build, c.version, c.beta))} <span class="muted small">${esc(c.date || '')}</span>${c.version === CODENAME ? ' <span class="badge new">지금 빌드</span>' : ''}</h3>
+          <h3>${esc(versionLabel(c.build, c.version, c.beta))} <span class="muted small">${esc(c.date || '')}</span>${c.version === CODENAME ? ' <span class="badge new">지금 빌드</span>' : ''}${onlyChip(c)}</h3>
           <ul>${c.notes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
         </section>`).join('')}`;
   }
+
+  /** 특정 플랫폼 전용 패치 표시 */
+  const onlyChip = (c) => (c.only && c.only.length ? ` <span class="badge">${esc(c.only.map((t) => Updater.PLATFORM.NAMES[t] || t).join(' · '))} 전용</span>` : '');
 
   /** 업데이트한 뒤 처음 켜면 이번 버전에서 바뀐 점을 한 번 보여 준다. */
   function showWhatsNew() {
     const seen = Number(localStorage.getItem('beatlog.seenCode') || 0);
     localStorage.setItem('beatlog.seenCode', VERSION_CODE);
     if (!seen || seen >= VERSION_CODE) return;
-    const fresh = CHANGELOG.filter((c, i) => i === 0 || c.code > seen).slice(0, 5);
+    const fresh = CHANGELOG.filter((c) => c.code > seen && Updater.PLATFORM.matches(c.only)).slice(0, 5);
+    if (!fresh.length) return; // 다른 플랫폼 전용 패치뿐
     infoModal(`${APP_VERSION_LABEL}(으)로 업데이트했습니다`, fresh.map((c) => `
-      <h4>${esc(versionLabel(c.build, c.version, c.beta))}</h4><ul>${c.notes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`).join(''));
+      <h4>${esc(versionLabel(c.build, c.version, c.beta))}${onlyChip(c)}</h4><ul>${c.notes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`).join(''));
   }
 
   // 자동 업데이트가 없는 예전 exe: 화면은 새로 받았으니, 새 exe 를 한 번만 직접 받으라고 알린다 (켤 때마다 한 번)

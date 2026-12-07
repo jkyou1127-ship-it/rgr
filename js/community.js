@@ -47,12 +47,20 @@ const Community = (() => {
     maint: loadMaint(),
     get maintOn() { return !!(C.maint && C.maint.maintenance); },
 
-    get nick() { return localStorage.getItem('beatlog.nick') || ''; },
+    /** 닉네임: 기록(prefs.nick)에 있어서 이메일 로그인하면 기기끼리 동기화된다 */
+    get nick() {
+      const p = typeof Store !== 'undefined' && Store.data && Store.data.prefs;
+      return (p && p.nick) || localStorage.getItem('beatlog.nick') || '';
+    },
     /** 관리자 전용 닉네임(cupompu)은 관리자만 */
     nickAllowed(n) { const v = String(n || '').toLowerCase(); return C.isAdmin || !RESERVED_NICKS.some((r) => v.includes(r)); },
     /** 관리자 표시: 관리자 계정이고 닉네임에 cupompu 가 들어갈 때만. 표시가 없어도 관리자 기능은 그대로 쓴다. */
     get showAdminBadge() { const v = C.nick.toLowerCase(); return C.isAdmin && RESERVED_NICKS.some((r) => v.includes(r)); },
-    set nick(v) { localStorage.setItem('beatlog.nick', String(v).trim().slice(0, 20)); },
+    set nick(v) {
+      const n = String(v).trim().slice(0, 20);
+      localStorage.setItem('beatlog.nick', n);
+      if (typeof Store !== 'undefined' && Store.data && Store.data.prefs && Store.data.prefs.nick !== n) { Store.data.prefs.nick = n; Store.save(); }
+    },
 
     onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
 
@@ -237,6 +245,7 @@ const Community = (() => {
         throw authError(e);
       }
       localStorage.removeItem('beatlog.nick');
+      if (typeof Store !== 'undefined' && Store.data && Store.data.prefs) { Store.data.prefs.nick = ''; Store.save(); }
       if (typeof Sync !== 'undefined') Sync.forget();
       setUser((await fb.signInAnonymously(auth)).user);
     },

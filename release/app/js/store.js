@@ -17,7 +17,7 @@ function emptyData() {
     customRecords: [],
     goals: [],
     arcades: [],
-    prefs: { arcade: '' },
+    prefs: { arcade: '', nick: '' },
     memos: [],
     fails: [],
     tags: DEFAULT_TAGS.slice(),
@@ -35,6 +35,7 @@ const Store = {
     try {
       const raw = localStorage.getItem(STORE_KEY);
       if (raw) this.data = this.normalize(JSON.parse(raw));
+      else this.data.prefs.nick = this.data.prefs.nick || localStorage.getItem('beatlog.nick') || '';
     } catch (e) {
       console.warn('데이터를 읽지 못했습니다', e);
     }
@@ -61,7 +62,9 @@ const Store = {
       delete d.sdvxpc;
     }
     d.maimai = Object.assign({ songs: [] }, d.maimai);
-    d.prefs = Object.assign({ arcade: '' }, d.prefs);
+    d.prefs = Object.assign({ arcade: '', nick: '' }, d.prefs);
+    // 닉네임은 계정 동기화되도록 기록(prefs.nick)에 둔다. 예전엔 이 기기에만(beatlog.nick) 있었다.
+    if (!d.prefs.nick) { try { d.prefs.nick = localStorage.getItem('beatlog.nick') || ''; } catch (e) { /* 없음 */ } }
     return d;
   },
 
@@ -101,6 +104,7 @@ const Store = {
     a.arcades = uniq(a.arcades, b.arcades);
     a.tags = uniq(a.tags, b.tags);
     a.prefs.arcade = a.prefs.arcade || b.prefs.arcade;
+    a.prefs.nick = a.prefs.nick || b.prefs.nick || '';
     return a;
   },
 

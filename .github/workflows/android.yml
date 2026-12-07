@@ -38,6 +38,9 @@ jobs:
             want=$(jq -r .versionCode "$ch/version.json")
             have=$(jq -r .versionCode "$ch/apk.json" 2>/dev/null || echo 0)
             if [ "$want" = "$have" ]; then echo "$ch: APK 코드 $have 그대로"; continue; fi
+            # 새 버전이 모두 다른 플랫폼 전용 패치(only 에 android 없음)면 APK 를 새로 만들지 않는다
+            mine=$(jq --argjson have "$have" '[(.recent // [{code: .versionCode}])[] | select(.code > $have) | select((.only // []) | length == 0 or index("android"))] | length' "$ch/version.json")
+            if [ "$mine" = "0" ]; then echo "$ch: 새 버전이 모두 다른 플랫폼 전용 → APK 그대로"; continue; fi
             apk="$RUNNER_TEMP/beatlog-$want.apk"
             if [ ! -f "$apk" ]; then
               echo "$ch: 코드 $want APK 빌드"
