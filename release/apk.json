@@ -1,7 +1,7 @@
 {
-  "versionCode": 36,
-  "versionName": "op36",
-  "build": "1.21",
+  "versionCode": 37,
+  "versionName": "op37",
+  "build": "1.22",
   "beta": false,
-  "notes": "닉네임 동기화, 플랫폼 전용 패치, 목표달성 임박"
+  "notes": "글 사진 붙이기, 공지 F3 타임스탬프"
 }
