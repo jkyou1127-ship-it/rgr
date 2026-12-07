@@ -1,9 +1,9 @@
 {
-  "versionCode": 43,
-  "versionName": "op43",
-  "build": "1.28",
+  "versionCode": 44,
+  "versionName": "op44",
+  "build": "1.29",
   "beta": false,
-  "notes": "글쓰기 칸 숨기기 고침",
+  "notes": "PC 아이콘 캐시 지우기",
   "files": [
     "index.html",
     "manifest.webmanifest",
@@ -28,7 +28,16 @@
     "icons/web-192.png",
     "icons/web-512.png"
   ],
+  "only": [
+    "pc"
+  ],
   "recent": [
+    {
+      "code": 44,
+      "only": [
+        "pc"
+      ]
+    },
     {
       "code": 43
     },
@@ -118,9 +127,6 @@
     },
     {
       "code": 15
-    },
-    {
-      "code": 14
     }
   ]
 }

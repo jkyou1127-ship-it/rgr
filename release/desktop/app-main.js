@@ -11,7 +11,7 @@
  * 기록(localStorage 등)은 사용자 데이터 폴더에 있어서 exe · 본체 · 화면을 바꿔도 그대로 남는다.
  */
 // 이 본체 파일의 번호: scripts/publish.mjs 가 본체가 바뀌었을 때만 올린다. 손으로 고치지 말 것.
-const BEATLOG_DESKTOP_FILE_CODE = 41;
+const BEATLOG_DESKTOP_FILE_CODE = 44;
 const { app, BrowserWindow, ipcMain, shell, net } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -228,16 +228,20 @@ ipcMain.handle('beatlog:restart-exe', () => {
   return true;
 });
 
-/* Windows 는 작업표시줄 · 바로 가기 아이콘을 따로 캐시해 둬서 exe 아이콘이 바뀌어도 옛 아이콘이 남는다.
+/* Windows 는 작업표시줄 · 바로 가기 아이콘을 파일 경로별로 캐시해 둬서 exe 를 같은 이름으로 바꿔도 옛 아이콘이 남는다.
  * exe 가 바뀐 뒤 처음 켤 때 한 번 아이콘 캐시를 새로 고친다 (ie4uinit -show: Windows 10 이상). */
 function refreshIconCache() {
   if (process.platform !== 'win32' || !app.isPackaged) return;
   const mark = path.join(app.getPath('userData'), 'icon-cache-refreshed');
-  const now = String(ownBuild().desktopHash || 'dev');
+  const now = `v2:${ownBuild().desktopHash || 'dev'}`; // v2: -ClearIconCache 를 더한 뒤 한 번 더
   try { if (fs.readFileSync(mark, 'utf8') === now) return; } catch (e) { /* 처음 */ }
   try {
     const exe = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'ie4uinit.exe');
-    if (fs.existsSync(exe)) require('node:child_process').spawn(exe, ['-show'], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+    if (fs.existsSync(exe)) {
+      // 아이콘 캐시를 지우고(-ClearIconCache) 다시 그리게 한다(-show). 같은 경로의 옛 아이콘이 다시 나오지 않게.
+      const { execFile } = require('node:child_process');
+      execFile(exe, ['-ClearIconCache'], { windowsHide: true }, () => execFile(exe, ['-show'], { windowsHide: true }, () => {}));
+    }
     fs.writeFileSync(mark, now);
   } catch (e) { console.warn('아이콘 캐시', e); }
 }
