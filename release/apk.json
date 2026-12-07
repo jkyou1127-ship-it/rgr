@@ -1,7 +1,7 @@
 {
-  "versionCode": 29,
-  "versionName": "op29",
-  "build": "1.14",
+  "versionCode": 31,
+  "versionName": "op31",
+  "build": "1.16",
   "beta": false,
-  "notes": "로고 아래 플랫폼 배지"
+  "notes": "PC 앱 exe 자동 업데이트"
 }
