@@ -1,9 +1,9 @@
 {
-  "versionCode": 44,
-  "versionName": "op44",
-  "build": "1.29",
+  "versionCode": 45,
+  "versionName": "op45",
+  "build": "1.30",
   "beta": false,
-  "notes": "PC 아이콘 캐시 지우기",
+  "notes": "확인 창을 앱 안 창으로",
   "files": [
     "index.html",
     "manifest.webmanifest",
@@ -28,10 +28,10 @@
     "icons/web-192.png",
     "icons/web-512.png"
   ],
-  "only": [
-    "pc"
-  ],
   "recent": [
+    {
+      "code": 45
+    },
     {
       "code": 44,
       "only": [
@@ -124,9 +124,6 @@
     },
     {
       "code": 16
-    },
-    {
-      "code": 15
     }
   ]
 }

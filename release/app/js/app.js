@@ -186,8 +186,22 @@
     modal.showModal();
   }
 
+  /** 확인 창 (브라우저 confirm 대신): 확인 → true. PC 앱에서 confirm() 을 쓰면 그 뒤 글 칸에 입력이 안 되는 일이 있다. */
+  function ask(msg, okLabel = '확인') {
+    const dlg = $('#askDlg');
+    if (dlg.open) dlg.close('no');
+    $('#askMsg').textContent = msg;
+    $('#askOk').textContent = okLabel;
+    dlg.returnValue = '';
+    return new Promise((done) => {
+      dlg.addEventListener('close', () => done(dlg.returnValue === 'yes'), { once: true });
+      dlg.showModal();
+      $('#askOk').focus();
+    });
+  }
+
   function confirmDelete(label, fn) {
-    if (confirm(`"${label}" 항목을 삭제할까요?`)) fn();
+    ask(`"${label}" 항목을 삭제할까요?`, '삭제').then((ok) => { if (ok) fn(); });
   }
 
   /* ---------- 차트 (단일 계열 가로 막대) ---------- */
@@ -1036,10 +1050,10 @@
       </div>
       <p class="small muted">헷갈리면 먼저 설정 &gt; 데이터 백업으로 이 기기 기록을 내보내 두세요.</p></div>`;
     $('#modalOk').style.display = 'none';
-    $('#modalBody').querySelectorAll('[data-sync]').forEach((b) => b.addEventListener('click', () => {
+    $('#modalBody').querySelectorAll('[data-sync]').forEach((b) => b.addEventListener('click', async () => {
       const c = b.dataset.sync;
-      if (c === 'remote' && !confirm('이 기기 기록을 버리고 계정 기록으로 바꿀까요?')) return;
-      if (c === 'local' && !confirm('계정 기록을 이 기기 기록으로 덮어쓸까요?')) return;
+      if (c === 'remote' && !(await ask('이 기기 기록을 버리고 계정 기록으로 바꿀까요?'))) return;
+      if (c === 'local' && !(await ask('계정 기록을 이 기기 기록으로 덮어쓸까요?'))) return;
       $('#modal').close();
       Sync.resolve(c).then(() => toast('동기화했습니다')).catch((e) => toast(e.message));
     }));
@@ -1849,9 +1863,9 @@
       Community.approveGame(el.dataset.id, v.name).then(() => toast(`${v.name} 을(를) 정식 게임으로 추가했어요`)).catch((e) => toast(e.message));
     }, '승인'),
     'game-reject': (el) => confirmDelete(`게임 신청: ${el.dataset.name}`, () => Community.rejectGame(el.dataset.id).then(() => toast('거절했어요')).catch((e) => toast(e.message))),
-    'maint-edit': () => {
+    'maint-edit': async () => {
       if (Community.maintOn) {
-        if (!confirm('서버 점검을 끝낼까요? 모두 다시 글을 쓸 수 있게 돼요.')) return;
+        if (!await ask('서버 점검을 끝낼까요? 모두 다시 글을 쓸 수 있게 돼요.')) return;
         Community.setMaint(false).then(() => toast('점검을 끝냈어요')).catch((e) => toast(e.message));
         return;
       }
@@ -1889,8 +1903,8 @@
     'auth-paste': () => pasteLinkForm(),
     'auth-logout': () => authDo(Community.signOut(), '로그아웃했습니다'),
     'auth-reset-me': () => mailDo(Community.resetPassword(Community.user.email), Community.user.email, '비밀번호 변경'),
-    'auth-delete': () => {
-      if (!confirm('계정을 삭제할까요? 이메일 정보와 내가 쓴 커뮤니티 글이 지워집니다. 이 기기의 기록은 남습니다.')) return;
+    'auth-delete': async () => {
+      if (!await ask('계정을 삭제할까요? 이메일 정보와 내가 쓴 커뮤니티 글이 지워집니다. 이 기기의 기록은 남습니다.')) return;
       authDo(Community.deleteAccount(), '계정을 삭제했습니다');
     },
     'help-page': (el) => { if ($('#modal').open) $('#modal').close(); helpState.page = el.dataset.page; if (state.view !== 'help') go('help'); else { render(); window.scrollTo(0, 0); } },
@@ -1900,13 +1914,13 @@
     'post-close': () => { commState.open = null; render(); },
     'post-like': () => { const p = Community.posts.find((x) => x.id === commState.open); Community.toggleLike(p).catch((e) => toast(e.message)); },
     'post-photo': (el) => Community.postPhoto(el.dataset.id).then((u) => { if (u) infoModal('성과 사진', `<img class="photo-full" src="${esc(u)}" alt="성과 사진">`); }),
-    'post-del': () => { if (confirm('이 글을 지울까요?')) { Community.removePost(commState.open).then(() => { commState.open = null; toast('지웠습니다'); render(); }).catch((e) => toast(e.message)); } },
+    'post-del': async () => { if (await ask('이 글을 지울까요?', '지우기')) { Community.removePost(commState.open).then(() => { commState.open = null; toast('지웠습니다'); render(); }).catch((e) => toast(e.message)); } },
     'comment-add': () => {
       const box = $('#commentInput'); const t = box.value.trim(); if (!t) return;
       box.value = '';
       Community.addComment(commState.open, t).then(loadComments).catch((e) => { box.value = t; toast(e.message); });
     },
-    'comment-del': (el) => { if (confirm('댓글을 지울까요?')) Community.removeComment(commState.open, el.dataset.id).then(loadComments).catch((e) => toast(e.message)); },
+    'comment-del': async (el) => { if (await ask('댓글을 지울까요?', '지우기')) Community.removeComment(commState.open, el.dataset.id).then(loadComments).catch((e) => toast(e.message)); },
     'hide-android-box': () => { localStorage.setItem('beatlog.hideAndroidBox', '1'); render(); },
     'pwa-install': async () => {
       if (!installPrompt) { toast('브라우저 메뉴에서 "앱 설치" 또는 "홈 화면에 추가"를 누르세요'); return; }
@@ -1925,7 +1939,7 @@
     },
     'tag-add': () => { const v = $('#newTag').value.trim(); if (v && !D.tags.includes(v)) { D.tags.push(v); commit('태그를 추가했습니다'); } },
     'tag-del': (el) => { D.tags = D.tags.filter((t) => t !== el.dataset.tag); commit(); },
-    'reset': () => { if (confirm('모든 기록을 삭제합니다. 되돌릴 수 없어요. 계속할까요?')) { Store.reset(); D = Store.data; commit('초기화했습니다'); } },
+    'reset': async () => { if (await ask('모든 기록을 삭제합니다. 되돌릴 수 없어요. 계속할까요?')) { Store.reset(); D = Store.data; commit('초기화했습니다'); } },
   };
 
   function ladderForm(l) {
@@ -2062,7 +2076,7 @@
     if (el.dataset.act === 'filter-period') { state.period = el.value; render(); }
     if (el.dataset.act === 'import' && el.files[0]) {
       el.files[0].text().then((txt) => {
-        try { Store.importJSON(txt); D = Store.data; commit('백업을 불러왔습니다'); } catch (e) { alert(`가져오기 실패: ${e.message}`); }
+        try { Store.importJSON(txt); D = Store.data; commit('백업을 불러왔습니다'); } catch (e) { toast(`가져오기 실패: ${e.message}`); }
       });
     }
   });

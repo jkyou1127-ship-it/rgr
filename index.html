@@ -48,6 +48,17 @@
     </form>
   </dialog>
 
+  <!-- 확인 창: 브라우저 confirm() 대신 (PC 앱에서 confirm 뒤에 글자가 안 써지는 문제) -->
+  <dialog id="askDlg">
+    <form method="dialog">
+      <p id="askMsg"></p>
+      <div class="modal-actions">
+        <button value="no" class="btn ghost">취소</button>
+        <button value="yes" class="btn primary" id="askOk">확인</button>
+      </div>
+    </form>
+  </dialog>
+
   <div id="toast" role="status" aria-live="polite"></div>
 
   <script src="js/version.js"></script>
