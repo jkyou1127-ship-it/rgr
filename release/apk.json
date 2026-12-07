@@ -1,7 +1,7 @@
 {
-  "versionCode": 43,
-  "versionName": "op43",
-  "build": "1.28",
+  "versionCode": 45,
+  "versionName": "op45",
+  "build": "1.30",
   "beta": false,
-  "notes": "글쓰기 칸 숨기기 고침"
+  "notes": "확인 창을 앱 안 창으로"
 }
