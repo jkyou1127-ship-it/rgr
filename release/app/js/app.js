@@ -1529,6 +1529,9 @@
     const html = NAV.map((n) => `<button data-nav="${n.id}" class="${state.view === n.id ? 'on' : ''}" ${state.view === n.id ? 'aria-current="page"' : ''}><span class="ni">${n.icon}</span><span class="nl">${n.label}</span></button>`).join('');
     $('#tabs').innerHTML = html;
     $('#bottomnav').innerHTML = html;
+    // 로고 아래 배지: 어디서 쓰는 BEATLOG 인지 (홈 화면 아이콘 배지와 같은 글자)
+    const plat = window.beatlogAndroid ? 'android' : window.beatlogDesktop ? 'pc' : /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios' : 'wedapp';
+    Object.assign($('#platBadge'), { textContent: plat, hidden: false });
     $('#versionChip').textContent = `${/^\d/.test(BUILD) ? 'v' : ''}${BUILD}${BETA ? ' BETA' : ''}`;
     $('#versionChip').title = `업데이트 내역 · ${APP_VERSION_LABEL}`;
   }
