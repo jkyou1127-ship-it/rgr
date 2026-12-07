@@ -1,7 +1,7 @@
 {
-  "versionCode": 45,
-  "versionName": "op45",
-  "build": "1.30",
+  "versionCode": 46,
+  "versionName": "op46",
+  "build": "1.31",
   "beta": false,
-  "notes": "확인 창을 앱 안 창으로"
+  "notes": "업데이트를 커밋에 고정해서 받기"
 }
