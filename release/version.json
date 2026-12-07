@@ -1,9 +1,9 @@
 {
-  "versionCode": 27,
-  "versionName": "op27",
-  "build": "1.12",
+  "versionCode": 28,
+  "versionName": "op28",
+  "build": "1.13",
   "beta": false,
-  "notes": "APK 아이콘에 android 배지",
+  "notes": "APK android 배지 다시 빌드",
   "files": [
     "index.html",
     "manifest.webmanifest",
