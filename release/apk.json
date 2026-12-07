@@ -1,7 +1,7 @@
 {
-  "versionCode": 38,
-  "versionName": "op38",
-  "build": "1.23",
+  "versionCode": 40,
+  "versionName": "op40",
+  "build": "1.25",
   "beta": false,
-  "notes": "테마 S-에디터, PC 작업표시줄 아이콘 캐시 새로 고침"
+  "notes": "공지에는 기록 첨부 없음"
 }
