@@ -106,6 +106,8 @@
           <input type="file" id="${id}" accept="image/*">
           ${v ? `<label class="check"><input type="checkbox" class="photo-clear"> 사진 빼기</label>` : ''}</div>`;
         break;
+      case 'section': // 칸이 아니라 묶음 제목
+        return `<h4 class="field-section">${esc(f.label)}</h4>`;
       case 'image': // 한 번 쓰는 사진 고르기 (기기에 저장하지 않음): 글 사진 등
         input = `<div class="photo-field image-pick"><input type="file" id="${id}" name="${f.name}" accept="image/*"><img class="photo-prev" alt="고른 사진" hidden></div>`;
         break;
@@ -117,6 +119,7 @@
       }
     }
     if (f.type === 'checkbox') return `<div class="field">${input}</div>`;
+    if (f.type === 'range') return `<div class="field ${f.half ? 'half' : ''}"><label for="${id}">${esc(f.label)} <output class="range-out" for="${id}">${esc(v)}${esc(f.unit || '')}</output></label>${input}</div>`;
     return `<div class="field ${f.half ? 'half' : ''}"><label for="${id}">${esc(f.label)}</label>${input}${f.hint ? `<small>${esc(f.hint)}</small>` : ''}</div>`;
   }
 
@@ -130,6 +133,11 @@
     $('#modalBody').querySelectorAll('.tagpick input').forEach((cb) =>
       cb.addEventListener('change', () => cb.parentElement.classList.toggle('on', cb.checked)));
     fillPhotos($('#modalBody'));
+    $('#modalBody').querySelectorAll('input[type=range]').forEach((inp) => inp.addEventListener('input', () => {
+      const o = inp.closest('.field').querySelector('.range-out');
+      const f = fields.find((x) => x.name === inp.name);
+      if (o) o.textContent = inp.value + ((f && f.unit) || '');
+    }));
     $('#modalBody').querySelectorAll('.image-pick input[type=file]').forEach((inp) => inp.addEventListener('change', () => {
       const img = inp.nextElementSibling;
       if (img.src) URL.revokeObjectURL(img.src);
@@ -143,6 +151,7 @@
       const out = {};
       const photoJobs = [];
       for (const f of fields) {
+        if (f.type === 'section') continue;
         if (f.type === 'checkbox') out[f.name] = form.elements[f.name].checked;
         else if (f.type === 'tags') {
           const wrap = form.querySelector(`.tagpick[data-name="${f.name}"]`);
@@ -883,11 +892,13 @@
         <h4 class="sub">테마 만들기</h4>
         <div class="row">
           <button class="btn sm primary" data-act="theme-make">+ 새 테마 만들기</button>
+          <button class="btn sm" data-act="theme-make" data-s="1">S-에디터</button>
           ${th.skin && th.skin.startsWith('m_') ? `<button class="btn sm" data-act="theme-make" data-id="${esc(th.skin)}">지금 테마 고치기</button>
+          <button class="btn sm" data-act="theme-make" data-id="${esc(th.skin)}" data-s="1">S-에디터로 고치기</button>
           <button class="btn sm" data-act="theme-share" data-id="${esc(th.skin)}">커뮤니티에 공유</button>
           <button class="btn sm ghost" data-act="theme-del" data-id="${esc(th.skin)}">지우기</button>` : ''}
         </div>
-        <p class="muted small">지금 보이는 색에서 시작해서 바탕 · 글자 · 형광펜 색을 골라 나만의 테마를 만들 수 있어요. 만든 테마는 커뮤니티 <b>테마</b> 게시판에 올려 다른 사람과 나눌 수 있어요.</p>
+        <p class="muted small">지금 보이는 색에서 시작해서 바탕 · 글자 · 형광펜 색을 골라 나만의 테마를 만들 수 있어요. <b>S-에디터</b>에서는 합격 · 실패 · 게임 색, 모서리 둥글기, 구분선, 그림자, 글꼴, 형광펜 굵기, 바탕 무늬까지 세세하게 바꿀 수 있어요. 만든 테마는 커뮤니티 <b>테마</b> 게시판에 올려 다른 사람과 나눌 수 있어요.</p>
       </section>
 
       ${Updater.isWeb() ? `<section class="panel">
@@ -1381,27 +1392,70 @@
   const nickHtml = (x) => `${esc(x.nick)}${x.admin ? ' <span class="badge admin">관리자</span>' : ''}`;
 
   /** 테마 만들기 · 고치기. 색을 고르는 동안 화면에 바로 미리 보여 준다. */
-  function themeForm(id) {
+  function themeForm(id, detailed) {
     const before = Theme.current;
     const base = id ? Theme.all().find((x) => x.id === id) : Theme.snapshot();
+    const adv0 = { ...Theme.snapshot().adv, ...(base && base.adv) };
     const C = (name, label) => ({ name, label, type: 'color', half: true });
-    openForm(id ? '테마 고치기' : '새 테마 만들기', [
+    const S = (name, label, opts) => ({ name, label, type: 'select', half: true, options: opts });
+    const fields = [
       { name: 'name', label: '테마 이름', required: true, placeholder: '예: 새벽 오락실' },
       { name: 'base', label: '밝기', type: 'select', options: [['dark', '어두운 테마'], ['light', '밝은 테마']], half: true },
       C('accent', '형광펜 (강조)'), C('bg', '바탕'), C('surface', '칸 바탕'), C('surface2', '버튼 · 막대 바탕'),
       C('line', '선'), C('text', '글자'), C('text2', '흐린 글자'),
-    ], base, (v) => {
-      try { Theme.saveMine(v, id); Theme.set({ skinAccent: '' }); render(); toast('테마를 저장했어요'); } catch (e) { toast(e.message); }
+    ];
+    const ADV = detailed ? [
+      { type: 'section', name: '_s1', label: '상태 색' },
+      C('a_ok', '합격 · 클리어'), C('a_ng', '실패'), C('a_track', '막대 빈 칸'),
+      { type: 'section', name: '_s2', label: '게임 색' },
+      C('a_djmax', 'DJMAX'), C('a_sdvx', 'SDVX'), C('a_maimai', 'maimai'), C('a_custom', '그 밖의 게임'),
+      { type: 'section', name: '_s3', label: '모양' },
+      { name: 'a_radius', label: '모서리 둥글기', type: 'range', min: 0, max: 20, step: 1, unit: 'px', half: true },
+      S('a_rule', '구분선', [['dashed', '점선'], ['solid', '실선'], ['none', '없음']]),
+      S('a_shadow', '그림자', [['none', '없음'], ['soft', '살짝'], ['strong', '진하게']]),
+      S('a_pattern', '바탕 무늬', [['none', '없음'], ['dots', '점'], ['grid', '모눈'], ['lines', '줄']]),
+      { type: 'section', name: '_s4', label: '글자 · 형광펜' },
+      S('a_font', '글꼴', [['default', '기본'], ['mono', '고정폭'], ['serif', '명조']]),
+      S('a_mark', '형광펜 굵기', [['default', '기본'], ['thin', '얇게'], ['thick', '굵게']]),
+      { name: 'a_markAlpha', label: '형광펜 진하기', type: 'range', min: 10, max: 100, step: 5, unit: '%', half: true },
+    ] : [];
+    const init = { ...base };
+    if (detailed) {
+      for (const k of ['ok', 'ng', 'track', 'djmax', 'sdvx', 'maimai', 'custom']) init['a_' + k] = adv0[k] || '#808080';
+      init.a_radius = adv0.radius ?? 0; init.a_rule = adv0.rule || 'dashed'; init.a_shadow = adv0.shadow || 'none';
+      init.a_pattern = adv0.pattern || 'none'; init.a_font = adv0.font || 'default'; init.a_mark = adv0.mark || 'default';
+      init.a_markAlpha = adv0.markAlpha ?? 100;
+    }
+    /* 폼 값 → 테마 (S-에디터가 아니면 원래 있던 세부 설정을 그대로 둔다) */
+    const toTheme = (v) => {
+      const t = { name: v.name, base: v.base };
+      for (const k of ['accent', 'bg', 'surface', 'surface2', 'line', 'text', 'text2']) t[k] = v[k];
+      if (!detailed) { if (base && base.adv) t.adv = base.adv; return t; }
+      const a = {};
+      for (const [k, x] of Object.entries(v)) if (k.startsWith('a_')) a[k.slice(2)] = x;
+      if (a.mark === 'default') delete a.mark;
+      a.radius = Number(a.radius); a.markAlpha = Number(a.markAlpha);
+      if (a.markAlpha === 100) delete a.markAlpha;
+      t.adv = a;
+      return t;
+    };
+    const all = fields.concat(ADV);
+    openForm(detailed ? (id ? 'S-에디터 · 테마 고치기' : 'S-에디터 · 새 테마') : id ? '테마 고치기' : '새 테마 만들기', all, init, (v) => {
+      try { Theme.saveMine(toTheme(v), id); Theme.set({ skinAccent: '' }); render(); toast('테마를 저장했어요'); } catch (e) { toast(e.message); }
     });
-    // 미리 보기: 고르는 색을 바로 화면에 칠한다. 취소하면 되돌린다.
+    // 미리 보기: 고르는 값을 바로 화면에 칠한다. 취소하면 되돌린다.
     const form = $('#modalForm');
-    const VARS = { accent: '--accent', bg: '--bg', surface: '--surface', surface2: '--surface-2', line: '--line', text: '--text', text2: '--text-2' };
-    form.addEventListener('input', (ev) => {
-      const k = ev.target.name;
-      if (VARS[k]) document.documentElement.style.setProperty(VARS[k], ev.target.value);
-      if (k === 'base') document.documentElement.dataset.theme = ev.target.value;
-    });
-    $('#modal').addEventListener('close', () => { if (JSON.stringify(Theme.current) === JSON.stringify(before)) Theme.apply(); }, { once: true });
+    const show = () => {
+      const v = {};
+      for (const f of all) if (f.type !== 'section' && form.elements[f.name]) v[f.name] = form.elements[f.name].value;
+      Theme.preview(toTheme({ ...v, name: v.name || '미리 보기' }));
+    };
+    form.addEventListener('input', show);
+    form.addEventListener('change', show);
+    $('#modal').addEventListener('close', () => {
+      form.removeEventListener('input', show); form.removeEventListener('change', show);
+      if (JSON.stringify(Theme.current) === JSON.stringify(before)) Theme.apply();
+    }, { once: true });
   }
 
   /* 분류에 따라 게임 칸: 공지는 '공지'로 고정, 테마는 게임 없음, 자유는 기본 '기타' */
@@ -1774,7 +1828,7 @@
       ], null, (v) => { Community.setMaint(true, v.message).then(() => toast('서버 점검을 켰어요')).catch((e) => toast(e.message)); }, '점검 시작');
     },
     'theme-skin': (el) => { Theme.set({ skin: el.dataset.skin, skinAccent: '' }); render(); },
-    'theme-make': (el) => themeForm(el.dataset.id),
+    'theme-make': (el) => themeForm(el.dataset.id, el.dataset.s === '1'),
     'theme-del': (el) => { const t = Theme.all().find((x) => x.id === el.dataset.id); if (t) confirmDelete(t.name, () => { Theme.removeMine(t.id); render(); }); },
     'theme-share': (el) => { const t = Theme.all().find((x) => x.id === el.dataset.id); if (t) postForm({ category: 'theme', title: t.name, theme: t }); },
     'theme-get': (el) => {

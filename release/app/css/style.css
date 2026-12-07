@@ -400,3 +400,14 @@ button.link:hover { color: var(--accent); }
 /* 로고 아래 플랫폼 배지 (ios · wedapp · android · pc) */
 .brand-icon { position: relative; display: inline-flex; flex-direction: column; align-items: center; }
 .plat-badge { margin-top: -5px; padding: 0 4px; border-radius: 6px; background: #f2c200; color: #0f0f0e; font: 700 8px/11px Arial, Helvetica, sans-serif; letter-spacing: .02em; white-space: nowrap; }
+
+/* S-에디터 */
+.field-section { width: 100%; margin: 6px 0 -4px; font-size: .8rem; color: var(--text-2); border-top: var(--rule); padding-top: 10px; letter-spacing: .04em; }
+.range-out { font-family: var(--mono); color: var(--text); font-weight: 400; margin-left: 4px; }
+.field input[type=range] { width: 100%; accent-color: var(--accent); }
+:root[data-shadow] .panel { background: var(--surface); border-top: 0; padding: 16px 14px 18px; margin-bottom: 14px; border-radius: var(--radius); box-shadow: var(--shadow); }
+:root[data-font="mono"] body { font-family: var(--mono); }
+:root[data-font="serif"] body { font-family: "Nanum Myeongjo", "Noto Serif KR", "Batang", "AppleMyungjo", serif; }
+:root[data-pattern="dots"] body { background-image: radial-gradient(color-mix(in srgb, var(--text) 14%, transparent) 1px, transparent 1.4px); background-size: 16px 16px; }
+:root[data-pattern="grid"] body { background-image: linear-gradient(color-mix(in srgb, var(--text) 8%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--text) 8%, transparent) 1px, transparent 1px); background-size: 22px 22px; }
+:root[data-pattern="lines"] body { background-image: repeating-linear-gradient(0deg, color-mix(in srgb, var(--text) 7%, transparent) 0 1px, transparent 1px 26px); }

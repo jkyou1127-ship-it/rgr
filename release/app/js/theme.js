@@ -54,7 +54,45 @@ const Theme = (() => {
       if (!HEX.test(String(t[k] || ''))) return null;
       out[k] = String(t[k]).toLowerCase();
     }
+    const adv = cleanAdv(t.adv);
+    if (adv) out.adv = adv;
     return out;
+  }
+
+  /* S-에디터(세부 설정). 테마에 adv 로 붙고, 공유할 때도 같이 간다. 없는 칸은 기본값. */
+  const ADV_COLORS = { ok: '--ok', ng: '--ng', track: '--track', djmax: '--djmax', sdvx: '--sdvx', maimai: '--maimai', custom: '--custom' };
+  const ADV_CHOICES = {
+    rule: ['dashed', 'solid', 'none'],
+    shadow: ['none', 'soft', 'strong'],
+    font: ['default', 'mono', 'serif'],
+    mark: ['thin', 'thick'],
+    pattern: ['none', 'dots', 'grid', 'lines'],
+  };
+  function cleanAdv(a) {
+    if (!a || typeof a !== 'object') return null;
+    const out = {};
+    for (const k of Object.keys(ADV_COLORS)) if (HEX.test(String(a[k] || ''))) out[k] = String(a[k]).toLowerCase();
+    for (const [k, list] of Object.entries(ADV_CHOICES)) if (list.includes(a[k])) out[k] = a[k];
+    const r = Number(a.radius); if (Number.isFinite(r) && r >= 0 && r <= 20) out.radius = Math.round(r);
+    const m = Number(a.markAlpha); if (Number.isFinite(m) && m >= 10 && m <= 100) out.markAlpha = Math.round(m);
+    return Object.keys(out).length ? out : null;
+  }
+  const SHADOWS = { none: 'none', soft: '0 2px 8px rgba(0,0,0,.18)', strong: '0 6px 18px rgba(0,0,0,.38)' };
+  /** 세부 설정 칠하기 (없으면 모두 기본으로) */
+  function paintAdv(adv) {
+    const root = document.documentElement;
+    const a = adv || {};
+    for (const [k, v] of Object.entries(ADV_COLORS)) { if (a[k]) root.style.setProperty(v, a[k]); else root.style.removeProperty(v); }
+    if (a.radius != null) root.style.setProperty('--radius', `${a.radius}px`); else root.style.removeProperty('--radius');
+    if (a.rule) root.style.setProperty('--rule', a.rule === 'none' ? '0 none' : `1px ${a.rule} var(--line)`); else root.style.removeProperty('--rule');
+    if (a.shadow && a.shadow !== 'none') { root.style.setProperty('--shadow', SHADOWS[a.shadow]); root.dataset.shadow = a.shadow; }
+    else { root.style.removeProperty('--shadow'); delete root.dataset.shadow; }
+    if (a.mark === 'thick') { root.style.setProperty('--hl-top', '48%'); root.style.setProperty('--hl-bottom', '96%'); }
+    else if (a.mark === 'thin') { root.style.setProperty('--hl-top', '80%'); root.style.setProperty('--hl-bottom', '94%'); }
+    else { root.style.removeProperty('--hl-top'); root.style.removeProperty('--hl-bottom'); }
+    if (a.markAlpha != null) root.style.setProperty('--mark', `color-mix(in srgb, var(--accent) ${a.markAlpha}%, transparent)`); else root.style.removeProperty('--mark');
+    if (a.font && a.font !== 'default') root.dataset.font = a.font; else delete root.dataset.font;
+    if (a.pattern && a.pattern !== 'none') root.dataset.pattern = a.pattern; else delete root.dataset.pattern;
   }
   /** 공유용 글자: 'BEATLOG-THEME:' + JSON */
   const MARK = 'BEATLOG-THEME:';
@@ -65,16 +103,21 @@ const Theme = (() => {
     try { return clean(JSON.parse(s.slice(MARK.length))); } catch (e) { return null; }
   }
 
-  function apply() {
+  function apply() { paint(skinOf()); }
+
+  /** S-에디터 미리 보기: 저장하지 않고 화면에만 칠한다 (취소하면 apply() 로 되돌린다) */
+  function preview(t) { const c = clean(t); if (c) paint(c, c.accent); }
+
+  function paint(skin, forceAccent) {
     const root = document.documentElement;
-    const skin = skinOf();
     const mode = skin ? skin.base : resolvedMode();
     root.dataset.theme = mode;
     if (skin) root.dataset.skin = skin.id; else delete root.dataset.skin;
     for (const [k, v] of Object.entries(VARS)) {
       if (skin) root.style.setProperty(v, skin[k]); else root.style.removeProperty(v);
     }
-    const c = skin && !cur.skinAccent ? skin.accent : skin ? (cur.skinAccent === 'custom' ? cur.custom : (ACCENTS.find((a) => a.id === cur.skinAccent) || ACCENTS[0]).color) : accentColor();
+    paintAdv(skin && skin.adv);
+    const c = forceAccent || skin && !cur.skinAccent ? (forceAccent || skin.accent) : skin ? (cur.skinAccent === 'custom' ? cur.custom : (ACCENTS.find((a) => a.id === cur.skinAccent) || ACCENTS[0]).color) : accentColor();
     root.style.setProperty('--accent', c);
     // 밝은 강조색 위에는 검은 글자, 어두운 강조색 위에는 흰 글자
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255);
@@ -112,8 +155,9 @@ const Theme = (() => {
     const v = (n) => { const x = cs.getPropertyValue(n).trim(); return HEX.test(x) ? x : '#808080'; };
     const sk = skinOf();
     return { name: sk ? `${sk.name} 변형` : '내 테마', base: document.documentElement.dataset.theme === 'light' ? 'light' : 'dark',
-      accent: v('--accent'), bg: v('--bg'), surface: v('--surface'), surface2: v('--surface-2'), line: v('--line'), text: v('--text'), text2: v('--text-2') };
+      accent: v('--accent'), bg: v('--bg'), surface: v('--surface'), surface2: v('--surface-2'), line: v('--line'), text: v('--text'), text2: v('--text-2'),
+      adv: { ...(sk && sk.adv), ...Object.fromEntries(Object.entries(ADV_COLORS).map(([k, n]) => [k, (sk && sk.adv && sk.adv[k]) || v(n)])) } };
   }
 
-  return { ACCENTS, MODES, SKINS, all, clean, encode, decode, saveMine, removeMine, snapshot, get current() { return { ...cur }; }, set, apply };
+  return { ACCENTS, MODES, SKINS, ADV_CHOICES, all, clean, encode, decode, saveMine, removeMine, snapshot, preview, get current() { return { ...cur }; }, set, apply };
 })();

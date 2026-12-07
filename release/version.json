@@ -1,9 +1,9 @@
 {
-  "versionCode": 37,
-  "versionName": "op37",
-  "build": "1.22",
+  "versionCode": 38,
+  "versionName": "op38",
+  "build": "1.23",
   "beta": false,
-  "notes": "글 사진 붙이기, 공지 F3 타임스탬프",
+  "notes": "테마 S-에디터, PC 작업표시줄 아이콘 캐시 새로 고침",
   "files": [
     "index.html",
     "manifest.webmanifest",
@@ -29,6 +29,9 @@
     "icons/web-512.png"
   ],
   "recent": [
+    {
+      "code": 38
+    },
     {
       "code": 37
     },
@@ -115,9 +118,6 @@
     },
     {
       "code": 9
-    },
-    {
-      "code": 8
     }
   ]
 }
