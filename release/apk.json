@@ -1,7 +1,7 @@
 {
-  "versionCode": 40,
-  "versionName": "op40",
-  "build": "1.25",
+  "versionCode": 42,
+  "versionName": "op42",
+  "build": "1.27",
   "beta": false,
-  "notes": "공지에는 기록 첨부 없음"
+  "notes": "테마 글에 테마 고르기"
 }
