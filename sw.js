@@ -6,7 +6,7 @@ const SHELL_CACHE = 'beatlog-shell';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/version.js', 'js/games.js', 'js/help.js', 'js/config.js', 'js/store.js', 'js/photos.js', 'js/updater.js', 'js/theme.js', 'js/community.js', 'js/sync.js', 'js/app.js',
-  'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/madeby.png',
+  'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/madeby.png', 'icons/web-192.png', 'icons/web-512.png', 'icons/ios-180.png',
 ];
 
 self.addEventListener('install', (e) => {

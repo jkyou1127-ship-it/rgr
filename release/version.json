@@ -3,7 +3,7 @@
   "versionName": "op27",
   "build": "1.12",
   "beta": false,
-  "notes": "앱 이름 구분: iOS / webapp / PC",
+  "notes": "앱 아이콘 배지: ios / wedapp / pc",
   "files": [
     "index.html",
     "manifest.webmanifest",
@@ -22,7 +22,11 @@
     "icons/icon-192.png",
     "icons/icon-512.png",
     "icons/icon.svg",
+    "icons/ios-180.png",
     "icons/madeby.png",
-    "icons/madeby.svg"
+    "icons/madeby.svg",
+    "icons/pc-512.png",
+    "icons/web-192.png",
+    "icons/web-512.png"
   ]
 }
