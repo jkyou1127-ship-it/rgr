@@ -1,9 +1,9 @@
 {
-  "versionCode": 25,
-  "versionName": "op25",
-  "build": "1.10",
+  "versionCode": 26,
+  "versionName": "op26",
+  "build": "1.11",
   "beta": false,
-  "notes": "커뮤니티에 기록 하나 골라 올리기",
+  "notes": "첨부 기록을 게임별로, 엔터로 닫히던 문제 고침",
   "files": [
     "index.html",
     "manifest.webmanifest",

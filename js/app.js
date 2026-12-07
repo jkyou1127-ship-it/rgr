@@ -1378,7 +1378,7 @@
       { name: 'title', label: '제목', required: true },
       { name: 'body', label: '내용', type: 'textarea', required: true, placeholder: pre.theme ? '어떤 테마인지 한마디 (예: 밤에 눈 안 아픈 색)' : '', hint: '엔터 = 올리기 · Shift+엔터 = 줄바꿈' },
       ...(pre.theme ? [] : [
-        { name: 'attach', label: '내 기록 첨부', type: 'select', options: [['', '첨부 안 함'], ['one', '기록 하나 골라 올리기 (곡 · 스킬 애널라이저 등)'], ['djmax', 'DJMAX 래더 · 미션 · 곡 요약'], ['sdvx', '사볼 · 집볼 기록 요약'], ['maimai', 'maimai 목표 곡 요약'], ['weak', '내 약점 TOP 5']] },
+        { name: 'attach', label: '내 기록 첨부', type: 'select', options: [['', '첨부 안 함']], hint: '게임을 먼저 고르면 그 게임 기록만 나와요' },
         { name: 'pick', label: '올릴 기록', type: 'select', options: [['', '-']] },
       ]),
     ], { category: pre.category || 'free', game: 'etc', title: pre.title || '', attach: pre.pick ? 'one' : '' }, async (v) => {
@@ -1405,18 +1405,31 @@
     };
     cat.addEventListener('change', () => { if (cat.value === 'free') game.value = 'etc'; sync(); });
     sync();
-    // 기록 하나 골라 올리기: 게임별로 묶어서 보여 준다
+    // 내 기록 첨부: 고른 게임의 기록 · 요약만 보여 준다 (기타 · 공지는 전부)
     const att = $('#f_attach'); const pick = $('#f_pick');
     if (!att || !pick) return;
     const groups = pickableRecords();
     picks = groups.flatMap(([, items]) => items);
-    pick.innerHTML = groups.length ? `<option value="">기록을 골라 주세요</option>${groups.map(([g, items]) => `<optgroup label="${esc(g)}">${items.map(([k, l]) => `<option value="${esc(k)}" ${k === pre.pick ? 'selected' : ''}>${esc(l)}</option>`).join('')}</optgroup>`).join('')}`
-      : '<option value="">아직 남긴 기록이 없어요</option>';
+    const SUMMARY = { djmax: ['djmax', 'DJMAX 래더 · 미션 · 곡 요약'], sdvx: ['sdvx', '사볼 · 집볼 기록 요약'], sdvxpc: ['sdvx', '사볼 · 집볼 기록 요약'], maimai: ['maimai', 'maimai 목표 곡 요약'] };
+    const isAll = (g) => !g || g === 'etc' || g === 'notice' || g === 'theme';
+    const fillAttach = () => {
+      const g = game.value;
+      const all = isAll(g);
+      const mine = groups.map(([label, items]) => [label, all ? items : items.filter((it) => it[2] === g)]).filter(([, items]) => items.length);
+      const count = mine.reduce((n, [, items]) => n + items.length, 0);
+      const sums = all ? Object.values(SUMMARY).filter((x, i, arr) => arr.findIndex((y) => y[0] === x[0]) === i) : SUMMARY[g] ? [SUMMARY[g]] : [];
+      const opts = [['', '첨부 안 함'], ...(count ? [['one', `기록 하나 골라 올리기 (${count}개)`]] : []), ...sums, ['weak', '내 약점 TOP 5']];
+      const keepAtt = opts.some(([k]) => k === att.value) ? att.value : (pre.pick && count ? 'one' : '');
+      att.innerHTML = opts.map(([k, l]) => `<option value="${esc(k)}" ${k === keepAtt ? 'selected' : ''}>${esc(l)}</option>`).join('');
+      const keepPick = pick.value || pre.pick || '';
+      pick.innerHTML = `<option value="">기록을 골라 주세요</option>${mine.map(([label, items]) => `<optgroup label="${esc(label)}">${items.map(([k, l]) => `<option value="${esc(k)}" ${k === keepPick ? 'selected' : ''}>${esc(l)}</option>`).join('')}</optgroup>`).join('')}`;
+      showPick();
+    };
     const showPick = () => { pick.closest('.field').hidden = att.value !== 'one'; pick.required = att.value === 'one'; };
     att.addEventListener('change', showPick);
-    // 기록을 고르면 게임 칸도 그 게임으로
-    pick.addEventListener('change', () => { const it = picks.find(([k]) => k === pick.value); if (it && cat.value !== 'theme' && [...game.options].some((o) => o.value === it[2])) game.value = it[2]; });
-    showPick();
+    game.addEventListener('change', fillAttach);
+    cat.addEventListener('change', fillAttach);
+    fillAttach();
   }
   let picks = [];
 
@@ -1840,6 +1853,12 @@
     if (ev.key !== 'Enter' || ev.isComposing || ev.keyCode === 229) return; // 한글 조합 중엔 무시
     const el = ev.target;
     if (el.id === 'commentInput') { ev.preventDefault(); ACTIONS['comment-add'](); return; }
+    // 입력 칸에서 엔터: 브라우저는 폼의 첫 버튼(취소)을 누른 것으로 처리해 그냥 닫혀 버린다 → 저장으로
+    if (el.tagName === 'INPUT' && el.form && el.form.id === 'modalForm' && !['checkbox', 'radio', 'file', 'button', 'submit'].includes(el.type)) {
+      ev.preventDefault();
+      el.form.requestSubmit($('#modalOk'));
+      return;
+    }
     if (el.tagName === 'TEXTAREA' && el.form && el.form.id === 'modalForm' && el.closest('#modal').dataset.enterSubmit === '1' && !ev.shiftKey) {
       ev.preventDefault();
       el.form.requestSubmit($('#modalOk'));
