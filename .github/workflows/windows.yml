@@ -3,6 +3,7 @@ name: Windows exe
 # PC 앱(desktop/)을 Windows exe 로 빌드해 release/BEATLOG.exe 로 올린다.
 # exe 안의 웹 파일은 켤 때마다 앱 안 업데이트로 최신이 되므로,
 # exe 는 desktop/ 이 바뀌었을 때(또는 아직 없을 때)만 다시 만든다.
+# exe 자체도 켤 때 release/exe.json 의 desktopHash 를 보고 새 exe 를 받아 바꾼다(desktop/main.js updateExe).
 
 on:
   push:
@@ -41,6 +42,8 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           node sync-web.mjs
+          # 자동 업데이트가 비교할 이 exe 의 빌드 표시 (release/exe.json 의 desktopHash 와 같은 값)
+          echo '{"desktopHash":"${{ steps.need.outputs.hash }}"}' > build.json
           npx electron-builder --win portable --publish never
           ls -la dist
 

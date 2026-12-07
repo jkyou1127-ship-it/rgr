@@ -1179,6 +1179,13 @@
       <h4>${esc(versionLabel(c.build, c.version, c.beta))}</h4><ul>${c.notes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`).join(''));
   }
 
+  // PC 앱(exe)이 새 exe 를 받아 두면 앱 화면 안에서 알린다
+  if (window.beatlogDesktop && window.beatlogDesktop.onExeReady) {
+    window.beatlogDesktop.onExeReady((info) => infoModal('PC 앱 새 버전을 받았어요',
+      `<p>${info && info.builtWith ? `<b>${esc(info.builtWith)}</b> 빌드예요. ` : ''}다시 시작하면 바로 적용돼요.</p><p class="muted small">닫으면 다음에 PC 앱을 켤 때 새 버전으로 열려요.</p>`,
+      '지금 다시 시작', () => { window.beatlogDesktop.restartExe(); }));
+  }
+
   function infoModal(title, html, okLabel = '확인', onOk) {
     $('#modalTitle').textContent = title;
     $('#modalBody').innerHTML = `<div class="info-body">${html}</div>`;

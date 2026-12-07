@@ -87,7 +87,7 @@ function createWindow() {
   });
   mainWin = win;
   win.loadFile(path.join(appDir(), 'index.html'));
-  win.webContents.on('did-finish-load', () => { const l = pendingSignIn; pendingSignIn = null; deliverSignIn(l, true); });
+  win.webContents.on('did-finish-load', () => { const l = pendingSignIn; pendingSignIn = null; deliverSignIn(l, true); tellExeReady(); });
   // F11 전체화면
   win.webContents.on('before-input-event', (e, input) => {
     if (input.type === 'keyDown' && input.key === 'F11') { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); }
@@ -134,9 +134,51 @@ app.on('child-process-gone', (_e, d) => {
   }
 });
 
+/* ---------- exe 자동 업데이트 (Windows 포터블 exe) ----------
+ * 빌드할 때 넣어 둔 build.json 의 desktopHash 와 서버의 release/exe.json 을 비교해서 다르면
+ * 새 BEATLOG.exe 를 같은 폴더에 받아 바꿔 둔다. 실행 중인 exe 는 지울 수 없지만 이름은 바꿀 수 있어서
+ * 지금 exe → '<이름>.old' 로 옮기고 새 파일을 원래 이름으로 둔다. 다음에 켤 때 .old 를 지운다.
+ */
+const EXE_RELEASE = `${ALLOWED_BASE}claude/upbeat-babbage-b0j4uy/release/`;
+function ownBuild() {
+  try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'build.json'), 'utf8')); } catch (e) { return {}; }
+}
+async function updateExe() {
+  const exe = process.env.PORTABLE_EXECUTABLE_FILE;
+  if (process.platform !== 'win32' || !exe || !app.isPackaged) return;
+  const old = `${exe}.old`;
+  const tmp = `${exe}.download`;
+  for (const f of [old, tmp]) { try { fs.rmSync(f, { force: true }); } catch (e) { /* 아직 잠겨 있으면 다음에 */ } }
+  const mine = ownBuild().desktopHash;
+  if (!mine) return; // 직접 빌드한 exe 등
+  const info = await (await net.fetch(`${EXE_RELEASE}exe.json?t=${Date.now()}`, { cache: 'no-store' })).json();
+  if (!info.desktopHash || info.desktopHash === mine) return;
+  const res = await net.fetch(`${EXE_RELEASE}BEATLOG.exe?t=${Date.now()}`, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`BEATLOG.exe: HTTP ${res.status}`);
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (buf.length < 10e6 || buf[0] !== 0x4d || buf[1] !== 0x5a) throw new Error('받은 exe 가 이상해요'); // 'MZ' 로 시작하는 실행 파일인지
+  fs.writeFileSync(tmp, buf);
+  fs.renameSync(exe, old);
+  try { fs.renameSync(tmp, exe); } catch (e) { fs.renameSync(old, exe); throw e; }
+  // 앱 화면(BEATLOG 창)으로 알린다. 화면이 아직 안 떴으면 뜬 뒤에 알린다.
+  exeReady = { builtWith: info.builtWith || '' };
+  tellExeReady();
+}
+let exeReady = null;
+function tellExeReady() {
+  if (exeReady && mainWin && !mainWin.isDestroyed() && !mainWin.webContents.isLoading()) mainWin.webContents.send('beatlog:exe-ready', exeReady);
+}
+ipcMain.handle('beatlog:restart-exe', () => {
+  const exe = process.env.PORTABLE_EXECUTABLE_FILE;
+  if (!exeReady || !exe) return false;
+  app.relaunch({ execPath: exe, args: [] }); app.exit(0);
+  return true;
+});
+
 app.whenReady().then(() => {
   registerProtocol();
   createWindow();
+  setTimeout(() => updateExe().catch((e) => console.warn('exe 업데이트', e)), 5000);
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
