@@ -1,7 +1,7 @@
 {
-  "versionCode": 42,
-  "versionName": "op42",
-  "build": "1.27",
+  "versionCode": 43,
+  "versionName": "op43",
+  "build": "1.28",
   "beta": false,
-  "notes": "테마 글에 테마 고르기"
+  "notes": "글쓰기 칸 숨기기 고침"
 }
