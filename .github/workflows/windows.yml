@@ -31,7 +31,8 @@ jobs:
       - name: Need a new exe?
         id: need
         run: |
-          hash=$(cat desktop/main.js desktop/preload.js desktop/package.json desktop/sync-web.mjs | sha256sum | cut -c1-16)
+          # exe 전체를 다시 만들 때: 로더 · 설정 · 아이콘이 바뀌었을 때만. 본체(app-main.js · preload.js)는 따로 받는다(release/desktop/)
+          hash=$(cat desktop/main.js desktop/package.json desktop/sync-web.mjs icons/pc-512.png | sha256sum | cut -c1-16)
           have=$(jq -r .desktopHash release/exe.json 2>/dev/null || echo none)
           echo "hash=$hash" >> "$GITHUB_OUTPUT"
           if [ "$hash" = "$have" ] && [ -f release/BEATLOG.exe ]; then echo "build=0" >> "$GITHUB_OUTPUT"; echo "exe 그대로"; else echo "build=1" >> "$GITHUB_OUTPUT"; fi
@@ -43,7 +44,9 @@ jobs:
           npm ci --no-audit --no-fund
           node sync-web.mjs
           # 자동 업데이트가 비교할 이 exe 의 빌드 표시 (release/exe.json 의 desktopHash 와 같은 값)
-          echo '{"desktopHash":"${{ steps.need.outputs.hash }}"}' > build.json
+          code=$(jq -r '.code // 0' ../release/desktop/desktop.json 2>/dev/null || echo 0)
+          echo "{\"desktopHash\":\"${{ steps.need.outputs.hash }}\",\"desktopCode\":$code}" > build.json
+          cat build.json
           npx electron-builder --win portable --publish never
           ls -la dist
 

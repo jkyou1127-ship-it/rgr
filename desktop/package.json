@@ -21,6 +21,7 @@
     "productName": "BEATLOG",
     "files": [
       "main.js",
+      "app-main.js",
       "preload.js",
       "build.json",
       "web/**/*"

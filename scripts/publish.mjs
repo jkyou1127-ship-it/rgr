@@ -13,6 +13,7 @@
  * 푸시하면 GitHub Actions가 APK(android.yml)와 Windows exe(windows.yml)를 빌드해 release/ 에 올린다.
  */
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import vm from 'node:vm';
 import { execFileSync } from 'node:child_process';
@@ -51,6 +52,28 @@ function writeHotfixVersion(v, notes) {
     .replace(/const BUILD = '[^']*';/, `const BUILD = '${hf.build}';`)
     .replace('const CHANGELOG = [\n', `const CHANGELOG = [\n  {\n    code: ${code},\n    version: '${hf.codename}',\n    build: '${hf.build}',\n    beta: ${!!v.BETA},\n    date: '${hf.date}',\n    notes: [\n      '핫픽스: ${notes.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, ' ')}',\n    ],\n  },\n`);
   fs.writeFileSync(VERSION_FILE, src);
+}
+
+/**
+ * PC 앱 본체(desktop/app-main.js · preload.js)를 release/desktop/ 에 둔다. PC 앱은 이것만 받아 본체를 바꾼다.
+ * 본체가 바뀌었을 때만 번호(code)를 이번 VERSION_CODE 로 올린다. 받은 파일이 그 번호인지 확인하도록 app-main.js 안에도 적는다.
+ */
+function publishDesktop(dest, v) {
+  const FILES = ['app-main.js', 'preload.js'];
+  const MARK = /const BEATLOG_DESKTOP_FILE_CODE = \d+;/;
+  const src = Object.fromEntries(FILES.map((f) => [f, fs.readFileSync(rel(`desktop/${f}`), 'utf8').replace(/\r\n/g, '\n')]));
+  if (!MARK.test(src['app-main.js'])) throw new Error('desktop/app-main.js 에 BEATLOG_DESKTOP_FILE_CODE 줄이 없습니다');
+  const hash = crypto.createHash('sha256').update(FILES.map((f) => src[f].replace(MARK, '')).join('\0')).digest('hex').slice(0, 16);
+  const jp = path.join(dest, 'desktop.json');
+  const prevD = fs.existsSync(jp) ? JSON.parse(fs.readFileSync(jp, 'utf8')) : null;
+  if (prevD && prevD.hash === hash) return; // 본체 그대로
+  fs.rmSync(dest, { recursive: true, force: true });
+  fs.mkdirSync(dest, { recursive: true });
+  const code = v.VERSION_CODE;
+  fs.writeFileSync(path.join(dest, 'app-main.js'), src['app-main.js'].replace(MARK, `const BEATLOG_DESKTOP_FILE_CODE = ${code};`));
+  fs.writeFileSync(path.join(dest, 'preload.js'), src['preload.js']);
+  fs.writeFileSync(jp, `${JSON.stringify({ code, hash, files: FILES, builtWith: `${v.BUILD} (${v.CODENAME})` }, null, 2)}\n`);
+  console.log(`PC 앱 본체 ${code} → release/desktop/`);
 }
 
 function copyApp(dest, files) {
@@ -119,6 +142,7 @@ execFileSync(process.execPath, [rel('scripts/build-help.mjs')], { stdio: 'inheri
 const files = APP_FILES();
 const info = { versionCode: v.VERSION_CODE, versionName: v.CODENAME, build: v.BUILD, beta: !!v.BETA, notes, files };
 copyApp(path.join(dir, 'app'), files);
+publishDesktop(path.join(dir, 'desktop'), v);
 fs.writeFileSync(jsonPath, `${JSON.stringify(info, null, 2)}\n`);
 fs.rmSync(rel('release/alpha'), { recursive: true, force: true }); // 예전 알파 채널 폴더 정리
 console.log(`${fix ? '핫픽스 ' : ''}${v.BUILD}${v.BETA ? ' BETA' : ''} (${v.CODENAME}) → release/${prev ? ` (이전 ${prev.build} (${prev.versionName}))` : ''}`);

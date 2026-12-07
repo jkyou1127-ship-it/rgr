@@ -1,0 +1,9 @@
+{
+  "code": 33,
+  "hash": "fc2987597968fc9e",
+  "files": [
+    "app-main.js",
+    "preload.js"
+  ],
+  "builtWith": "1.18 (op33)"
+}

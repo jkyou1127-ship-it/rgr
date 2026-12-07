@@ -12,9 +12,9 @@
  * (맨 위 항목의 version은 CODENAME과 같아야 한다). 그다음 scripts/publish.sh "바뀐 점".
  */
 const APP_NAME = 'BEATLOG';
-const VERSION_CODE = 32;
-const CODENAME = 'op32';
-const BUILD = '1.17';
+const VERSION_CODE = 33;
+const CODENAME = 'op33';
+const BUILD = '1.18';
 /**
  * 베타 기간 표시. 베타 동안 true 로 두고 빌드 이름에 BETA 를 붙였다(예: BEAT 03 BETA (op03)).
  * 2026-12-05 10:26 (KST) 베타 종료 선언. 마지막 베타는 BEAT 13 BETA (op13), 정식은 1.0 (op14) 부터. 비교에는 쓰지 않는다(VERSION_CODE 로 비교).
@@ -30,6 +30,17 @@ const APP_VERSION_LABEL = versionLabel(BUILD, CODENAME, BETA);
 
 /** 버전별로 바뀐 점. code = VERSION_CODE, version = 코드명, build = 빌드 번호, date = 낸 날(한국 시간). */
 const CHANGELOG = [
+  {
+    code: 33,
+    version: 'op33',
+    build: '1.18',
+    beta: false,
+    date: '2026-12-07',
+    notes: [
+      'PC 앱 업데이트를 가볍게: 앱 본체가 바뀌면 exe 전체(약 80MB) 대신 바뀐 본체 파일만 받아서 바꿔요. exe 전체는 아이콘처럼 exe 안에 묶인 게 바뀔 때만',
+      '기록 · 로그인 · 설정은 exe · 본체 · 화면이 바뀌어도 그대로 남아요',
+    ],
+  },
   {
     code: 32,
     version: 'op32',
