@@ -99,7 +99,15 @@ const Updater = (() => {
       if (silent && U.auto && triesFor(info.code) < 2) {
         countTry(info.code);
         ui.toast(`새 버전 ${info.label}을(를) 받아 설치합니다`);
-        U.install(info).catch((e) => ui.toast(`업데이트에 실패했습니다: ${e.message}`));
+        U.install(info).catch((e) => {
+          // 방금 올라온 버전이라 GitHub 파일 서버가 아직 옛 파일을 주는 중: 실패로 알리지 않고 2분 뒤 조용히 다시 받는다
+          if (/바뀌는 중/.test(e.message)) {
+            localStorage.removeItem(TRY_KEY);
+            setTimeout(() => { lastCheck = 0; U.autoCheck(ui); }, 2 * 60 * 1000);
+            return;
+          }
+          ui.toast(`업데이트에 실패했습니다: ${e.message}`);
+        });
       } else ui.prompt(info);
     },
 

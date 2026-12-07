@@ -12,9 +12,9 @@
  * (맨 위 항목의 version은 CODENAME과 같아야 한다). 그다음 scripts/publish.sh "바뀐 점".
  */
 const APP_NAME = 'BEATLOG';
-const VERSION_CODE = 34;
-const CODENAME = 'op34';
-const BUILD = '1.19';
+const VERSION_CODE = 35;
+const CODENAME = 'op35';
+const BUILD = '1.20';
 /**
  * 베타 기간 표시. 베타 동안 true 로 두고 빌드 이름에 BETA 를 붙였다(예: BEAT 03 BETA (op03)).
  * 2026-12-05 10:26 (KST) 베타 종료 선언. 마지막 베타는 BEAT 13 BETA (op13), 정식은 1.0 (op14) 부터. 비교에는 쓰지 않는다(VERSION_CODE 로 비교).
@@ -30,6 +30,16 @@ const APP_VERSION_LABEL = versionLabel(BUILD, CODENAME, BETA);
 
 /** 버전별로 바뀐 점. code = VERSION_CODE, version = 코드명, build = 빌드 번호, date = 낸 날(한국 시간). */
 const CHANGELOG = [
+  {
+    code: 35,
+    version: 'op35',
+    build: '1.20',
+    beta: false,
+    date: '2026-12-07',
+    notes: [
+      '고침: 새 버전이 막 올라온 직후 PC 앱에 "업데이트에 실패했습니다"가 뜨던 문제. 서버 파일이 아직 바뀌는 중이면 2분 뒤 조용히 다시 받아요',
+    ],
+  },
   {
     code: 34,
     version: 'op34',
