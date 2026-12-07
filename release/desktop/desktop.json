@@ -1,9 +1,9 @@
 {
-  "code": 38,
-  "hash": "03d1ace4f2e68595",
+  "code": 41,
+  "hash": "d3e80679a8de7c46",
   "files": [
     "app-main.js",
     "preload.js"
   ],
-  "builtWith": "1.23 (op38)"
+  "builtWith": "1.26 (op41)"
 }

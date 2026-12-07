@@ -1,9 +1,9 @@
 {
-  "versionCode": 40,
-  "versionName": "op40",
-  "build": "1.25",
+  "versionCode": 41,
+  "versionName": "op41",
+  "build": "1.26",
   "beta": false,
-  "notes": "공지에는 기록 첨부 없음",
+  "notes": "PC 앱 exe 바꾸기 실패 후 다시 시도",
   "files": [
     "index.html",
     "manifest.webmanifest",
@@ -28,7 +28,16 @@
     "icons/web-192.png",
     "icons/web-512.png"
   ],
+  "only": [
+    "pc"
+  ],
   "recent": [
+    {
+      "code": 41,
+      "only": [
+        "pc"
+      ]
+    },
     {
       "code": 40
     },
@@ -115,9 +124,6 @@
     },
     {
       "code": 12
-    },
-    {
-      "code": 11
     }
   ]
 }

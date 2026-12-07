@@ -11,7 +11,7 @@
  * 기록(localStorage 등)은 사용자 데이터 폴더에 있어서 exe · 본체 · 화면을 바꿔도 그대로 남는다.
  */
 // 이 본체 파일의 번호: scripts/publish.mjs 가 본체가 바뀌었을 때만 올린다. 손으로 고치지 말 것.
-const BEATLOG_DESKTOP_FILE_CODE = 38;
+const BEATLOG_DESKTOP_FILE_CODE = 41;
 const { app, BrowserWindow, ipcMain, shell, net } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -164,9 +164,12 @@ async function updateExe() {
   if (!mine) return; // 직접 빌드한 exe 등
   const info = await (await net.fetch(`${EXE_RELEASE}exe.json?t=${Date.now()}`, { cache: 'no-store' })).json();
   if (!info.desktopHash || info.desktopHash === mine) return;
-  // 이 PC 에서 바꾸기에 실패한 빌드는 다시 받지 않는다 (켤 때마다 큰 파일을 받지 않게)
+  // 이 PC 에서 바꾸기에 실패한 빌드는 하루 동안 다시 받지 않는다 (켤 때마다 큰 파일을 받지 않게, 그래도 영영 옛 exe 로 남지 않게)
   const failed = path.join(app.getPath('userData'), 'exe-update-failed');
-  try { if (fs.readFileSync(failed, 'utf8') === info.desktopHash) return; } catch (e) { /* 없음 */ }
+  try {
+    const [h, at] = fs.readFileSync(failed, 'utf8').split('|');
+    if (h === info.desktopHash && Date.now() - Number(at || 0) < 864e5) return;
+  } catch (e) { /* 없음 */ }
   const res = await net.fetch(`${EXE_RELEASE}BEATLOG.exe?t=${Date.now()}`, { cache: 'no-store' });
   if (!res.ok) throw new Error(`BEATLOG.exe: HTTP ${res.status}`);
   const buf = Buffer.from(await res.arrayBuffer());
@@ -176,7 +179,7 @@ async function updateExe() {
     fs.renameSync(exe, old);
     try { fs.renameSync(tmp, exe); } catch (e) { fs.renameSync(old, exe); throw e; }
   } catch (e) {
-    try { fs.rmSync(tmp, { force: true }); fs.writeFileSync(failed, info.desktopHash); } catch (e2) { /* 무시 */ }
+    try { fs.rmSync(tmp, { force: true }); fs.writeFileSync(failed, `${info.desktopHash}|${Date.now()}`); } catch (e2) { /* 무시 */ }
     throw e;
   }
   // 앱 화면(BEATLOG 창)으로 알린다. 화면이 아직 안 떴으면 뜬 뒤에 알린다.

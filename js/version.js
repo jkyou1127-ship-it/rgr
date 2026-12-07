@@ -40,7 +40,7 @@ const CHANGELOG = [
     build: '1.26',
     beta: false,
     date: '2026-12-07',
-    only: 'pc',
+    only: ['pc'],
     notes: [
       'PC 앱: exe 바꾸기에 한 번 실패하면 계속 옛 exe(배지 아이콘)로 남던 것 고침. 하루 뒤 다시 받아요',
     ],
