@@ -3,7 +3,7 @@
   "versionName": "op27",
   "build": "1.12",
   "beta": false,
-  "notes": "글에 성과 사진 붙이기, 웹앱 아이콘 이름",
+  "notes": "웹앱 아이콘 이름: iOS / webapp",
   "files": [
     "index.html",
     "manifest.webmanifest",

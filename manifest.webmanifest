@@ -1,6 +1,6 @@
 {
   "name": "BEATLOG — 리듬게임 통합 트래커",
-  "short_name": "BEATLOG 웹앱",
+  "short_name": "BEATLOG webapp",
   "description": "DJMAX RESPECT V · SOUND VOLTEX · maimai 성과 · 미션 · 약점 트래커",
   "lang": "ko",
   "start_url": "./",
