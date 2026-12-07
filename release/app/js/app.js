@@ -1475,20 +1475,28 @@
   function postForm(pre = {}) {
     if (!Community.nickAllowed(Community.nick)) { toast('운영자 닉네임은 쓸 수 없습니다. 설정에서 닉네임을 바꿔 주세요'); return; }
     if (Community.status === 'off') Community.start();
-    const themeText = pre.theme ? Theme.encode(pre.theme) : '';
+    let themeText = pre.theme ? Theme.encode(pre.theme) : '';
     openForm(pre.theme ? '테마 공유하기' : '글쓰기', [
       { name: 'category', label: '분류', type: 'select', options: Community.CATEGORIES.filter(([k]) => k !== 'notice' || Community.showAdminBadge), half: true },
       { name: 'game', label: '게임', type: 'select', options: postGameFor(pre.category || 'free'), half: true },
       { name: 'title', label: '제목', required: true },
       { name: 'body', label: '내용', type: 'textarea', required: true, placeholder: pre.theme ? '어떤 테마인지 한마디 (예: 밤에 눈 안 아픈 색)' : '', hint: '엔터 = 올리기 · Shift+엔터 = 줄바꿈' },
       ...(pre.theme ? [] : [
+        { name: 'themePick', label: '올릴 테마', type: 'select', options: themeChoices(), hint: '받은 사람은 글에서 바로 이 테마를 받을 수 있어요' },
         { name: 'image', label: '사진', type: 'image', hint: '글 아래에 보여요. 올릴 때 작게 줄여서 올라가요' },
         { name: 'attach', label: '내 기록 첨부', type: 'select', options: [['', '첨부 안 함']], hint: '게임을 먼저 고르면 그 게임 기록만 나와요' },
         { name: 'pick', label: '올릴 기록', type: 'select', options: [['', '-']] },
         { name: 'withPhoto', label: '', type: 'checkbox', checkLabel: '📷 이 기록의 성과 사진도 같이 올리기', default: true },
       ]),
-    ], { category: pre.category || 'free', game: 'etc', title: pre.title || '', attach: pre.pick ? 'one' : '' }, async (v) => {
-      if (v.category === 'notice') v.attach = ''; // 공지에는 기록을 붙이지 않는다
+    ], { category: pre.category || 'free', game: 'etc', title: pre.title || '', attach: pre.pick ? 'one' : '', themePick: Theme.current.skin || '__now' }, async (v) => {
+      if (v.category === 'notice' || v.category === 'theme') v.attach = ''; // 공지 · 테마에는 기록을 붙이지 않는다
+      if (v.category === 'theme') { // 테마 글: 고른 테마를 붙인다 (기록 · 사진 없음)
+        const t = pre.theme || themeOfChoice(v.themePick);
+        if (!t || !Theme.encode(t)) { toast('올릴 테마를 골라 주세요'); return; }
+        v.image = null; v.attach = ''; v.pick = '';
+        themeText = Theme.encode(t);
+      } else themeText = '';
+      delete v.themePick;
       const picked = v.attach === 'one' ? picks.find(([k]) => k === v.pick) : null;
       if (v.attach === 'one' && !picked) { toast('올릴 기록을 골라 주세요'); return; }
       const attach = themeText || (picked ? picked[3] : recordSummary(v.attach));
@@ -1549,20 +1557,39 @@
       showPick();
     };
     const withPhoto = $('#f_withPhoto');
+    const themeSel = $('#f_themePick'); const imageIn = $('#f_image');
     const showPick = () => {
       const notice = cat.value === 'notice'; // 공지는 기록 첨부 없음 (사진은 돼요)
-      att.closest('.field').hidden = notice;
-      const one = !notice && att.value === 'one';
+      const theme = cat.value === 'theme'; // 테마는 테마만 (기록 · 사진 없음)
+      themeSel.closest('.field').hidden = !theme;
+      if (imageIn) imageIn.closest('.field').hidden = theme;
+      att.closest('.field').hidden = notice || theme;
+      const one = !notice && !theme && att.value === 'one';
       pick.closest('.field').hidden = !one; pick.required = one;
       withPhoto.closest('.field').hidden = !(one && photoOfPick(pick.value));
     };
     att.addEventListener('change', showPick);
     pick.addEventListener('change', showPick);
+    // 테마를 고르면 제목이 비어 있을 때 테마 이름을 넣어 준다
+    const titleIn = $('#f_title');
+    const themeTitle = () => { if (cat.value === 'theme' && !titleIn.value.trim()) { const t = themeOfChoice(themeSel.value); if (t) titleIn.value = t.name; } };
+    themeSel.addEventListener('change', () => { titleIn.dataset.auto && (titleIn.value = ''); themeTitle(); titleIn.dataset.auto = '1'; });
+    cat.addEventListener('change', () => { if (cat.value === 'theme' && !titleIn.value.trim()) { themeTitle(); titleIn.dataset.auto = '1'; } });
+    titleIn.addEventListener('input', () => delete titleIn.dataset.auto);
     game.addEventListener('change', fillAttach);
     cat.addEventListener('change', fillAttach);
     fillAttach();
   }
   let picks = [];
+  /** 글쓰기 '올릴 테마' 목록: 지금 화면 + 기본 테마 + 내 테마 */
+  function themeChoices() {
+    const mine = Theme.all().filter((t) => t.id.startsWith('m_'));
+    return [['__now', '지금 보이는 화면 그대로'], ...Theme.SKINS.map((t) => [t.id, t.name]), ...mine.map((t) => [t.id, `${t.name} (내 테마)`])];
+  }
+  function themeOfChoice(id) {
+    if (id === '__now') return Theme.snapshot();
+    return Theme.all().find((t) => t.id === id) || null;
+  }
 
   /* ---------- 뷰: 사용법 (wiki/ 와 같은 내용, js/help.js) ---------- */
   const helpState = { page: 'Home' };

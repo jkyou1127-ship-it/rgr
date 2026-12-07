@@ -1,9 +1,9 @@
 {
-  "versionCode": 41,
-  "versionName": "op41",
-  "build": "1.26",
+  "versionCode": 42,
+  "versionName": "op42",
+  "build": "1.27",
   "beta": false,
-  "notes": "PC 앱 exe 바꾸기 실패 후 다시 시도",
+  "notes": "테마 글에 테마 고르기",
   "files": [
     "index.html",
     "manifest.webmanifest",
@@ -28,10 +28,10 @@
     "icons/web-192.png",
     "icons/web-512.png"
   ],
-  "only": [
-    "pc"
-  ],
   "recent": [
+    {
+      "code": 42
+    },
     {
       "code": 41,
       "only": [
@@ -121,9 +121,6 @@
     },
     {
       "code": 13
-    },
-    {
-      "code": 12
     }
   ]
 }
