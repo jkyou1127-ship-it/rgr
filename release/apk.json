@@ -1,7 +1,7 @@
 {
-  "versionCode": 27,
-  "versionName": "op27",
-  "build": "1.12",
+  "versionCode": 28,
+  "versionName": "op28",
+  "build": "1.13",
   "beta": false,
-  "notes": "글에 성과 사진 붙이기, 웹앱 아이콘 이름"
+  "notes": "APK android 배지 다시 빌드"
 }
