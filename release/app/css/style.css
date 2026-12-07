@@ -264,6 +264,7 @@ dialog form { padding: 20px; }
 dialog h2 { margin-bottom: 14px; }
 .fields { display: flex; flex-wrap: wrap; gap: 12px; }
 .field { width: 100%; display: flex; flex-direction: column; gap: 4px; }
+.field[hidden], [hidden] { display: none !important; }
 .field.half { width: calc(50% - 6px); }
 .field > label { font-size: .84rem; color: var(--text-2); font-weight: 600; }
 .field small { color: var(--text-2); font-size: .76rem; }
