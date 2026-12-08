@@ -964,6 +964,19 @@
       </section>
 
       <section class="panel">
+        <h3>미니게임</h3>
+        <div class="mg-list">
+          <button class="mg-card" data-act="mg-open" data-game="react"><b>반응 속도</b><span>판이 초록으로 바뀌는 순간 누르기. 5번 평균(ms)</span><small>${MiniGames.best('react')}</small></button>
+          <button class="mg-card" data-act="mg-open" data-game="tap"><b>마우스 연타 (10초)</b><span>10초 동안 최대한 많이 누르기. 초당 횟수(CPS)도 나와요</span><small>${MiniGames.best('tap')}</small></button>
+          <button class="mg-card" data-act="mg-open" data-game="copy"><b>리듬 따라 치기</b><span>한 마디 리듬을 듣고 똑같이 치기. 5판, 갈수록 어려워져요 (소리 나요)</span><small>${MiniGames.best('copy')}</small></button>
+          <button class="mg-card" data-act="mg-open" data-game="trill"><b>트릴 연타 (10초)</b><span>왼쪽 · 오른쪽 번갈아 치기. 같은 쪽 두 번이면 콤보 끊김 (F · J)</span><small>${MiniGames.best('trill')}</small></button>
+          <button class="mg-card" data-act="mg-open" data-game="hold"><b>롱노트 떼기</b><span>누르고 있다가 롱노트 끝이 판정선에 닿는 순간 떼기. 5개</span><small>${MiniGames.best('hold')}</small></button>
+          <button class="mg-card" data-act="mg-open" data-game="speed"><b>하이스피드 맞추기</b><span>노트마다 내려오는 속도가 달라요. 판정선에 닿는 순간 치기. 10개</span><small>${MiniGames.best('speed')}</small></button>
+        </div>
+        <p class="muted small">최고 기록은 이 기기에만 남아요.</p>
+      </section>
+
+      <section class="panel">
         <h3>앱 정보</h3>
         <p>${APP_NAME} ${esc(APP_VERSION_LABEL)}</p>
         <img class="madeby-img" src="icons/madeby.png" alt="made by cupompu" width="204" height="48">
@@ -1968,6 +1981,7 @@
       ], null, (v) => { Community.setMaint(true, v.message).then(() => toast('서버 점검을 켰어요')).catch((e) => toast(e.message)); }, '점검 시작');
       $('#modal').dataset.stamp = '1';
     },
+    'mg-open': (el) => MiniGames.open(el.dataset.game),
     'theme-skin': (el) => { Theme.set({ skin: el.dataset.skin, skinAccent: '' }); render(); },
     'theme-make': (el) => themeForm(el.dataset.id, el.dataset.s === '1'),
     'theme-del': (el) => { const t = Theme.all().find((x) => x.id === el.dataset.id); if (t) confirmDelete(t.name, () => { Theme.removeMine(t.id); render(); }); },

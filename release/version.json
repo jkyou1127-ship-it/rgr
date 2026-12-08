@@ -1,9 +1,9 @@
 {
-  "versionCode": 48,
-  "versionName": "op48",
-  "build": "1.33",
+  "versionCode": 49,
+  "versionName": "op49",
+  "build": "1.34",
   "beta": false,
-  "notes": "이스터에그 2개 더",
+  "notes": "미니게임 6종",
   "files": [
     "index.html",
     "manifest.webmanifest",
@@ -13,6 +13,7 @@
     "js/config.js",
     "js/games.js",
     "js/help.js",
+    "js/minigames.js",
     "js/photos.js",
     "js/store.js",
     "js/sync.js",
@@ -29,6 +30,9 @@
     "icons/web-512.png"
   ],
   "recent": [
+    {
+      "code": 49
+    },
     {
       "code": 48
     },
@@ -121,9 +125,6 @@
     },
     {
       "code": 20
-    },
-    {
-      "code": 19
     }
   ]
 }

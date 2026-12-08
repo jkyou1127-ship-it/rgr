@@ -445,3 +445,60 @@ button.link:hover { color: var(--accent); }
 @keyframes egg-tap { 50% { transform: translateY(2px) scale(1.12); } }
 .egg-bpm { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; background: var(--surface); border: 1px solid var(--line); font: 700 .8rem var(--mono); color: var(--text); letter-spacing: 0; }
 @media (prefers-reduced-motion: reduce) { :root[data-fever] #view, :root[data-fever] .topbar, :root[data-fever] .madeby, .egg-fever, .madeby.egg-steam .mark { animation: none; } }
+
+/* 미니게임 */
+.mg-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 8px; }
+.mg-card { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); color: var(--text); cursor: pointer; font: inherit; }
+.mg-card:hover { border-color: var(--accent); }
+.mg-card span { font-size: .8rem; color: var(--text-2); }
+.mg-card small { font: 700 .75rem var(--mono); color: var(--accent); }
+body.mg-open { overflow: hidden; }
+.mg { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; background: var(--bg); color: var(--text); padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+.mg-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: var(--rule); }
+.mg-head b { font-size: 1.05rem; letter-spacing: .04em; }
+.mg-body { flex: 1; min-height: 0; overflow: auto; padding: 16px; }
+.mg-center { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; max-width: 560px; margin: 0 auto; }
+.mg-help { font-size: .88rem; color: var(--text-2); margin: 0; }
+.mg-react { width: 100%; min-height: 46vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border: 1.5px solid var(--text); border-radius: var(--radius); background: var(--surface); color: var(--text); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; font: inherit; }
+.mg-react b { font: 900 1.8rem var(--mono); } .mg-react span { font-size: .85rem; opacity: .8; }
+.mg-react[data-state="wait"] { background: #b3261e; color: #fff; border-color: #b3261e; }
+.mg-react[data-state="go"] { background: #1e9e3a; color: #fff; border-color: #1e9e3a; }
+.mg-react[data-state="early"] { background: var(--surface-2); }
+.mg-laps { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 12px; min-height: 1.4em; font: .8rem var(--mono); color: var(--text-2); }
+.mg-laps b { color: var(--text); }
+.mg-tapstat { display: flex; gap: 22px; font: .85rem var(--mono); color: var(--text-2); }
+.mg-tapstat b { font: 900 1.7rem var(--mono); color: var(--text); margin-right: 3px; }
+.mg-bar { width: 100%; height: 6px; background: var(--surface-2); }
+.mg-bar i { display: block; height: 100%; width: 100%; background: var(--accent); }
+.mg-tap { width: min(70vw, 260px); aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--text); background: var(--surface); color: var(--text); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; font: 900 1.3rem var(--mono); }
+.mg-tap[data-state="run"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.mg-tap.hit { animation: mg-hit .08s ease-out; }
+@keyframes mg-hit { 50% { transform: scale(.94); } }
+.mg-out { min-height: 1.4em; margin: 0; font-family: var(--mono); }
+.mg-lamp { width: 72px; height: 72px; border-radius: 50%; background: var(--surface-2); border: 2px solid var(--line); }
+.mg-lamp.on { animation: mg-lamp .25s ease-out; }
+@keyframes mg-lamp { from { background: var(--accent); box-shadow: 0 0 24px var(--accent); border-color: var(--accent); } }
+.mg-round { font-family: var(--mono); }
+
+.mg-judge { min-height: 1.6em; font: 700 .95rem var(--mono); }
+.j-perfect, .j-great { color: var(--accent); } .j-good { color: var(--text); } .j-miss { color: var(--ng); }
+.mg-pattern { display: grid; grid-template-columns: repeat(16, 1fr); gap: 3px; width: min(100%, 420px); }
+.mg-pattern i { height: 22px; background: var(--surface-2); }
+.mg-pattern i.beat { box-shadow: inset 2px 0 0 var(--line); }
+.mg-pattern i.n { background: var(--text-2); }
+.mg-pattern i.n.perfect, .mg-pattern i.n.great { background: var(--accent); }
+.mg-pattern i.n.good { background: var(--text); }
+.mg-pattern i.n.miss { background: var(--ng); }
+.mg-trill { display: flex; gap: 12px; width: min(100%, 420px); }
+.mg-trill button { flex: 1; height: 38vh; max-height: 320px; border: 2px solid var(--text); background: var(--surface); color: var(--text); font: 900 1.6rem var(--mono); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; border-radius: var(--radius); }
+.mg-trill button.hit { animation: mg-hit .08s ease-out; background: var(--accent); color: var(--on-accent); }
+.mg-trill button.bad { animation: mg-wrong .25s; }
+@keyframes mg-wrong { 30% { background: var(--ng); color: #fff; transform: translateX(-3px); } 60% { transform: translateX(3px); } }
+.mg-hold, .mg-lane { position: relative; width: min(100%, 220px); height: 46vh; min-height: 280px; border: 1.5px solid var(--text); background: var(--surface); overflow: hidden; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.mg-hold.down { background: var(--surface-2); }
+.mg-hold-note { position: absolute; left: 22%; right: 22%; top: 0; height: 0; background: var(--accent); opacity: .85; }
+.mg-hold-line { position: absolute; left: 0; right: 0; bottom: 38px; height: 4px; background: var(--text); }
+.mg-hold-text { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font: 700 .8rem var(--mono); color: var(--text-2); pointer-events: none; }
+.mg-lane-note { position: absolute; left: 14%; right: 14%; top: 0; height: 16px; background: var(--accent); opacity: 0; }
+.mg-lane.hit .mg-hold-line { animation: mg-line .15s; }
+@keyframes mg-line { 50% { background: var(--accent); box-shadow: 0 0 12px var(--accent); } }
