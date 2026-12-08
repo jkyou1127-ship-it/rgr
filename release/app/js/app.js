@@ -1683,6 +1683,8 @@
     $('#versionChip').textContent = `${/^\d/.test(BUILD) ? 'v' : ''}${BUILD}${BETA ? ' BETA' : ''}`;
     $('#versionChip').title = `업데이트 내역 · ${APP_VERSION_LABEL}`;
     easterEgg();
+    feverEgg();
+    coffeeEgg();
   }
 
   /* 이스터에그: 로고를 리듬 타듯 빠르게 7번 누르면 FULL COMBO! (누를 때마다 콤보 수가 뜬다, 1초 넘게 쉬면 콤보가 끊긴다) */
@@ -1700,6 +1702,60 @@
       fullCombo();
     });
   }
+  /* 이스터에그 2: FEVER. 'fever' 를 입력 칸 밖에서 치거나(PC), 로고 글자 BEATLOG 를 1.5초 길게 누르면 8초 동안 FEVER 모드 */
+  function feverEgg() {
+    let typed = '';
+    document.addEventListener('keydown', (ev) => {
+      const t = ev.target;
+      if (ev.ctrlKey || ev.metaKey || ev.altKey || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
+      if (ev.key.length !== 1) return;
+      typed = (typed + ev.key.toLowerCase()).slice(-5);
+      if (typed === 'fever') { typed = ''; fever(); }
+    });
+    const name = document.querySelector('.brand-name');
+    if (!name) return;
+    let timer = 0;
+    const stop = () => clearTimeout(timer);
+    name.addEventListener('pointerdown', () => { stop(); timer = setTimeout(fever, 1500); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((e) => name.addEventListener(e, stop));
+    name.addEventListener('contextmenu', (ev) => ev.preventDefault()); // 길게 누를 때 폰 메뉴가 뜨지 않게
+  }
+  function fever() {
+    const root = document.documentElement;
+    if (root.dataset.fever) return;
+    root.dataset.fever = '1';
+    const tag = document.createElement('div');
+    tag.className = 'egg-fever';
+    tag.setAttribute('role', 'status');
+    tag.innerHTML = '<b>FEVER</b> <span>×2</span>';
+    document.body.append(tag);
+    setTimeout(() => { delete root.dataset.fever; tag.remove(); }, 8000);
+  }
+
+  /* 이스터에그 3: 아래 커피잔(made by)을 박자에 맞춰 두드리면 BPM 을 재 준다. 4번째부터 보이고, 2초 쉬면 끝 */
+  function coffeeEgg() {
+    const cup = document.querySelector('.madeby .mark');
+    if (!cup) return;
+    const foot = cup.closest('.madeby');
+    let taps = [];
+    let bubble = null; let hide = 0;
+    foot.addEventListener('click', () => {
+      const now = performance.now();
+      if (taps.length && now - taps[taps.length - 1] > 2000) taps = [];
+      taps.push(now);
+      taps = taps.slice(-9);
+      foot.classList.remove('egg-steam'); void foot.offsetWidth; foot.classList.add('egg-steam');
+      if (taps.length < 4) return;
+      const gaps = taps.slice(1).map((t, i) => t - taps[i]);
+      const bpm = Math.round(60000 / (gaps.reduce((a, b) => a + b, 0) / gaps.length));
+      const steady = Math.max(...gaps) - Math.min(...gaps) < 90;
+      if (!bubble) { bubble = document.createElement('div'); bubble.className = 'egg-bpm'; foot.append(bubble); }
+      bubble.textContent = `♩ = ${bpm} BPM${taps.length >= 9 && steady ? ' · 박자 감각 PERFECT ☕' : ''}`;
+      clearTimeout(hide);
+      hide = setTimeout(() => { if (bubble) bubble.remove(); bubble = null; taps = []; }, 2500);
+    });
+  }
+
   function popCombo(anchor, text) {
     const r = anchor.getBoundingClientRect();
     const el = document.createElement('div');

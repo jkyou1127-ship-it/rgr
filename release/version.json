@@ -1,9 +1,9 @@
 {
-  "versionCode": 47,
-  "versionName": "op47",
-  "build": "1.32",
+  "versionCode": 48,
+  "versionName": "op48",
+  "build": "1.33",
   "beta": false,
-  "notes": "이스터에그",
+  "notes": "이스터에그 2개 더",
   "files": [
     "index.html",
     "manifest.webmanifest",
@@ -29,6 +29,9 @@
     "icons/web-512.png"
   ],
   "recent": [
+    {
+      "code": 48
+    },
     {
       "code": 47
     },
@@ -121,9 +124,6 @@
     },
     {
       "code": 19
-    },
-    {
-      "code": 18
     }
   ]
 }

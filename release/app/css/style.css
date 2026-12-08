@@ -432,3 +432,16 @@ button.link:hover { color: var(--accent); }
 @keyframes egg-in { from { transform: scale(.4); opacity: 0; } }
 @keyframes egg-fade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .egg-fc i, .egg-eq span, .egg-card, .egg-combo { animation: none; } }
+/* 이스터에그 2: FEVER */
+:root[data-fever] #view, :root[data-fever] .topbar, :root[data-fever] .madeby { animation: egg-hue 1.4s linear infinite; }
+@keyframes egg-hue { to { filter: hue-rotate(360deg); } }
+.egg-fever { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: 12px; z-index: 65; padding: 4px 12px; background: var(--accent); color: var(--on-accent); font: 900 1rem var(--mono); letter-spacing: .1em; box-shadow: 4px 4px 0 var(--text); animation: egg-in .3s cubic-bezier(.2, 1.6, .4, 1), egg-hue 1.4s linear infinite; pointer-events: none; }
+.egg-fever span { font-size: .8rem; }
+.brand-name { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+/* 이스터에그 3: 커피잔 BPM */
+.madeby { position: relative; }
+.madeby .mark { cursor: default; }
+.madeby.egg-steam .mark { animation: egg-tap .18s ease-out; }
+@keyframes egg-tap { 50% { transform: translateY(2px) scale(1.12); } }
+.egg-bpm { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; background: var(--surface); border: 1px solid var(--line); font: 700 .8rem var(--mono); color: var(--text); letter-spacing: 0; }
+@media (prefers-reduced-motion: reduce) { :root[data-fever] #view, :root[data-fever] .topbar, :root[data-fever] .madeby, .egg-fever, .madeby.egg-steam .mark { animation: none; } }
