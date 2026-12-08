@@ -414,3 +414,21 @@ button.link:hover { color: var(--accent); }
 :root[data-pattern="lines"] body { background-image: repeating-linear-gradient(0deg, color-mix(in srgb, var(--text) 7%, transparent) 0 1px, transparent 1px 26px); }
 #askDlg { width: min(400px, calc(100vw - 24px)); }
 #askMsg { margin: 0 0 16px; line-height: 1.6; white-space: pre-wrap; }
+
+/* 이스터에그 */
+.brand-icon { cursor: default; user-select: none; -webkit-user-select: none; }
+.egg-combo { position: fixed; transform: translateX(-50%); z-index: 60; pointer-events: none; font: 800 .8rem var(--mono); color: var(--accent); text-shadow: 0 1px 0 var(--bg); animation: egg-pop .7s ease-out forwards; }
+@keyframes egg-pop { from { opacity: 1; translate: 0 0; } to { opacity: 0; translate: 0 -18px; } }
+.egg-fc { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 55%, transparent); overflow: hidden; animation: egg-fade 2.6s ease forwards; }
+.egg-fc i { position: absolute; top: -40px; font-style: normal; font-size: 1.6rem; color: var(--accent); animation: egg-fall 1.8s linear infinite; }
+.egg-card { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 22px 30px; background: var(--surface); border: 1.5px solid var(--text); box-shadow: 6px 6px 0 var(--accent); animation: egg-in .35s cubic-bezier(.2, 1.6, .4, 1); }
+.egg-card b { font: 900 1.9rem var(--mono); letter-spacing: .08em; background: linear-gradient(transparent 58%, var(--mark) 58%, var(--mark) 92%, transparent 92%); }
+.egg-card small { font: 700 .78rem var(--mono); color: var(--text-2); letter-spacing: .12em; }
+.egg-eq { display: flex; align-items: flex-end; gap: 5px; height: 38px; }
+.egg-eq span { width: 9px; background: var(--accent); animation: egg-eq .5s ease-in-out infinite alternate; }
+.egg-eq span:nth-child(2) { animation-delay: .15s; } .egg-eq span:nth-child(3) { animation-delay: .3s; } .egg-eq span:nth-child(4) { animation-delay: .05s; }
+@keyframes egg-eq { from { height: 20%; } to { height: 100%; } }
+@keyframes egg-fall { to { transform: translateY(calc(100vh + 80px)) rotate(25deg); } }
+@keyframes egg-in { from { transform: scale(.4); opacity: 0; } }
+@keyframes egg-fade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .egg-fc i, .egg-eq span, .egg-card, .egg-combo { animation: none; } }

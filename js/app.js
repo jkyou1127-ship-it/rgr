@@ -1682,6 +1682,44 @@
     Object.assign($('#platBadge'), { textContent: plat, hidden: !plat });
     $('#versionChip').textContent = `${/^\d/.test(BUILD) ? 'v' : ''}${BUILD}${BETA ? ' BETA' : ''}`;
     $('#versionChip').title = `업데이트 내역 · ${APP_VERSION_LABEL}`;
+    easterEgg();
+  }
+
+  /* 이스터에그: 로고를 리듬 타듯 빠르게 7번 누르면 FULL COMBO! (누를 때마다 콤보 수가 뜬다, 1초 넘게 쉬면 콤보가 끊긴다) */
+  function easterEgg() {
+    const icon = document.querySelector('.brand-icon');
+    if (!icon) return;
+    let combo = 0; let last = 0;
+    icon.addEventListener('click', () => {
+      const now = Date.now();
+      combo = now - last < 1000 ? combo + 1 : 1;
+      last = now;
+      if (combo < 3) return; // 1~2번은 그냥 누른 것으로
+      if (combo < 7) { popCombo(icon, `${combo} COMBO`); return; }
+      combo = 0;
+      fullCombo();
+    });
+  }
+  function popCombo(anchor, text) {
+    const r = anchor.getBoundingClientRect();
+    const el = document.createElement('div');
+    el.className = 'egg-combo';
+    el.textContent = text;
+    el.style.left = `${r.left + r.width / 2}px`; el.style.top = `${r.bottom + 4}px`;
+    document.body.append(el);
+    setTimeout(() => el.remove(), 700);
+  }
+  function fullCombo() {
+    if (document.querySelector('.egg-fc')) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'egg-fc';
+    wrap.setAttribute('role', 'status');
+    const notes = Array.from({ length: 18 }, (_, i) =>
+      `<i style="left:${(i * 37 + 7) % 100}%;animation-delay:${(i % 6) * 0.12}s">${'♪♫♩♬'[i % 4]}</i>`).join('');
+    wrap.innerHTML = `${notes}<div class="egg-card"><div class="egg-eq">${'<span></span>'.repeat(4)}</div><b>FULL COMBO!</b><small>7 COMBO · PERFECT</small></div>`;
+    wrap.addEventListener('click', () => wrap.remove());
+    document.body.append(wrap);
+    setTimeout(() => wrap.remove(), 2600);
   }
 
   /*
