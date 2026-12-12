@@ -1,7 +1,7 @@
 {
-  "versionCode": 75,
-  "versionName": "op75",
-  "build": "M 1.60",
+  "versionCode": 76,
+  "versionName": "op76",
+  "build": "M 1.61",
   "beta": false,
-  "notes": "M 1.60 게임별 칭호"
+  "notes": "M 1.61 기록 기반 칭호"
 }
