@@ -875,23 +875,20 @@ const MiniGames = (() => {
     cur = { root, stop() { document.removeEventListener('keydown', kd); } };
   }
 
-  /* 리듬게임 엔트리 방식 4가지. 엔트리할 때마다 랜덤으로 바뀐다 (리더기 모양 · 카드/폰 · 화면 흐름 · 소리)
+  /* 리듬게임 엔트리 방식 2가지. 엔트리할 때마다 랜덤으로 바뀐다 (리더기 모양 · 카드/폰 · 화면 흐름 · 소리)
    *   ea   — e-amusement 같은 방식: 카드 터치 → 접속 → 비밀번호 4자리 → 로그인
    *   aime — Aime 같은 방식: 카드 터치 → 데이터 불러오기 → 로그인 (비밀번호 없음, 칭호가 나옴)
-   *   nfc  — 스마트폰 NFC 터치
-   *   qr   — 스마트폰 QR 코드를 리더에 보여 주기 */
+   */
   const ENTRY_STYLES = {
     ea: { label: 'e-amusement', mark: 'e-amusement', idleKo: '카드를 터치해 주세요', idle: 'PLEASE TOUCH YOUR CARD', head: 'ENTRY', detect: 'CARD DETECTED', conn: 'CONNECTING TO SERVER', pin: true, done: 'LOGIN COMPLETE', beep: [[1760, 0.1]] },
     aime: { label: 'Aime', mark: 'Aime', idleKo: '카드를 리더에 대 주세요', idle: 'カードをタッチしてください', head: 'AIME', detect: '카드를 읽는 중', conn: '플레이어 데이터를 불러오는 중', pin: false, done: '로그인 완료', beep: [[1319, 0.07], [1760, 0.1]] },
-    nfc: { label: 'NFC', mark: 'NFC', idleKo: '스마트폰을 터치해 주세요', idle: 'TOUCH YOUR SMARTPHONE', head: 'MOBILE', detect: '스마트폰 인식', conn: '본인 확인 중', pin: false, done: 'MOBILE LOGIN', beep: [[1568, 0.06], [1568, 0.06]] },
-    qr: { label: 'QR', mark: 'QR', idleKo: 'QR코드를 보여 주세요', idle: 'SHOW YOUR QR CODE', head: 'QR ENTRY', detect: 'QR CODE SCANNED', conn: '서버 접속 중', pin: false, done: 'QR LOGIN', beep: [[2093, 0.12]] },
   };
   function card() {
     const HELLO = ['오늘도 즐겜하세요', '좋은 판 되세요', '손 풀고 가요', '물 한 잔 하고 해요', '오늘의 운세: 대박', '오늘은 풀콤 각'];
     const TITLES = ['리듬의 지배자', '막노트 수집가', '새벽 오락실러', '풀콤 도전자', '손가락 체조 중', '오늘도 연습 중'];
     const root = shell('카드 태그', `
       <div class="mg-center">
-        <p class="mg-help">진짜 리듬게임 <b>엔트리</b>처럼: 리더기에 <b>터치</b>하면 접속하고 로그인해요. 리더기 · 방식(e-amusement · Aime · NFC · QR)은 <b>할 때마다 랜덤</b>이에요. 화면을 누르거나 <b>Space</b>로 터치해요. (소리 나요)</p>
+        <p class="mg-help">진짜 리듬게임 <b>엔트리</b>처럼: 리더기에 <b>터치</b>하면 접속하고 로그인해요. 리더기 · 방식(e-amusement · Aime)은 <b>할 때마다 랜덤</b>이에요. 화면을 누르거나 <b>Space</b>로 터치해요. (소리 나요)</p>
         <div class="mg-card-reader" data-state="idle" data-rd="ea"><i class="mg-card-lamp"></i><i class="mg-rd-mark"></i><i class="mg-card-scan"></i><i class="mg-card-ring"></i><i class="mg-card-card"><i class="mg-card-chip"></i><i class="mg-card-logo">BEATLOG</i></i><b class="mg-hold-text">카드를 터치해 주세요</b></div>
         <div class="mg-card-screen" data-v="screen"></div>
         <div class="mg-pin" data-v="pin" hidden>${[1, 2, 3, 4, 5, 6, 7, 8, 9, '←', 0, 'OK'].map((k) => `<button data-k="${k}">${k}</button>`).join('')}</div>
@@ -905,11 +902,11 @@ const MiniGames = (() => {
     const screen = (html) => { scr.innerHTML = html; scr.classList.remove('on'); void scr.offsetWidth; scr.classList.add('on'); };
     const rec = () => best('card') || {};
     const digits = () => { let d = String(rec().cid || '').replace(/\D/g, ''); if (d.length < 12) d = Array.from({ length: 16 }, () => Math.floor(Math.random() * 10)).join(''); return d; };
-    const masked = (d) => (styleKey === 'ea' ? `E004 ${d.slice(0, 4)} •••• ••••` : styleKey === 'aime' ? `${d.slice(0, 4)} ${d.slice(4, 8)} •••• •••• ••••` : styleKey === 'nfc' ? `MOBILE ${d.slice(0, 4)} ••••` : `QR-${d.slice(0, 6)}••••`);
+    const masked = (d) => (styleKey === 'ea' ? `E004 ${d.slice(0, 4)} •••• ••••` : `${d.slice(0, 4)} ${d.slice(4, 8)} •••• •••• ••••`);
     const credit = '<span class="credit">CREDIT 1</span>';
-    /** 이번 엔트리 방식을 랜덤으로 (바로 전과 다르게) */
+    /** 이번 엔트리 방식을 랜덤으로 */
     function pickStyle() {
-      const keys = Object.keys(ENTRY_STYLES).filter((k) => k !== styleKey);
+      const keys = Object.keys(ENTRY_STYLES);
       styleKey = keys[Math.floor(Math.random() * keys.length)]; cfg = ENTRY_STYLES[styleKey];
       rd.dataset.rd = styleKey; mark.textContent = cfg.mark; text.textContent = cfg.idleKo;
     }

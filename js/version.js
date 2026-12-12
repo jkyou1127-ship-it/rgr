@@ -13,9 +13,9 @@
  * (맨 위 항목의 version은 CODENAME과 같아야 한다). 그다음 scripts/publish.sh "바뀐 점".
  */
 const APP_NAME = 'BEATLOG';
-const VERSION_CODE = 61;
-const CODENAME = 'op61';
-const BUILD = '1.46';
+const VERSION_CODE = 62;
+const CODENAME = 'op62';
+const BUILD = 'M 1.47';
 /**
  * 베타 기간 표시. 베타 동안 true 로 두고 빌드 이름에 BETA 를 붙였다(예: BEAT 03 BETA (op03)).
  * 2026-12-05 10:26 (KST) 베타 종료 선언. 마지막 베타는 BEAT 13 BETA (op13), 정식은 1.0 (op14) 부터. 비교에는 쓰지 않는다(VERSION_CODE 로 비교).
@@ -36,6 +36,16 @@ const APP_VERSION_LABEL = versionLabel(BUILD, CODENAME, BETA);
  */
 const CHANGELOG = [
   {
+    code: 62,
+    version: 'op62',
+    build: 'M 1.47',
+    beta: false,
+    date: '2026-12-12',
+    notes: [
+      '카드 태그에서 스마트폰 NFC · QR 코드 엔트리 방식을 뺐어요 (e-amusement 풍 · Aime 풍 2가지가 랜덤)',
+    ],
+  },
+  {
     code: 61,
     version: 'op61',
     build: '1.46',
@@ -53,7 +63,7 @@ const CHANGELOG = [
     date: '2026-12-12',
     notes: [
       '카드 태그를 실제 리듬게임 엔트리처럼: 터치(삑) → 서버 접속 → (비밀번호 4자리) → 로그인 완료 (카드 번호 · 엔트리 횟수 · 지난 엔트리)',
-      '엔트리 방식 4가지가 할 때마다 랜덤: e-amusement 풍(비밀번호 있음) · Aime 풍(칭호) · 스마트폰 NFC · QR 코드. 리더기 모양 · 카드/폰 · 소리도 방식마다 달라요',
+      '엔트리 방식 2가지가 할 때마다 랜덤: e-amusement 풍(비밀번호 있음) · Aime 풍(칭호). 리더기 모양 · 소리도 방식마다 달라요',
       '엔트리 모션도 랜덤: 카드가 밑에서 · 옆에서 · 위에서 · 톡톡, 화면은 CRT · 슬라이드 · 줌 · 글리치',
     ],
   },
