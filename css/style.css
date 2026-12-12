@@ -732,3 +732,17 @@ body.mg-open { overflow: hidden; }
 .mg-card-reader[data-rd="bn"] .mg-rd-mark, .mg-card-reader[data-rd="bn"] .mg-hold-text { color: #7a2a08; }
 .mg-card-reader[data-rd="bn"] .mg-card-card { background: linear-gradient(135deg, #ff8a4c, #d9480f); }
 .mg-card-reader[data-rd="bn"] .mg-card-no { color: #fff; }
+
+/* AM.PASS 풍: 청록 리더기 */
+.mg-card-reader[data-rd="am"] .mg-rd-waves { display: none; }
+.mg-card-reader[data-rd="am"] { background: linear-gradient(160deg, #1d3b3a, #0d1f20 75%); border-color: #000; box-shadow: inset 0 0 0 4px #14292a, inset 0 0 24px rgba(60,230,200,.2); }
+.mg-card-reader[data-rd="am"] .mg-card-lamp { top: 22px; width: 62%; height: 8px; background: #2fd6b5; box-shadow: 0 0 10px rgba(47,214,181,.6); }
+.mg-card-reader[data-rd="am"][data-state="fail"] .mg-card-lamp { background: #e5484d; box-shadow: 0 0 16px #e5484d; }
+.mg-card-reader[data-rd="am"][data-state="beep"] .mg-card-lamp { background: #7dffb0; box-shadow: 0 0 18px #7dffb0; }
+.mg-card-reader[data-rd="am"] .mg-rd-mark, .mg-card-reader[data-rd="am"] .mg-hold-text { color: #9ee8d8; }
+.mg-card-reader[data-rd="am"] .mg-rd-mark { font-size: .82rem; letter-spacing: .3em; }
+.mg-card-reader[data-rd="am"] .mg-card-card { background: linear-gradient(135deg, #2fd6b5, #0b7d77); }
+.mg-card-reader[data-rd="am"] .mg-card-no { color: #fff; }
+
+/* 게임 안 마우스 포인터 (고른 모양이 있을 때만) */
+.mg[data-cur], .mg[data-cur] * { cursor: var(--mg-cur) !important; }

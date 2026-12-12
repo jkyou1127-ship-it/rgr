@@ -1677,7 +1677,9 @@
     const chips = [['all', '전체'], ...MG_CATS].map(([k, l]) => `<button class="${c === k ? 'on' : ''}" data-act="mg-cat" data-cat="${k}">${l} <span>${k === 'all' ? MG_LIST.length : MG_LIST.filter((g) => mgIn(g, k)).length}</span></button>`).join('');
     const groups = MG_CATS.filter(([k]) => c === 'all' || c === k)
       .map(([k, l]) => `${c === 'all' ? `<h4 class="sub">${l}</h4>` : ''}<div class="mg-list">${MG_LIST.filter((g) => mgIn(g, k)).map(mgCard).join('')}</div>`).join('');
-    return `<div class="seg mg-cats" role="tablist">${chips}</div>${groups}<p class="muted small"><i class="mg-r">R</i> 리듬게임 관련 (리듬 전용 탭에 모여 있어요) · <i class="mg-m">M</i> 모바일 권장 (손가락으로 하면 더 좋아요)</p>`;
+    const curNow = MiniGames.getCursor();
+    const curChips = MiniGames.cursors().map((c) => `<button class="${curNow === c.id ? 'on' : ''}" data-act="mg-cur" data-cur="${c.id}"${c.css ? ` style="cursor:${c.css.replace(/"/g, "'")}"` : ''}>${c.name}</button>`).join('');
+    return `<div class="seg mg-cats" role="tablist">${chips}</div>${groups}<h4 class="sub">게임 안 마우스 포인터</h4><div class="seg mg-cur">${curChips}</div><p class="muted small">미니게임을 하는 동안 마우스 포인터 모양이에요 (컴퓨터에서만 보여요).</p><p class="muted small"><i class="mg-r">R</i> 리듬게임 관련 (리듬 전용 탭에 모여 있어요) · <i class="mg-m">M</i> 모바일 권장 (손가락으로 하면 더 좋아요)</p>`;
   }
   /** 글쓰기 '올릴 테마' 목록: 지금 화면 + 기본 테마 + 내 테마 */
   function themeChoices() {
@@ -2062,6 +2064,7 @@
     },
     'mg-open': (el) => MiniGames.open(el.dataset.game),
     'mg-cat': (el) => { state.mgCat = el.dataset.cat; render(); },
+    'mg-cur': (el) => { MiniGames.setCursor(el.dataset.cur); render(); },
     'theme-skin': (el) => { Theme.set({ skin: el.dataset.skin, skinAccent: '' }); render(); },
     'theme-make': (el) => themeForm(el.dataset.id, Number(el.dataset.s || 0)),
     'theme-del': (el) => { const t = Theme.all().find((x) => x.id === el.dataset.id); if (t) confirmDelete(t.name, () => { Theme.removeMine(t.id); render(); }); },
