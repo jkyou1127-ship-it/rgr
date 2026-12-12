@@ -3,7 +3,9 @@
  *   react — 반응 속도: 화면이 초록으로 바뀌는 순간 누른다. 5번 재서 평균(ms). 너무 일찍 누르면 그 판은 다시.
  *   tap   — 마우스 연타: 10초 동안 몇 번 누르나. 초당 횟수(CPS)도 보여 준다.
  *   리듬게임 4종: copy(리듬 따라 치기) · trill(트릴 연타) · hold(롱노트 떼기) · speed(하이스피드 맞추기)
- *   그 밖에: circle(원 그리기) · knob(노브 따라가기) · pitch(음높이 비교) · color(글자 색 맞히기)
+ *   그 밖에: circle(원 그리기) · knob(막대 따라가기) · pitch(음높이 비교) · color(글자 색 맞히기)
+ *            stop(타이밍 멈추기) · count(점 개수 세기)
+ *   (knob 은 예전 '노브 따라가기'. 기록이 이어지게 id 는 그대로 둔다)
  *
  * 최고 기록은 기록(Store.data.minigames)에 남고, 로그인하면 계정으로 동기화된다. 반응 속도는 낮을수록, 나머지는 높을수록 좋다.
  */
@@ -26,6 +28,8 @@ const MiniGames = (() => {
     if (['copy', 'hold', 'speed'].includes(id)) return `최고 ${b.score}점`;
     if (id === 'circle') return `최고 ${Number(b.score).toFixed(1)}%`;
     if (id === 'knob') return `최고 ${b.score}% 붙음`;
+    if (id === 'stop') return `최고 ${b.score}단계`;
+    if (id === 'count') return `최고 ${b.score}/10`;
     if (id === 'pitch') return `최고 ${b.score}문제 · ${b.cents || '-'}센트`;
     if (id === 'color') return `최고 ${(b.score / 1000).toFixed(2)}초`;
     return id === 'react' ? `최고 ${b.score}ms` : `최고 ${b.score}번 · ${b.cps} CPS`;
@@ -538,11 +542,11 @@ const MiniGames = (() => {
   }
 
   /* =========================================================
-   * 8. 노브 따라가기: 이리저리 움직이는 목표를 커서로 15초 따라간다
+   * 8. 막대 따라가기: 이리저리 움직이는 목표를 커서로 15초 따라간다
    * ========================================================= */
   function knob() {
     const SEC = 15; const TOL = 0.06;
-    const root = shell('노브 따라가기', `
+    const root = shell('막대 따라가기', `
       <div class="mg-center">
         <p class="mg-help">위의 <b>목표</b>가 좌우로 움직여요. 판을 누른 채 좌우로 끌어서(또는 키보드 <b>← →</b>) 커서를 목표 위에 <b>${SEC}초</b> 동안 붙여 두세요.</p>
         <div class="mg-tapstat"><span><b data-v="pct">0</b>% 붙음</span><span><b data-v="t">${SEC.toFixed(1)}</b>초</span></div>
@@ -573,7 +577,7 @@ const MiniGames = (() => {
       cancelAnimationFrame(raf); st = 'done';
       const score = Math.round((onT / SEC) * 100);
       const isBest = saveBest('knob', { score });
-      out.innerHTML = `<b>${score}%</b> 붙어 있었어요 · ${score >= 85 ? '노브 장인 🎛️' : score >= 65 ? '좋아요' : '목표가 도망갔어요'}${isBest ? ' · <b>최고 기록!</b>' : ''}`;
+      out.innerHTML = `<b>${score}%</b> 붙어 있었어요 · ${score >= 85 ? '막대 장인 🎯' : score >= 65 ? '좋아요' : '목표가 도망갔어요'}${isBest ? ' · <b>최고 기록!</b>' : ''}`;
       root.querySelector('.mg-best').textContent = bestText('knob');
       text.textContent = '눌러서 다시'; text.hidden = false;
     }
@@ -720,6 +724,126 @@ const MiniGames = (() => {
       pause() { if (run) { run = false; cancelAnimationFrame(raf); btns.forEach((b) => { b.disabled = true; }); word.textContent = '멈췄어요'; word.style.color = ''; go.textContent = '처음부터'; go.hidden = false; } } };
   }
 
-  const GAMES = { react, tap, copy, trill, hold, speed, circle, knob, pitch, color };
+  /* =========================================================
+   * 11. 타이밍 멈추기: 왔다 갔다 하는 막대를 목표 칸 안에서 멈춘다. 맞히면 칸이 좁아지고 빨라진다. 목숨 3개
+   * ========================================================= */
+  function stop() {
+    const root = shell('타이밍 멈추기', `
+      <div class="mg-center">
+        <p class="mg-help">막대가 좌우로 왔다 갔다 해요. <b>색칠된 칸 안</b>에 있을 때 판을 누르거나 <b>Space</b>. 맞히면 칸이 좁아지고 빨라져요. 목숨 <b>3개</b>.</p>
+        <div class="mg-tapstat"><span><b data-v="n">0</b>단계</span><span data-v="life">❤️❤️❤️</span></div>
+        <div class="mg-stop"><i class="mg-stop-zone"></i><i class="mg-stop-bar"></i><b class="mg-hold-text">눌러서 시작</b></div>
+        <p class="mg-out"></p>
+        <p class="mg-best small muted">${bestText('stop')}</p>
+      </div>`);
+    const v = (k) => root.querySelector(`[data-v="${k}"]`);
+    const box = root.querySelector('.mg-stop'); const zone = root.querySelector('.mg-stop-zone'); const bar = root.querySelector('.mg-stop-bar');
+    const text = root.querySelector('.mg-hold-text'); const out = root.querySelector('.mg-out');
+    let st = 'idle'; let raf = 0; let last = 0; let x = 0; let dir = 1; let spd = 0.55; let w = 0.2; let zx = 0.5; let n = 0; let life = 3; let wait = 0;
+    const lifeText = () => { v('life').textContent = '❤️'.repeat(life) + '🤍'.repeat(3 - life); };
+    function place() {
+      zx = w / 2 + 0.03 + Math.random() * (0.94 - w);
+      zone.style.left = `${(zx - w / 2) * 100}%`; zone.style.width = `${w * 100}%`;
+      zone.classList.remove('ok', 'bad');
+    }
+    function frame() {
+      const now = performance.now(); const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      if (st === 'run') {
+        x += dir * spd * dt;
+        if (x > 1) { x = 2 - x; dir = -1; } else if (x < 0) { x = -x; dir = 1; }
+        bar.style.left = `${x * 100}%`;
+      }
+      raf = requestAnimationFrame(frame);
+    }
+    function start() {
+      st = 'run'; n = 0; life = 3; spd = 0.55; w = 0.2; x = 0; dir = 1; out.textContent = ''; text.hidden = true;
+      v('n').textContent = '0'; lifeText(); place();
+      cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(frame);
+    }
+    function press() {
+      if (st === 'idle' || st === 'done') { start(); return; }
+      if (st !== 'run') return;
+      const d = Math.abs(x - zx); const ok = d <= w / 2;
+      st = 'hold'; zone.classList.add(ok ? 'ok' : 'bad');
+      if (ok) {
+        n++; v('n').textContent = String(n);
+        out.textContent = d <= w * 0.1 ? '한가운데! PERFECT' : '좋아요';
+        w = Math.max(0.03, w * 0.86); spd = Math.min(2.6, spd * 1.09);
+      } else { life--; lifeText(); out.textContent = '빗나갔어요'; }
+      if (life <= 0) {
+        st = 'done'; cancelAnimationFrame(raf);
+        const isBest = saveBest('stop', { score: n });
+        out.innerHTML = `<b>${n}단계</b>까지 갔어요 · ${n >= 15 ? '타이밍 장인 ⏱️' : n >= 8 ? '좋아요' : '조금만 더'}${isBest ? ' · <b>최고 기록!</b>' : ''}`;
+        root.querySelector('.mg-best').textContent = bestText('stop');
+        text.textContent = '눌러서 다시'; text.hidden = false;
+        return;
+      }
+      wait = setTimeout(() => { if (st === 'hold') { place(); st = 'run'; } }, 450);
+    }
+    box.addEventListener('pointerdown', (ev) => { ev.preventDefault(); press(); });
+    const kd = (ev) => { if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); if (!ev.repeat) press(); } };
+    document.addEventListener('keydown', kd);
+    cur = { root, stop() { cancelAnimationFrame(raf); clearTimeout(wait); document.removeEventListener('keydown', kd); },
+      pause() { if (st === 'run' || st === 'hold') { cancelAnimationFrame(raf); clearTimeout(wait); st = 'idle'; text.textContent = '멈췄어요 · 눌러서 처음부터'; text.hidden = false; } } };
+  }
+
+  /* =========================================================
+   * 12. 점 개수 세기: 점이 잠깐 떴다 사라진다. 몇 개였는지 고른다. 10문제
+   * ========================================================= */
+  function count() {
+    const N = 10;
+    const root = shell('점 개수 세기', `
+      <div class="mg-center">
+        <p class="mg-help">점이 <b>잠깐</b> 나왔다 사라져요. 몇 개였는지 고르세요. ${N}문제, 갈수록 많아지고 빨리 사라져요. 키보드 <b>1 2 3 4</b>.</p>
+        <div class="mg-tapstat"><span><b data-v="n">0</b>/${N}</span><span>맞힘 <b data-v="ok">0</b></span></div>
+        <div class="mg-dots" data-v="dots"></div>
+        <div class="mg-pitch mg-count">${[0, 1, 2, 3].map((i) => `<button data-o="${i}" disabled>-</button>`).join('')}</div>
+        <div class="row mg-opts"><button class="btn primary" data-mg="go">시작</button></div>
+        <p class="mg-out"></p>
+        <p class="mg-best small muted">${bestText('count')}</p>
+      </div>`);
+    const v = (k) => root.querySelector(`[data-v="${k}"]`);
+    const dots = v('dots'); const out = root.querySelector('.mg-out'); const go = root.querySelector('[data-mg="go"]');
+    const btns = [...root.querySelectorAll('[data-o]')];
+    let i = 0; let ok = 0; let ans = 0; let opts = []; let open = false; let tm = 0;
+    function show() {
+      const k = i + 1;
+      ans = 5 + Math.floor(k * 1.5) + Math.floor(Math.random() * 4);
+      const pts = [];
+      while (pts.length < ans) {
+        const p = [6 + Math.random() * 88, 8 + Math.random() * 84];
+        if (pts.every((q) => Math.hypot(q[0] - p[0], (q[1] - p[1]) * 0.6) > 8)) pts.push(p);
+      }
+      dots.innerHTML = pts.map(([px, py]) => `<i style="left:${px}%;top:${py}%"></i>`).join('');
+      const set = new Set([ans]);
+      while (set.size < 4) { const d = ans + (Math.floor(Math.random() * 7) - 3); if (d > 0) set.add(d); }
+      opts = [...set].sort((a, b) => a - b);
+      btns.forEach((b, j) => { b.textContent = `${j + 1}) ${opts[j]}개`; b.disabled = true; b.classList.remove('ok', 'bad'); });
+      tm = setTimeout(() => { dots.innerHTML = ''; open = true; btns.forEach((b) => { b.disabled = false; }); }, Math.max(350, 900 - k * 55));
+    }
+    function pick(j) {
+      if (!open) return;
+      open = false;
+      btns.forEach((b) => { b.disabled = true; });
+      const good = opts[j] === ans;
+      btns[j].classList.add(good ? 'ok' : 'bad');
+      if (!good) btns[opts.indexOf(ans)].classList.add('ok');
+      if (good) ok++;
+      i++; v('n').textContent = String(i); v('ok').textContent = String(ok);
+      out.textContent = good ? '맞았어요!' : `${ans}개였어요`;
+      if (i < N) { tm = setTimeout(show, 800); return; }
+      const isBest = saveBest('count', { score: ok });
+      out.innerHTML = `<b>${ok}/${N}</b> 맞혔어요 · ${ok >= 9 ? '눈이 카메라 📸' : ok >= 6 ? '좋아요' : '점이 너무 빨랐어요'}${isBest ? ' · <b>최고 기록!</b>' : ''}`;
+      root.querySelector('.mg-best').textContent = bestText('count');
+      go.textContent = '다시 하기'; go.hidden = false;
+    }
+    btns.forEach((b, j) => b.addEventListener('click', () => pick(j)));
+    go.addEventListener('click', () => { i = 0; ok = 0; out.textContent = ''; v('n').textContent = '0'; v('ok').textContent = '0'; go.hidden = true; show(); });
+    const kd = (ev) => { const j = ['1', '2', '3', '4'].indexOf(ev.key); if (j >= 0 && open) { ev.preventDefault(); pick(j); } };
+    document.addEventListener('keydown', kd);
+    cur = { root, stop() { clearTimeout(tm); document.removeEventListener('keydown', kd); } };
+  }
+
+  const GAMES = { react, tap, copy, trill, hold, speed, circle, knob, pitch, color, stop, count };
   return { open(id) { if (GAMES[id]) GAMES[id](); }, close, best: bestText };
 })();

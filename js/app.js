@@ -1604,26 +1604,30 @@
 
   /* ---------- 미니게임 목록 (설정 > 미니게임) ----------
    * r: 리듬게임 관련이면 R 표식 */
-  const MG_CATS = [['rhythm', '리듬게임'], ['reflex', '순발력'], ['sense', '감각']];
+  /* 'rhythm' 은 리듬 전용 탭: R 표시가 붙은 게임만 모은다 */
+  const MG_CATS = [['rhythm', '<i class="mg-r">R</i> 리듬 전용'], ['reflex', '순발력'], ['sense', '감각']];
+  const mgIn = (g, k) => (k === 'rhythm' ? !!g.r : !g.r && g.cat === k);
   const MG_LIST = [
     { id: 'copy', cat: 'rhythm', r: true, name: '리듬 따라 치기', desc: '한 마디 리듬을 듣고 똑같이 치기. 5판, 갈수록 어려워져요 (소리 나요)' },
     { id: 'trill', cat: 'rhythm', r: true, name: '트릴 연타 (10초)', desc: '왼쪽 · 오른쪽 번갈아 치기. 같은 쪽 두 번이면 콤보 끊김 (F · J)' },
     { id: 'hold', cat: 'rhythm', r: true, name: '롱노트 떼기', desc: '누르고 있다가 롱노트 끝이 판정선에 닿는 순간 떼기. 5개' },
     { id: 'speed', cat: 'rhythm', r: true, name: '하이스피드 맞추기', desc: '노트마다 내려오는 속도가 달라요. 판정선에 닿는 순간 치기. 10개' },
-    { id: 'knob', cat: 'rhythm', r: true, name: '노브 따라가기', desc: '좌우로 도망가는 목표에 15초 동안 커서 붙이기 (끌기 / ← →)' },
     { id: 'react', cat: 'reflex', name: '반응 속도', desc: '판이 초록으로 바뀌는 순간 누르기. 5번 평균(ms)' },
     { id: 'tap', cat: 'reflex', name: '마우스 연타 (10초)', desc: '10초 동안 최대한 많이 누르기. 초당 횟수(CPS)도 나와요' },
+    { id: 'stop', cat: 'reflex', name: '타이밍 멈추기', desc: '왔다 갔다 하는 막대를 칸 안에서 멈추기. 맞힐수록 칸이 좁아지고 빨라져요' },
     { id: 'color', cat: 'reflex', name: '글자 색 맞히기', desc: '글자 뜻 말고 칠해진 색 고르기. 20문제, 틀리면 +1초' },
     { id: 'circle', cat: 'sense', name: '원 그리기', desc: '한 붓에 최대한 동그란 원 그리기. 얼마나 동그란지 %로' },
+    { id: 'knob', cat: 'sense', name: '막대 따라가기', desc: '좌우로 도망가는 목표에 15초 동안 막대 붙이기 (끌기 / ← →)' },
+    { id: 'count', cat: 'sense', name: '점 개수 세기', desc: '잠깐 나왔다 사라지는 점이 몇 개였는지 고르기. 10문제' },
     { id: 'pitch', cat: 'sense', name: '음높이 비교', desc: '두 소리 중 더 높은 쪽 고르기. 맞힐수록 차이가 작아져요 (소리 나요)' },
   ];
   const mgCard = (g) => `<button class="mg-card" data-act="mg-open" data-game="${g.id}"><b>${g.r ? '<i class="mg-r" title="리듬게임 관련">R</i>' : ''}${esc(g.name)}</b><span>${esc(g.desc)}</span><small>${esc(MiniGames.best(g.id))}</small></button>`;
   function mgSection() {
     const c = state.mgCat;
-    const chips = [['all', '전체'], ...MG_CATS].map(([k, l]) => `<button class="${c === k ? 'on' : ''}" data-act="mg-cat" data-cat="${k}">${l} <span>${k === 'all' ? MG_LIST.length : MG_LIST.filter((g) => g.cat === k).length}</span></button>`).join('');
+    const chips = [['all', '전체'], ...MG_CATS].map(([k, l]) => `<button class="${c === k ? 'on' : ''}" data-act="mg-cat" data-cat="${k}">${l} <span>${k === 'all' ? MG_LIST.length : MG_LIST.filter((g) => mgIn(g, k)).length}</span></button>`).join('');
     const groups = MG_CATS.filter(([k]) => c === 'all' || c === k)
-      .map(([k, l]) => `${c === 'all' ? `<h4 class="sub">${l}</h4>` : ''}<div class="mg-list">${MG_LIST.filter((g) => g.cat === k).map(mgCard).join('')}</div>`).join('');
-    return `<div class="seg mg-cats" role="tablist">${chips}</div>${groups}<p class="muted small"><i class="mg-r">R</i> 표시는 리듬게임 관련 미니게임이에요.</p>`;
+      .map(([k, l]) => `${c === 'all' ? `<h4 class="sub">${l}</h4>` : ''}<div class="mg-list">${MG_LIST.filter((g) => mgIn(g, k)).map(mgCard).join('')}</div>`).join('');
+    return `<div class="seg mg-cats" role="tablist">${chips}</div>${groups}<p class="muted small"><i class="mg-r">R</i> 표시는 리듬게임 관련 미니게임이에요. 리듬 전용 탭에 모여 있어요.</p>`;
   }
   /** 글쓰기 '올릴 테마' 목록: 지금 화면 + 기본 테마 + 내 테마 */
   function themeChoices() {

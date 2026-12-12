@@ -1,9 +1,9 @@
 {
-  "versionCode": 51,
-  "versionName": "op51",
-  "build": "M1.36",
+  "versionCode": 52,
+  "versionName": "op52",
+  "build": "M 1.37",
   "beta": false,
-  "notes": "미니게임 분류 · R 표시",
+  "notes": "미니게임 2종 추가, 막대 따라가기, 리듬 전용 탭",
   "files": [
     "index.html",
     "manifest.webmanifest",
@@ -30,6 +30,9 @@
     "icons/web-512.png"
   ],
   "recent": [
+    {
+      "code": 52
+    },
     {
       "code": 51
     },
@@ -122,9 +125,6 @@
     },
     {
       "code": 23
-    },
-    {
-      "code": 22
     }
   ]
 }

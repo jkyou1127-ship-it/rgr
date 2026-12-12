@@ -510,6 +510,15 @@ body.mg-open { overflow: hidden; }
 .mg-knob-target { top: 14px; width: 12%; height: 26px; background: color-mix(in srgb, var(--accent) 40%, transparent); border: 2px solid var(--accent); }
 .mg-knob-cur { top: 54px; width: 6px; height: 56px; background: var(--text); }
 .mg-knob-cur.on { background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+.mg-stop { position: relative; width: min(100%, 520px); height: 110px; border: 1.5px solid var(--text); background: var(--surface); touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.mg-stop i { position: absolute; }
+.mg-stop-zone { top: 0; bottom: 0; background: color-mix(in srgb, var(--accent) 30%, transparent); border-left: 2px solid var(--accent); border-right: 2px solid var(--accent); }
+.mg-stop-zone.ok { background: color-mix(in srgb, var(--ok) 45%, transparent); border-color: var(--ok); }
+.mg-stop-zone.bad { background: color-mix(in srgb, var(--ng) 45%, transparent); border-color: var(--ng); }
+.mg-stop-bar { top: 8px; bottom: 30px; width: 5px; transform: translateX(-50%); background: var(--text); }
+.mg-dots { position: relative; width: min(100%, 460px); height: 220px; border: 1.5px solid var(--text); background: var(--surface); }
+.mg-dots i { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: var(--text); transform: translate(-50%, -50%); }
+.mg-count button { padding: 16px 4px; font-weight: 700; }
 .mg-pitch { display: flex; gap: 10px; width: min(100%, 460px); }
 .mg-pitch button { flex: 1; padding: 22px 8px; border: 2px solid var(--text); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; border-radius: var(--radius); }
 .mg-pitch button:disabled { opacity: .6; cursor: default; }
