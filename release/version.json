@@ -1,9 +1,9 @@
 {
-  "versionCode": 77,
-  "versionName": "op77",
-  "build": "M 1.62",
+  "versionCode": 78,
+  "versionName": "op78",
+  "build": "1.63",
   "beta": false,
-  "notes": "M 1.62 최근 플레이 게임 칭호",
+  "notes": "1.63 주로 하는 게임 배지 동률 표시",
   "files": [
     "index.html",
     "manifest.webmanifest",
@@ -30,6 +30,9 @@
     "icons/web-512.png"
   ],
   "recent": [
+    {
+      "code": 78
+    },
     {
       "code": 77
     },
@@ -116,9 +119,6 @@
     },
     {
       "code": 49
-    },
-    {
-      "code": 48
     }
   ]
 }

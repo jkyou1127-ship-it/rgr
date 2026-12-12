@@ -13,9 +13,9 @@
  * (맨 위 항목의 version은 CODENAME과 같아야 한다). 그다음 scripts/publish.sh "바뀐 점".
  */
 const APP_NAME = 'BEATLOG';
-const VERSION_CODE = 77;
-const CODENAME = 'op77';
-const BUILD = 'M 1.62';
+const VERSION_CODE = 78;
+const CODENAME = 'op78';
+const BUILD = '1.63';
 /**
  * 베타 기간 표시. 베타 동안 true 로 두고 빌드 이름에 BETA 를 붙였다(예: BEAT 03 BETA (op03)).
  * 2026-12-05 10:26 (KST) 베타 종료 선언. 마지막 베타는 BEAT 13 BETA (op13), 정식은 1.0 (op14) 부터. 비교에는 쓰지 않는다(VERSION_CODE 로 비교).
@@ -35,6 +35,7 @@ const APP_VERSION_LABEL = versionLabel(BUILD, CODENAME, BETA);
  *   그 플랫폼만 업데이트를 받고(APK 빌드도 android 가 있을 때만), 업데이트 내역도 그 플랫폼에만 보인다.
  */
 const CHANGELOG = [
+  { code: 78, version: 'op78', build: '1.63', beta: false, date: '2026-12-12', notes: ['닉네임 옆 "주로 하는 게임" 배지: 기록 수가 같은 게임이 있으면 모두 표시해요 (최대 3개)'] },
   { code: 77, version: 'op77', build: 'M 1.62', beta: false, date: '2026-12-12', notes: ['카드 태그 칭호를 가장 최근에 플레이한 게임으로 정해요: Aime는 마이마이 / 츄니즘 ○○, e-amusement는 사볼 · 유비트 · 기타도라 · DDR ○○, AM.PASS는 펌프 ○○ (기록이 늘면 입문자 → 연습생 → 단골 → 마스터)'] },
   { code: 76, version: 'op76', build: 'M 1.61', beta: false, date: '2026-12-12', notes: ['카드 태그 칭호가 내 플레이 기록에 따라서도 바뀌어요 (기록 · 실패 기록 · 연습 메모 개수, e-amusement은 SDVX · Aime는 maimai 기록이 많으면 그 게임 칭호). 어떤 기록 때문에 받은 칭호인지도 같이 나와요'] },
   { code: 75, version: 'op75', build: 'M 1.60', beta: false, date: '2026-12-12', notes: ['카드 태그 칭호를 게임마다 다르게 했어요 (e-amusement · Aime · 반다이남코 · 펌프 AM.PASS 분위기). 엔트리 횟수가 늘수록 칭호가 올라가요 (5 · 15 · 30 · 60번)'] },

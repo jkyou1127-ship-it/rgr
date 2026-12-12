@@ -954,7 +954,7 @@
       <section class="panel">
         <h3>커뮤니티 닉네임</h3>
         <div class="row"><input type="text" id="nickInput" maxlength="20" value="${esc(Community.nick)}" placeholder="닉네임 (최대 20자)"><button class="btn" data-act="nick-save">저장</button></div>
-        <p class="muted small">닉네임 옆 배지: ${(() => { const g = Community.mainBadge(); return g ? `${mainBadgeHtml(g)} (최근 30일 가장 많이 한 게임, 글 · 댓글 쓸 때 붙어요)` : '최근 30일 기록이 없어서 아직 안 붙어요 (기록을 남기면 가장 많이 한 게임이 붙어요)'; })()}</p>
+        <p class="muted small">닉네임 옆 배지: ${(() => { const g = Community.mainBadge(); return g ? `${g.split('|').map(mainBadgeHtml).join(' ')} (최근 30일 가장 많이 한 게임${g.includes('|') ? ' · 기록 수가 같아서 같이 붙어요' : ''}, 글 · 댓글 쓸 때 붙어요)` : '최근 30일 기록이 없어서 아직 안 붙어요 (기록을 남기면 가장 많이 한 게임이 붙어요)'; })()}</p>
       </section>
 
       <section class="panel">
@@ -1412,7 +1412,7 @@
   }
 
   /** 닉네임 + 관리자 표시 (admin 은 서버 규칙이 관리자만 넣게 막는다) */
-  const nickHtml = (x) => `${esc(x.nick)}${x.main ? ` ${mainBadgeHtml(x.main)}` : ''}${x.admin ? ' <span class="badge admin">관리자</span>' : ''}`;
+  const nickHtml = (x) => `${esc(x.nick)}${x.main ? String(x.main).split('|').filter(Boolean).map((m) => ` ${mainBadgeHtml(m)}`).join('') : ''}${x.admin ? ' <span class="badge admin">관리자</span>' : ''}`;
   /** 주로 하는 게임 배지: 게임 이름(짧은 이름)으로 색을 찾는다. 없으면 기본 색 */
   const mainBadgeHtml = (name) => {
     const g = GAME_LIST.find((x) => x.short === name);
@@ -1442,11 +1442,12 @@
     (D.customRecords || []).forEach((x) => add(x.game, lastDay(x)));
     (D.fails || []).forEach((x) => add(x.game, lastDay(x)));
     (D.memos || []).forEach((x) => add(x.game, lastDay(x)));
-    let best = null;
-    cnt.forEach((c, g) => { if (!best || c.n > best[1].n || (c.n === best[1].n && c.last > best[1].last)) best = [g, c]; });
-    return best ? best[0] : '';
+    // 가장 많이 한 게임. 개수가 같으면 모두 (더 최근에 한 순서로, 최대 3개)
+    let top = 0; cnt.forEach((c) => { if (c.n > top) top = c.n; });
+    return [...cnt].filter(([, c]) => c.n === top).sort((a, b) => (a[1].last < b[1].last ? 1 : -1)).slice(0, 3).map(([g]) => g);
   }
-  Community.mainBadge = () => { const g = mainGame(); return g ? gameName(g) : ''; };
+  /** 서버에는 '게임|게임' 한 줄로 저장 (20자 안에 들어가게) */
+  Community.mainBadge = () => { let names = mainGame().map(gameName); while (names.join('|').length > 20 && names.length > 1) names.pop(); return names.join('|'); };
 
   /** 테마 만들기 · 고치기. 색을 고르는 동안 화면에 바로 미리 보여 준다. */
   /** detailed: 0 기본 에디터, 1 S-에디터(세부 색 · 모양), 2 ML-에디터(S-에디터 + 레이아웃) */
