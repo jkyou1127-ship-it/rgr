@@ -1,7 +1,7 @@
 {
-  "versionCode": 60,
-  "versionName": "op60",
-  "build": "M 1.45",
+  "versionCode": 61,
+  "versionName": "op61",
+  "build": "1.46",
   "beta": false,
-  "notes": "카드 태그 엔트리 방식 4가지 랜덤"
+  "notes": "라이트 버전 삭제"
 }
