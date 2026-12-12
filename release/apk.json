@@ -1,7 +1,7 @@
 {
-  "versionCode": 53,
-  "versionName": "op53",
-  "build": "M 1.38",
+  "versionCode": 54,
+  "versionName": "op54",
+  "build": "1.39",
   "beta": false,
-  "notes": "미니게임 힐링 탭(카드 태그 · 닉네임 정하기), M 표시"
+  "notes": "주로 하는 게임 배지"
 }
