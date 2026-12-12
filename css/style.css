@@ -559,3 +559,44 @@ body.mg-open { overflow: hidden; }
 .mg-cats button span { font-family: var(--mono); font-size: .75rem; opacity: .7; }
 .mg-r, .mg-m { display: inline-grid; place-items: center; width: 1.25em; height: 1.25em; margin-right: 6px; font: 900 .75rem var(--mono); font-style: normal; background: var(--accent); color: var(--on-accent); border-radius: 3px; vertical-align: 1px; }
 .mg-m { background: transparent; color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+
+/* ---------- ML-에디터: 레이아웃 (js/theme.js paintAdv 가 data-l-* 를 붙인다) ---------- */
+:root[data-l-width="narrow"] main { max-width: 760px; }
+:root[data-l-width="wide"] main { max-width: 1320px; }
+:root[data-l-width="full"] main { max-width: none; }
+:root[data-l-density="compact"] main { padding: 10px 12px; }
+:root[data-l-density="compact"] .panel { padding-top: 10px; padding-bottom: 12px; }
+:root[data-l-density="compact"][data-shadow] .panel { margin-bottom: 8px; }
+:root[data-l-density="roomy"] main { padding: 30px 28px; }
+:root[data-l-density="roomy"] .panel { padding-top: 24px; padding-bottom: 30px; }
+:root[data-l-density="roomy"][data-shadow] .panel { margin-bottom: 22px; }
+:root[data-l-topbar="static"] .topbar { position: static; }
+/* 메뉴 표시: 아이콘 / 아이콘 + 글자 */
+:root[data-l-navlabel="icon"] .tabs .ni, :root[data-l-navlabel="icon"] .bottomnav .ni,
+:root[data-l-navlabel="both"] .tabs .ni, :root[data-l-navlabel="both"] .bottomnav .ni { display: inline; }
+:root[data-l-navlabel="icon"] .tabs .nl, :root[data-l-navlabel="icon"] .bottomnav .nl { display: none; }
+:root[data-l-navlabel="icon"] .tabs .ni, :root[data-l-navlabel="icon"] .bottomnav .ni { font-size: 1.15rem; }
+:root[data-l-navlabel="both"] .tabs .ni { margin-right: 5px; }
+:root[data-l-navlabel="both"] .bottomnav button { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+:root[data-l-navlabel="icon"] .tabs button, :root[data-l-navlabel="icon"] .bottomnav button { line-height: 1; }
+/* 메뉴 위치 */
+@media (max-width: 760px) {
+  :root[data-l-nav="top"] .topbar { flex-wrap: wrap; row-gap: 0; }
+  :root[data-l-nav="top"] .tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; margin-left: 0; width: 100%; scrollbar-width: none; }
+  :root[data-l-nav="top"] .tabs button { padding: 10px 10px 9px; white-space: nowrap; flex: 1 0 auto; }
+  :root[data-l-nav="top"] .bottomnav { display: none; }
+  :root[data-l-nav="top"] body { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+}
+@media (min-width: 761px) {
+  :root[data-l-nav="bottom"] .tabs { display: none; }
+  :root[data-l-nav="bottom"] .bottomnav { display: flex; justify-content: center; position: fixed; bottom: 0; left: 0; right: 0; z-index: 10; background: var(--bg); border-top: 1px solid var(--line); }
+  :root[data-l-nav="bottom"] .bottomnav button { padding: 14px 22px 12px; border-top: 2px solid transparent; margin-top: -1px; }
+  :root[data-l-nav="bottom"] .bottomnav button.on { color: var(--text); border-top-color: var(--text); font-weight: 700; }
+  :root[data-l-nav="bottom"] body { padding-bottom: 72px; }
+  :root[data-l-nav="side"] body { padding-left: 176px; }
+  :root[data-l-nav="side"] .tabs { position: fixed; top: 51px; left: 0; bottom: 0; width: 176px; flex-direction: column; flex-wrap: nowrap; gap: 0; margin: 0; padding: 12px 0; border-right: 1px solid var(--line); background: var(--bg); z-index: 9; align-self: auto; overflow-y: auto; }
+  :root[data-l-nav="side"] .tabs button { text-align: left; padding: 11px 18px; border-bottom: 0; border-left: 3px solid transparent; }
+  :root[data-l-nav="side"] .tabs button.on { border-left-color: var(--text); }
+  :root[data-l-nav="side"][data-l-topbar="static"] .tabs { top: 0; }
+  :root[data-l-nav="side"] .topbar { margin-left: -176px; }
+}

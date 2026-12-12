@@ -67,7 +67,16 @@ const Theme = (() => {
     font: ['default', 'mono', 'serif'],
     mark: ['thin', 'thick'],
     pattern: ['none', 'dots', 'grid', 'lines'],
+    /* ML-에디터 (레이아웃) */
+    nav: ['auto', 'top', 'bottom', 'side'],     // 메뉴 위치
+    navLabel: ['text', 'icon', 'both'],         // 메뉴 글자 · 아이콘
+    width: ['normal', 'narrow', 'wide', 'full'], // 내용 폭
+    density: ['normal', 'compact', 'roomy'],    // 간격
+    topbar: ['sticky', 'static'],               // 위쪽 바 고정
   };
+  /* 레이아웃 키 (기본값이면 칠하지 않는다). S-에디터로 고쳐도 남겨 둔다 */
+  const LAYOUT_KEYS = ['nav', 'navLabel', 'width', 'density', 'topbar', 'fontScale'];
+  const LAYOUT_DEFAULT = { nav: 'auto', navLabel: 'text', width: 'normal', density: 'normal', topbar: 'sticky' };
   function cleanAdv(a) {
     if (!a || typeof a !== 'object') return null;
     const out = {};
@@ -75,6 +84,8 @@ const Theme = (() => {
     for (const [k, list] of Object.entries(ADV_CHOICES)) if (list.includes(a[k])) out[k] = a[k];
     const r = Number(a.radius); if (Number.isFinite(r) && r >= 0 && r <= 20) out.radius = Math.round(r);
     const m = Number(a.markAlpha); if (Number.isFinite(m) && m >= 10 && m <= 100) out.markAlpha = Math.round(m);
+    const fs = Number(a.fontScale); if (Number.isFinite(fs) && fs >= 80 && fs <= 130 && Math.round(fs) !== 100) out.fontScale = Math.round(fs);
+    for (const [k, d] of Object.entries(LAYOUT_DEFAULT)) if (out[k] === d) delete out[k];
     return Object.keys(out).length ? out : null;
   }
   const SHADOWS = { none: 'none', soft: '0 2px 8px rgba(0,0,0,.18)', strong: '0 6px 18px rgba(0,0,0,.38)' };
@@ -93,6 +104,12 @@ const Theme = (() => {
     if (a.markAlpha != null) root.style.setProperty('--mark', `color-mix(in srgb, var(--accent) ${a.markAlpha}%, transparent)`); else root.style.removeProperty('--mark');
     if (a.font && a.font !== 'default') root.dataset.font = a.font; else delete root.dataset.font;
     if (a.pattern && a.pattern !== 'none') root.dataset.pattern = a.pattern; else delete root.dataset.pattern;
+    // 레이아웃 (ML-에디터): data-l-nav · data-l-navlabel · data-l-width · data-l-density · data-l-topbar, 글자 크기
+    for (const [k, d] of Object.entries(LAYOUT_DEFAULT)) {
+      const attr = `l${k[0].toUpperCase()}${k.slice(1).toLowerCase()}`;
+      if (a[k] && a[k] !== d) root.dataset[attr] = a[k]; else delete root.dataset[attr];
+    }
+    if (a.fontScale && a.fontScale !== 100) root.style.fontSize = `${a.fontScale}%`; else root.style.removeProperty('font-size');
   }
   /** 공유용 글자: 'BEATLOG-THEME:' + JSON */
   const MARK = 'BEATLOG-THEME:';

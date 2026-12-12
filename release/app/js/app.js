@@ -600,7 +600,7 @@
       { name: 'memo', label: '메모', type: 'textarea' },
       photoField(),
     ], r, (v) => {
-      if (r) Object.assign(r, v); else D.customRecords.push({ id: Store.uid(), game: state.recordsTab, ...v });
+      v.updated = today(); if (r) Object.assign(r, v); else D.customRecords.push({ id: Store.uid(), game: state.recordsTab, ...v });
       commit('기록을 저장했습니다');
     });
   }
@@ -637,7 +637,7 @@
       { name: 'memo', label: '메모', type: 'textarea', placeholder: '막히는 구간, 배속 등' },
       photoField(),
     ], x, (v) => {
-      if (x) Object.assign(x, v); else D.djmax.songs.push({ id: Store.uid(), ...v });
+      v.updated = today(); if (x) Object.assign(x, v); else D.djmax.songs.push({ id: Store.uid(), ...v });
       commit(v.goal != null && v.rate >= v.goal ? '목표 달성!' : '기록을 저장했습니다');
     });
   }
@@ -908,12 +908,14 @@
         <div class="row">
           <button class="btn sm primary" data-act="theme-make">+ 새 테마 만들기</button>
           <button class="btn sm" data-act="theme-make" data-s="1">S-에디터</button>
+          <button class="btn sm" data-act="theme-make" data-s="2">ML-에디터</button>
           ${th.skin && th.skin.startsWith('m_') ? `<button class="btn sm" data-act="theme-make" data-id="${esc(th.skin)}">지금 테마 고치기</button>
           <button class="btn sm" data-act="theme-make" data-id="${esc(th.skin)}" data-s="1">S-에디터로 고치기</button>
+          <button class="btn sm" data-act="theme-make" data-id="${esc(th.skin)}" data-s="2">ML-에디터로 고치기</button>
           <button class="btn sm" data-act="theme-share" data-id="${esc(th.skin)}">커뮤니티에 공유</button>
           <button class="btn sm ghost" data-act="theme-del" data-id="${esc(th.skin)}">지우기</button>` : ''}
         </div>
-        <p class="muted small">지금 보이는 색에서 시작해서 바탕 · 글자 · 형광펜 색을 골라 나만의 테마를 만들 수 있어요. <b>S-에디터</b>에서는 합격 · 실패 · 게임 색, 모서리 둥글기, 구분선, 그림자, 글꼴, 형광펜 굵기, 바탕 무늬까지 세세하게 바꿀 수 있어요. 만든 테마는 커뮤니티 <b>테마</b> 게시판에 올려 다른 사람과 나눌 수 있어요.</p>`}
+        <p class="muted small">지금 보이는 색에서 시작해서 바탕 · 글자 · 형광펜 색을 골라 나만의 테마를 만들 수 있어요. <b>S-에디터</b>에서는 합격 · 실패 · 게임 색, 모서리 둥글기, 구분선, 그림자, 글꼴, 형광펜 굵기, 바탕 무늬까지 세세하게 바꿀 수 있어요. <b>ML-에디터</b>는 S-에디터에 더해 메뉴 위치 · 메뉴 표시 · 내용 폭 · 간격 · 위쪽 바 · 글자 크기 같은 <b>레이아웃</b>까지 바꿔요. 만든 테마는 커뮤니티 <b>테마</b> 게시판에 올려 다른 사람과 나눌 수 있어요.</p>`}
       </section>
 
       ${Updater.isWeb() ? `<section class="panel">
@@ -1422,7 +1424,14 @@
     const g = GAME_LIST.find((x) => x.short === name);
     return `<span class="badge main-game ${g ? badgeClass(g.id) : 'custom'}" title="최근 30일 가장 많이 한 게임">${esc(name)}</span>`;
   };
-  /** 최근 30일 동안 기록이 가장 많은 게임 (기록 · 곡 기록 · 실패 기록 · 연습 메모 날짜 기준). 같으면 더 최근에 한 쪽 */
+  /** 기록을 마지막으로 한 날: 날짜 칸 · 마지막 저장(updated) · 만든 때(id 앞부분 = 만든 시각) 중 가장 늦은 날.
+   * 곡별 기록은 같은 기록을 고쳐 가며 쓰고, maimai 곡 기록은 날짜 칸이 없어서 이렇게 본다. */
+  const idDate = (id) => {
+    const t = parseInt(String(id || '').slice(0, 8), 36);
+    return t > 1.5e12 && t < 4e12 ? new Date(t + 9 * 3600e3).toISOString().slice(0, 10) : '';
+  };
+  const lastDay = (x) => [x.date, x.updated, x.created, idDate(x.id)].filter((d) => typeof d === 'string' && /^\d{4}-\d\d-\d\d/.test(d)).map((d) => d.slice(0, 10)).sort().pop() || '';
+  /** 최근 30일 동안 기록이 가장 많은 게임 (곡별 기록 · 단/래더 기록 · 실패 기록 · 연습 메모). 같으면 더 최근에 한 쪽 */
   function mainGame() {
     const cnt = new Map();
     const add = (game, date) => {
@@ -1432,13 +1441,13 @@
       cnt.set(game, c);
     };
     const dj = D.djmax || {};
-    [...(dj.ladder || []), ...(dj.missions || []), ...(dj.songs || [])].forEach((x) => add('djmax', x.date));
+    [...(dj.ladder || []), ...(dj.missions || []), ...(dj.songs || [])].forEach((x) => add('djmax', lastDay(x)));
     const sv = D.sdvx || {};
-    [...(sv.attempts || []), ...(sv.songs || [])].forEach((x) => add(x.platform && x.platform !== 'arcade' ? 'sdvxpc' : 'sdvx', x.date));
-    ((D.maimai || {}).songs || []).forEach((x) => add('maimai', x.date));
-    (D.customRecords || []).forEach((x) => add(x.game, x.date));
-    (D.fails || []).forEach((x) => add(x.game, x.date));
-    (D.memos || []).forEach((x) => add(x.game, x.date || x.created));
+    [...(sv.attempts || []), ...(sv.songs || [])].forEach((x) => add(x.platform && x.platform !== 'arcade' ? 'sdvxpc' : 'sdvx', lastDay(x)));
+    ((D.maimai || {}).songs || []).forEach((x) => add('maimai', lastDay(x)));
+    (D.customRecords || []).forEach((x) => add(x.game, lastDay(x)));
+    (D.fails || []).forEach((x) => add(x.game, lastDay(x)));
+    (D.memos || []).forEach((x) => add(x.game, lastDay(x)));
     let best = null;
     cnt.forEach((c, g) => { if (!best || c.n > best[1].n || (c.n === best[1].n && c.last > best[1].last)) best = [g, c]; });
     return best ? best[0] : '';
@@ -1446,7 +1455,9 @@
   Community.mainBadge = () => { const g = mainGame(); return g ? gameName(g) : ''; };
 
   /** 테마 만들기 · 고치기. 색을 고르는 동안 화면에 바로 미리 보여 준다. */
+  /** detailed: 0 기본 에디터, 1 S-에디터(세부 색 · 모양), 2 ML-에디터(S-에디터 + 레이아웃) */
   function themeForm(id, detailed) {
+    const ml = detailed === 2;
     const before = Theme.current;
     const base = id ? Theme.all().find((x) => x.id === id) : Theme.snapshot();
     const adv0 = { ...Theme.snapshot().adv, ...(base && base.adv) };
@@ -1472,13 +1483,27 @@
       S('a_font', '글꼴', [['default', '기본'], ['mono', '고정폭'], ['serif', '명조']]),
       S('a_mark', '형광펜 굵기', [['default', '기본'], ['thin', '얇게'], ['thick', '굵게']]),
       { name: 'a_markAlpha', label: '형광펜 진하기', type: 'range', min: 10, max: 100, step: 5, unit: '%', half: true },
+      ...(ml ? [
+        { type: 'section', name: '_s5', label: '레이아웃 (ML)' },
+        S('a_nav', '메뉴 위치', [['auto', '자동 (PC 위 · 폰 아래)'], ['top', '항상 위'], ['bottom', '항상 아래'], ['side', '왼쪽 옆 (PC)']]),
+        S('a_navLabel', '메뉴 표시', [['text', '글자'], ['icon', '아이콘'], ['both', '아이콘 + 글자']]),
+        S('a_width', '내용 폭 (PC)', [['normal', '보통'], ['narrow', '좁게'], ['wide', '넓게'], ['full', '화면 가득']]),
+        S('a_density', '간격', [['normal', '보통'], ['compact', '촘촘하게'], ['roomy', '넉넉하게']]),
+        S('a_topbar', '위쪽 바', [['sticky', '위에 고정'], ['static', '같이 스크롤']]),
+        { name: 'a_fontScale', label: '글자 크기', type: 'range', min: 80, max: 130, step: 5, unit: '%', half: true },
+      ] : []),
     ] : [];
+    const LAYOUT = ['nav', 'navLabel', 'width', 'density', 'topbar', 'fontScale'];
     const init = { ...base };
     if (detailed) {
       for (const k of ['ok', 'ng', 'track', 'djmax', 'sdvx', 'maimai', 'custom']) init['a_' + k] = adv0[k] || '#808080';
       init.a_radius = adv0.radius ?? 0; init.a_rule = adv0.rule || 'dashed'; init.a_shadow = adv0.shadow || 'none';
       init.a_pattern = adv0.pattern || 'none'; init.a_font = adv0.font || 'default'; init.a_mark = adv0.mark || 'default';
       init.a_markAlpha = adv0.markAlpha ?? 100;
+      if (ml) {
+        init.a_nav = adv0.nav || 'auto'; init.a_navLabel = adv0.navLabel || 'text'; init.a_width = adv0.width || 'normal';
+        init.a_density = adv0.density || 'normal'; init.a_topbar = adv0.topbar || 'sticky'; init.a_fontScale = adv0.fontScale ?? 100;
+      }
     }
     /* 폼 값 → 테마 (S-에디터가 아니면 원래 있던 세부 설정을 그대로 둔다) */
     const toTheme = (v) => {
@@ -1490,11 +1515,15 @@
       if (a.mark === 'default') delete a.mark;
       a.radius = Number(a.radius); a.markAlpha = Number(a.markAlpha);
       if (a.markAlpha === 100) delete a.markAlpha;
+      if (ml) a.fontScale = Number(a.fontScale);
+      // S-에디터로 고치면 레이아웃(ML-에디터에서 정한 것)은 그대로 둔다
+      else if (base && base.adv) for (const k of LAYOUT) if (base.adv[k] != null) a[k] = base.adv[k];
       t.adv = a;
       return t;
     };
     const all = fields.concat(ADV);
-    openForm(detailed ? (id ? 'S-에디터 · 테마 고치기' : 'S-에디터 · 새 테마') : id ? '테마 고치기' : '새 테마 만들기', all, init, (v) => {
+    const edName = ml ? 'ML-에디터' : 'S-에디터';
+    openForm(detailed ? (id ? `${edName} · 테마 고치기` : `${edName} · 새 테마`) : id ? '테마 고치기' : '새 테마 만들기', all, init, (v) => {
       try { Theme.saveMine(toTheme(v), id); Theme.set({ skinAccent: '' }); render(); toast('테마를 저장했어요'); } catch (e) { toast(e.message); }
     });
     // 미리 보기: 고르는 값을 바로 화면에 칠한다. 취소하면 되돌린다.
@@ -2039,7 +2068,7 @@
     'mg-open': (el) => MiniGames.open(el.dataset.game),
     'mg-cat': (el) => { state.mgCat = el.dataset.cat; render(); },
     'theme-skin': (el) => { Theme.set({ skin: el.dataset.skin, skinAccent: '' }); render(); },
-    'theme-make': (el) => themeForm(el.dataset.id, el.dataset.s === '1'),
+    'theme-make': (el) => themeForm(el.dataset.id, Number(el.dataset.s || 0)),
     'theme-del': (el) => { const t = Theme.all().find((x) => x.id === el.dataset.id); if (t) confirmDelete(t.name, () => { Theme.removeMine(t.id); render(); }); },
     'theme-share': (el) => { const t = Theme.all().find((x) => x.id === el.dataset.id); if (t) postForm({ category: 'theme', title: t.name, theme: t }); },
     'theme-get': (el) => {
@@ -2164,7 +2193,7 @@
       { name: 'memo', label: '메모', type: 'textarea', placeholder: '막히는 구간, 하이스피드 등' },
       photoField(),
     ], r || { platform: svPlat() }, (v) => {
-      if (r) Object.assign(r, v); else sv().songs.push({ id: Store.uid(), ...v });
+      v.updated = today(); if (r) Object.assign(r, v); else sv().songs.push({ id: Store.uid(), ...v });
       commit(`${svGrade(v.score)} 기록을 저장했습니다`);
     });
   }
@@ -2180,7 +2209,7 @@
       { name: 'memo', label: '메모', type: 'textarea', placeholder: '막히는 구간, 손배치 등' },
       photoField(),
     ], s, (v) => {
-      if (s) Object.assign(s, v); else D.maimai.songs.push({ id: Store.uid(), ...v });
+      v.updated = today(); if (s) Object.assign(s, v); else D.maimai.songs.push({ id: Store.uid(), ...v });
       commit(`${maiRank(v.achievement)} 기록을 저장했습니다`);
     });
   }
