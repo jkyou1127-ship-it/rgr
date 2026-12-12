@@ -1,7 +1,7 @@
 {
-  "versionCode": 67,
-  "versionName": "op67",
-  "build": "M 1.52",
+  "versionCode": 69,
+  "versionName": "op69",
+  "build": "M 1.54",
   "beta": false,
-  "notes": "M 1.52 엔트리 방식 번갈아"
+  "notes": "M 1.54 AM.PASS, 마우스 포인터"
 }
