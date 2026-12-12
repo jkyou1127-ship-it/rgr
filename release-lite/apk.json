@@ -1,7 +1,7 @@
 {
-  "versionCode": 59,
-  "versionName": "op59",
-  "build": "M 1.44",
+  "versionCode": 60,
+  "versionName": "op60",
+  "build": "M 1.45",
   "beta": false,
-  "notes": "미니게임 패턴 기억하기"
+  "notes": "카드 태그 엔트리 방식 4가지 랜덤"
 }
