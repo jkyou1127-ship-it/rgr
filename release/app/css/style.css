@@ -717,3 +717,6 @@ body.mg-open { overflow: hidden; }
 .mg-card-reader[data-rd="ea"] .mg-card-card .mg-card-logo, .mg-card-reader[data-rd="aime"] .mg-card-card .mg-card-logo { left: auto; right: 8%; top: 10%; bottom: auto; }
 .mg-card-holo { right: auto; left: 8%; top: auto; bottom: 30%; width: 16px; height: 16px; }
 .mg-card-chip { display: none; }
+/* 리더기 로고(e-amusement · Aime)와 안내 문구가 겹치지 않게: 로고는 위, 문구는 맨 아래 */
+.mg-card-reader .mg-rd-mark { bottom: 32px; }
+.mg-card-reader .mg-hold-text { bottom: 9px; }
