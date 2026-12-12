@@ -516,9 +516,34 @@ body.mg-open { overflow: hidden; }
 .mg-stop-zone.ok { background: color-mix(in srgb, var(--ok) 45%, transparent); border-color: var(--ok); }
 .mg-stop-zone.bad { background: color-mix(in srgb, var(--ng) 45%, transparent); border-color: var(--ng); }
 .mg-stop-bar { top: 8px; bottom: 30px; width: 5px; transform: translateX(-50%); background: var(--text); }
-.mg-dots { position: relative; width: min(100%, 460px); height: 220px; border: 1.5px solid var(--text); background: var(--surface); }
-.mg-dots i { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: var(--text); transform: translate(-50%, -50%); }
-.mg-count button { padding: 16px 4px; font-weight: 700; }
+.mg-name-goal { font: 900 1.6rem var(--mono); letter-spacing: .3em; color: var(--accent); min-height: 2rem; }
+.mg-name { display: flex; gap: 5px; justify-content: center; flex-wrap: nowrap; font: 900 1.6rem var(--mono); min-height: 7rem; align-items: center; }
+.mg-name span { min-width: 1.15em; text-align: center; border-bottom: 3px solid var(--line, var(--text-2)); color: var(--text-2); }
+.mg-name span.done { color: var(--text); border-color: var(--accent); }
+.mg-name span.small { font-size: 1.1rem; padding: 0 6px; }
+.mg-name span.cur { display: flex; flex-direction: column; color: var(--text); border-color: var(--text); }
+.mg-name span.cur i { font-style: normal; font-size: 1rem; opacity: .35; }
+.mg-name.bad { animation: mgShake .25s; }
+@keyframes mgShake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.mg-name-pad { display: flex; gap: 8px; width: min(100%, 400px); }
+.mg-name-pad button { flex: 1; padding: 16px 4px; border: 2px solid var(--text); background: var(--surface); color: var(--text); font: 800 1.1rem var(--mono); border-radius: var(--radius); cursor: pointer; touch-action: manipulation; }
+.mg-name-pad button:disabled { opacity: .5; cursor: default; }
+.mg-name-pad button[data-k="ok"] { flex: 1.6; border-color: var(--accent); }
+.mg-card-reader { position: relative; width: min(100%, 300px); height: 200px; border: 2px solid var(--text); border-radius: 14px; background: var(--surface-2, var(--surface)); touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; overflow: hidden; }
+.mg-card-reader i { position: absolute; }
+.mg-card-lamp { top: 18px; left: 50%; transform: translateX(-50%); width: 60%; height: 10px; border-radius: 5px; background: color-mix(in srgb, var(--text-2) 40%, transparent); transition: background .05s; }
+.mg-card-card { left: 50%; top: 210px; transform: translateX(-50%); width: 62%; height: 110px; border-radius: 10px; background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 40%, #000)); box-shadow: 0 4px 12px rgba(0,0,0,.4); transition: top .08s; }
+.mg-card-reader[data-state="on"] .mg-card-lamp { background: #3b82f6; box-shadow: 0 0 16px #3b82f6; }
+.mg-card-reader[data-state="read"] .mg-card-lamp { background: #3b82f6; animation: mgBlink .15s infinite alternate; }
+.mg-card-reader[data-state="beep"] .mg-card-lamp { background: var(--ok); box-shadow: 0 0 18px var(--ok); }
+.mg-card-reader[data-state="fail"] .mg-card-lamp { background: var(--ng); }
+.mg-card-reader[data-state="read"] .mg-card-card, .mg-card-reader[data-state="beep"] .mg-card-card { top: 50px; }
+@keyframes mgBlink { to { opacity: .35; } }
+.mg-card-screen { width: min(100%, 300px); min-height: 92px; border: 1.5px solid var(--text); background: #000; color: #e8f1ff; font-family: var(--mono); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 10px; text-align: center; border-radius: 6px; }
+.mg-card-screen small { letter-spacing: .3em; color: #7fb2ff; }
+.mg-card-screen b { font-size: 1.5rem; letter-spacing: .12em; }
+.mg-card-screen span { font-size: .8rem; }
+.mg-name-pad button { padding: 14px 2px; }
 .mg-pitch { display: flex; gap: 10px; width: min(100%, 460px); }
 .mg-pitch button { flex: 1; padding: 22px 8px; border: 2px solid var(--text); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; border-radius: var(--radius); }
 .mg-pitch button:disabled { opacity: .6; cursor: default; }
@@ -532,4 +557,5 @@ body.mg-open { overflow: hidden; }
 .mg-colors button.bad { animation: mg-wrong .25s; }
 .mg-cats { margin-bottom: 4px; }
 .mg-cats button span { font-family: var(--mono); font-size: .75rem; opacity: .7; }
-.mg-r { display: inline-grid; place-items: center; width: 1.25em; height: 1.25em; margin-right: 6px; font: 900 .75rem var(--mono); font-style: normal; background: var(--accent); color: var(--on-accent); border-radius: 3px; vertical-align: 1px; }
+.mg-r, .mg-m { display: inline-grid; place-items: center; width: 1.25em; height: 1.25em; margin-right: 6px; font: 900 .75rem var(--mono); font-style: normal; background: var(--accent); color: var(--on-accent); border-radius: 3px; vertical-align: 1px; }
+.mg-m { background: transparent; color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }

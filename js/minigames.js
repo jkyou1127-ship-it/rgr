@@ -4,10 +4,11 @@
  *   tap   — 마우스 연타: 10초 동안 몇 번 누르나. 초당 횟수(CPS)도 보여 준다.
  *   리듬게임 4종: copy(리듬 따라 치기) · trill(트릴 연타) · hold(롱노트 떼기) · speed(하이스피드 맞추기)
  *   그 밖에: circle(원 그리기) · knob(막대 따라가기) · pitch(음높이 비교) · color(글자 색 맞히기)
- *            stop(타이밍 멈추기) · count(점 개수 세기)
+ *            stop(타이밍 멈추기)
+ *   힐링(점수 없음): name(닉네임 정하기) · card(카드 태그)
  *   (knob 은 예전 '노브 따라가기'. 기록이 이어지게 id 는 그대로 둔다)
  *
- * 최고 기록은 기록(Store.data.minigames)에 남고, 로그인하면 계정으로 동기화된다. 반응 속도는 낮을수록, 나머지는 높을수록 좋다.
+ * 최고 기록은 기록(Store.data.minigames)에 남고, 로그인하면 계정으로 동기화된다. 반응 속도 · 글자 색은 낮을수록, 나머지는 높을수록 좋다.
  */
 const MiniGames = (() => {
   /* 최고 기록은 기록(Store.data.minigames)에 둬서 로그인하면 계정으로 동기화된다 (js/store.js 의 mergeMinigames) */
@@ -29,12 +30,14 @@ const MiniGames = (() => {
     if (id === 'circle') return `최고 ${Number(b.score).toFixed(1)}%`;
     if (id === 'knob') return `최고 ${b.score}% 붙음`;
     if (id === 'stop') return `최고 ${b.score}단계`;
-    if (id === 'count') return `최고 ${b.score}/10`;
+    if (id === 'name') return b.nick ? `내 닉네임 ${b.nick}` : '아직 안 정했어요';
+    if (id === 'card') return `지금까지 ${b.score}번 태그`;
     if (id === 'pitch') return `최고 ${b.score}문제 · ${b.cents || '-'}센트`;
     if (id === 'color') return `최고 ${(b.score / 1000).toFixed(2)}초`;
     return id === 'react' ? `최고 ${b.score}ms` : `최고 ${b.score}번 · ${b.cps} CPS`;
   };
 
+  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
   /* ---------- 화면 틀 ---------- */
@@ -788,62 +791,99 @@ const MiniGames = (() => {
   }
 
   /* =========================================================
-   * 12. 점 개수 세기: 점이 잠깐 떴다 사라진다. 몇 개였는지 고른다. 10문제
+   * 힐링: 점수 경쟁 없이 오락실에서 하던 걸 그냥 해 보는 것
+   *   name — 닉네임 정하기: 랭킹 등록 화면처럼 글자를 돌려 내 오락실 닉네임을 정한다 (score 에 정한 시각을 넣어 동기화 때 최신이 남게)
+   *   card — 카드 태그: 리더기에 카드를 대면 '삑' 하고 환영 화면. score 는 누적 태그 횟수
    * ========================================================= */
-  function count() {
-    const N = 10;
-    const root = shell('점 개수 세기', `
+  const arcadeName = () => { const r = best('name'); return r && r.nick ? r.nick : ''; };
+  function name() {
+    const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-* ';
+    const MAX = 8;
+    const root = shell('닉네임 정하기', `
       <div class="mg-center">
-        <p class="mg-help">점이 <b>잠깐</b> 나왔다 사라져요. 몇 개였는지 고르세요. ${N}문제, 갈수록 많아지고 빨리 사라져요. 키보드 <b>1 2 3 4</b>.</p>
-        <div class="mg-tapstat"><span><b data-v="n">0</b>/${N}</span><span>맞힘 <b data-v="ok">0</b></span></div>
-        <div class="mg-dots" data-v="dots"></div>
-        <div class="mg-pitch mg-count">${[0, 1, 2, 3].map((i) => `<button data-o="${i}" disabled>-</button>`).join('')}</div>
-        <div class="row mg-opts"><button class="btn primary" data-mg="go">시작</button></div>
+        <p class="mg-help">오락실 랭킹 등록 화면처럼 내 닉네임을 정해요. 시간 제한 없어요.<br><b>▲ ▼</b> 글자 돌리기 · <b>◀ ▶</b> 칸 옮기기 · <b>확인</b> 저장 (키보드 ↑ ↓ ← → / 글자 바로 쳐도 돼요 / Enter)</p>
+        <div class="mg-name-goal">ENTER YOUR NAME</div>
+        <div class="mg-name" data-v="slots"></div>
+        <div class="mg-name-pad"><button data-k="left">◀</button><button data-k="up">▲</button><button data-k="down">▼</button><button data-k="right">▶</button><button data-k="ok">확인</button></div>
         <p class="mg-out"></p>
-        <p class="mg-best small muted">${bestText('count')}</p>
+        <p class="mg-best small muted">${bestText('name')}</p>
       </div>`);
-    const v = (k) => root.querySelector(`[data-v="${k}"]`);
-    const dots = v('dots'); const out = root.querySelector('.mg-out'); const go = root.querySelector('[data-mg="go"]');
-    const btns = [...root.querySelectorAll('[data-o]')];
-    let i = 0; let ok = 0; let ans = 0; let opts = []; let open = false; let tm = 0;
-    function show() {
-      const k = i + 1;
-      ans = 5 + Math.floor(k * 1.5) + Math.floor(Math.random() * 4);
-      const pts = [];
-      while (pts.length < ans) {
-        const p = [6 + Math.random() * 88, 8 + Math.random() * 84];
-        if (pts.every((q) => Math.hypot(q[0] - p[0], (q[1] - p[1]) * 0.6) > 8)) pts.push(p);
+    const slotsEl = root.querySelector('[data-v="slots"]'); const out = root.querySelector('.mg-out');
+    const now = (arcadeName() || 'AAA').padEnd(MAX, ' ').slice(0, MAX);
+    const chars = [...now].map((c) => Math.max(0, ABC.indexOf(c)));
+    let pos = 0;
+    const L = ABC.length;
+    const show = (i) => (ABC[i] === ' ' ? '·' : ABC[i]);
+    function draw() {
+      slotsEl.innerHTML = chars.map((c, i) => (i === pos
+        ? `<span class="cur"><i>${show((c + L - 1) % L)}</i><b>${show(c)}</b><i>${show((c + 1) % L)}</i></span>`
+        : `<span class="${ABC[c] === ' ' ? '' : 'done'}">${show(c)}</span>`)).join('');
+    }
+    function key(k) {
+      if (k === 'up') { chars[pos] = (chars[pos] + L - 1) % L; click(0, 'low'); }
+      else if (k === 'down') { chars[pos] = (chars[pos] + 1) % L; click(0, 'low'); }
+      else if (k === 'left') { pos = (pos + MAX - 1) % MAX; click(0, 'mid'); }
+      else if (k === 'right') { pos = (pos + 1) % MAX; click(0, 'mid'); }
+      else if (k === 'ok') {
+        const nick = chars.map((c) => ABC[c]).join('').trim().replace(/\s+/g, ' ');
+        if (!nick) { out.textContent = '한 글자는 넣어 주세요'; return; }
+        Store.data.minigames = { ...(Store.data.minigames || {}), name: { score: Date.now(), nick, at: Date.now() } };
+        Store.save();
+        tone(0, 1046, 0.12); tone(0.12, 1568, 0.25);
+        out.innerHTML = `<b>${esc(nick)}</b> 으로 등록했어요 ✨ 카드 태그 하면 이 이름으로 맞아 줘요`;
+        root.querySelector('.mg-best').textContent = bestText('name');
+        return;
       }
-      dots.innerHTML = pts.map(([px, py]) => `<i style="left:${px}%;top:${py}%"></i>`).join('');
-      const set = new Set([ans]);
-      while (set.size < 4) { const d = ans + (Math.floor(Math.random() * 7) - 3); if (d > 0) set.add(d); }
-      opts = [...set].sort((a, b) => a - b);
-      btns.forEach((b, j) => { b.textContent = `${j + 1}) ${opts[j]}개`; b.disabled = true; b.classList.remove('ok', 'bad'); });
-      tm = setTimeout(() => { dots.innerHTML = ''; open = true; btns.forEach((b) => { b.disabled = false; }); }, Math.max(350, 900 - k * 55));
+      draw();
     }
-    function pick(j) {
-      if (!open) return;
-      open = false;
-      btns.forEach((b) => { b.disabled = true; });
-      const good = opts[j] === ans;
-      btns[j].classList.add(good ? 'ok' : 'bad');
-      if (!good) btns[opts.indexOf(ans)].classList.add('ok');
-      if (good) ok++;
-      i++; v('n').textContent = String(i); v('ok').textContent = String(ok);
-      out.textContent = good ? '맞았어요!' : `${ans}개였어요`;
-      if (i < N) { tm = setTimeout(show, 800); return; }
-      const isBest = saveBest('count', { score: ok });
-      out.innerHTML = `<b>${ok}/${N}</b> 맞혔어요 · ${ok >= 9 ? '눈이 카메라 📸' : ok >= 6 ? '좋아요' : '점이 너무 빨랐어요'}${isBest ? ' · <b>최고 기록!</b>' : ''}`;
-      root.querySelector('.mg-best').textContent = bestText('count');
-      go.textContent = '다시 하기'; go.hidden = false;
+    root.querySelectorAll('[data-k]').forEach((b) => b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); audio(); key(b.dataset.k); }));
+    const kd = (ev) => {
+      const m = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok' }[ev.key];
+      if (m) { ev.preventDefault(); key(m); return; }
+      const c = ev.key.length === 1 ? ev.key.toUpperCase() : '';
+      if (c && ABC.includes(c) && !ev.ctrlKey && !ev.metaKey && !ev.altKey) { ev.preventDefault(); chars[pos] = ABC.indexOf(c); if (pos < MAX - 1) pos++; click(0, 'low'); draw(); }
+      else if (ev.key === 'Backspace') { ev.preventDefault(); chars[pos] = L - 1; if (pos > 0) pos--; draw(); }
+    };
+    document.addEventListener('keydown', kd);
+    draw();
+    cur = { root, stop() { document.removeEventListener('keydown', kd); } };
+  }
+
+  function card() {
+    const HELLO = ['오늘도 즐겜하세요', '크레딧 1', '좋은 판 되세요', '어서 오세요', '오늘은 풀콤 각', '손 풀고 가요', '물 한 잔 하고 해요', '오늘의 운세: 대박'];
+    const root = shell('카드 태그', `
+      <div class="mg-center">
+        <p class="mg-help">리더기에 카드를 대 보세요. 화면을 누르거나 <b>Space</b>. 그냥 기분 좋은 그 삑 소리예요 (소리 나요)</p>
+        <div class="mg-card-reader" data-state="idle"><i class="mg-card-lamp"></i><i class="mg-card-card"></i><b class="mg-hold-text">카드를 대 주세요</b></div>
+        <div class="mg-card-screen" data-v="screen"><span class="muted">PLEASE TOUCH YOUR CARD</span></div>
+        <p class="mg-best small muted">${bestText('card')}</p>
+      </div>`);
+    const rd = root.querySelector('.mg-card-reader'); const text = root.querySelector('.mg-hold-text');
+    const scr = root.querySelector('[data-v="screen"]');
+    let tm = 0;
+    function tag() {
+      if (rd.dataset.state === 'read') return;
+      audio(); clearTimeout(tm);
+      rd.dataset.state = 'read'; text.hidden = true;
+      scr.innerHTML = '<span class="muted">READING…</span>';
+      tm = setTimeout(() => {
+        rd.dataset.state = 'beep';
+        tone(0, 1760, 0.14);
+        const n = ((best('card') || {}).score || 0) + 1;
+        Store.data.minigames = { ...(Store.data.minigames || {}), card: { score: n, at: Date.now() } };
+        Store.save();
+        const nick = arcadeName();
+        scr.innerHTML = `<small>WELCOME</small><b>${esc(nick || 'GUEST')}</b><span>${n}번째 태그 · ${HELLO[Math.floor(Math.random() * HELLO.length)]}</span>${nick ? '' : '<span class="muted small">닉네임 정하기에서 이름을 정하면 불러 줘요</span>'}`;
+        root.querySelector('.mg-best').textContent = bestText('card');
+        tm = setTimeout(() => { rd.dataset.state = 'idle'; text.textContent = '다시 대 보기'; text.hidden = false; }, 1400);
+      }, 450 + Math.random() * 350);
     }
-    btns.forEach((b, j) => b.addEventListener('click', () => pick(j)));
-    go.addEventListener('click', () => { i = 0; ok = 0; out.textContent = ''; v('n').textContent = '0'; v('ok').textContent = '0'; go.hidden = true; show(); });
-    const kd = (ev) => { const j = ['1', '2', '3', '4'].indexOf(ev.key); if (j >= 0 && open) { ev.preventDefault(); pick(j); } };
+    rd.addEventListener('pointerdown', (ev) => { ev.preventDefault(); tag(); });
+    const kd = (ev) => { if (ev.key === ' ' && !ev.repeat) { ev.preventDefault(); tag(); } };
     document.addEventListener('keydown', kd);
     cur = { root, stop() { clearTimeout(tm); document.removeEventListener('keydown', kd); } };
   }
 
-  const GAMES = { react, tap, copy, trill, hold, speed, circle, knob, pitch, color, stop, count };
+  const GAMES = { react, tap, copy, trill, hold, speed, circle, knob, pitch, color, stop, name, card };
   return { open(id) { if (GAMES[id]) GAMES[id](); }, close, best: bestText };
 })();
