@@ -33,7 +33,7 @@ const MiniGames = (() => {
     if (id === 'stop') return `최고 ${b.score}단계`;
     if (id === 'simon') return `최고 ${b.score}단계`;
     if (id === 'name') return b.nick ? `내 닉네임 ${b.nick}` : '아직 안 정했어요';
-    if (id === 'card') return `지금까지 ${b.score}번 태그`;
+    if (id === 'card') return `지금까지 ${b.score}번 엔트리`;
     if (id === 'pitch') return `최고 ${b.score}문제 · ${b.cents || '-'}센트`;
     if (id === 'color') return `최고 ${(b.score / 1000).toFixed(2)}초`;
     return id === 'react' ? `최고 ${b.score}ms` : `최고 ${b.score}번 · ${b.cps} CPS`;
@@ -616,8 +616,8 @@ const MiniGames = (() => {
     o.type = 'triangle'; o.frequency.value = freq;
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(0.25, t + 0.02);
-    g.gain.setValueAtTime(0.25, t + dur - 0.08);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.gain.setValueAtTime(0.25, t + Math.max(0.025, dur - 0.08)); // 짧은 소리(삑)도 시간이 앞뒤로 꼬이지 않게
+    g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.04, dur));
     o.connect(g).connect(a.destination);
     o.start(t); o.stop(t + dur + 0.02);
   }
@@ -875,50 +875,116 @@ const MiniGames = (() => {
     cur = { root, stop() { document.removeEventListener('keydown', kd); } };
   }
 
+  /* 리듬게임 엔트리 방식 4가지. 엔트리할 때마다 랜덤으로 바뀐다 (리더기 모양 · 카드/폰 · 화면 흐름 · 소리)
+   *   ea   — e-amusement 같은 방식: 카드 터치 → 접속 → 비밀번호 4자리 → 로그인
+   *   aime — Aime 같은 방식: 카드 터치 → 데이터 불러오기 → 로그인 (비밀번호 없음, 칭호가 나옴)
+   *   nfc  — 스마트폰 NFC 터치
+   *   qr   — 스마트폰 QR 코드를 리더에 보여 주기 */
+  const ENTRY_STYLES = {
+    ea: { label: 'e-amusement', mark: 'e-amusement', idleKo: '카드를 터치해 주세요', idle: 'PLEASE TOUCH YOUR CARD', head: 'ENTRY', detect: 'CARD DETECTED', conn: 'CONNECTING TO SERVER', pin: true, done: 'LOGIN COMPLETE', beep: [[1760, 0.1]] },
+    aime: { label: 'Aime', mark: 'Aime', idleKo: '카드를 리더에 대 주세요', idle: 'カードをタッチしてください', head: 'AIME', detect: '카드를 읽는 중', conn: '플레이어 데이터를 불러오는 중', pin: false, done: '로그인 완료', beep: [[1319, 0.07], [1760, 0.1]] },
+    nfc: { label: 'NFC', mark: 'NFC', idleKo: '스마트폰을 터치해 주세요', idle: 'TOUCH YOUR SMARTPHONE', head: 'MOBILE', detect: '스마트폰 인식', conn: '본인 확인 중', pin: false, done: 'MOBILE LOGIN', beep: [[1568, 0.06], [1568, 0.06]] },
+    qr: { label: 'QR', mark: 'QR', idleKo: 'QR코드를 보여 주세요', idle: 'SHOW YOUR QR CODE', head: 'QR ENTRY', detect: 'QR CODE SCANNED', conn: '서버 접속 중', pin: false, done: 'QR LOGIN', beep: [[2093, 0.12]] },
+  };
   function card() {
-    const HELLO = ['오늘도 즐겜하세요', '크레딧 1', '좋은 판 되세요', '어서 오세요', '오늘은 풀콤 각', '손 풀고 가요', '물 한 잔 하고 해요', '오늘의 운세: 대박'];
+    const HELLO = ['오늘도 즐겜하세요', '좋은 판 되세요', '손 풀고 가요', '물 한 잔 하고 해요', '오늘의 운세: 대박', '오늘은 풀콤 각'];
+    const TITLES = ['리듬의 지배자', '막노트 수집가', '새벽 오락실러', '풀콤 도전자', '손가락 체조 중', '오늘도 연습 중'];
     const root = shell('카드 태그', `
       <div class="mg-center">
-        <p class="mg-help">리더기에 카드를 대 보세요. 화면을 누르거나 <b>Space</b>. 그냥 기분 좋은 그 삑 소리예요 (소리 나요)</p>
-        <div class="mg-card-reader" data-state="idle"><i class="mg-card-lamp"></i><i class="mg-card-scan"></i><i class="mg-card-ring"></i><i class="mg-card-card"><i class="mg-card-chip"></i><i class="mg-card-logo">BEATLOG</i></i><b class="mg-hold-text">카드를 대 주세요</b></div>
-        <div class="mg-card-screen" data-v="screen"><span class="muted blink">PLEASE TOUCH YOUR CARD</span></div>
+        <p class="mg-help">진짜 리듬게임 <b>엔트리</b>처럼: 리더기에 <b>터치</b>하면 접속하고 로그인해요. 리더기 · 방식(e-amusement · Aime · NFC · QR)은 <b>할 때마다 랜덤</b>이에요. 화면을 누르거나 <b>Space</b>로 터치해요. (소리 나요)</p>
+        <div class="mg-card-reader" data-state="idle" data-rd="ea"><i class="mg-card-lamp"></i><i class="mg-rd-mark"></i><i class="mg-card-scan"></i><i class="mg-card-ring"></i><i class="mg-card-card"><i class="mg-card-chip"></i><i class="mg-card-logo">BEATLOG</i></i><b class="mg-hold-text">카드를 터치해 주세요</b></div>
+        <div class="mg-card-screen" data-v="screen"></div>
+        <div class="mg-pin" data-v="pin" hidden>${[1, 2, 3, 4, 5, 6, 7, 8, 9, '←', 0, 'OK'].map((k) => `<button data-k="${k}">${k}</button>`).join('')}</div>
         <p class="mg-best small muted">${bestText('card')}</p>
       </div>`);
-    const rd = root.querySelector('.mg-card-reader'); const text = root.querySelector('.mg-hold-text');
-    const scr = root.querySelector('[data-v="screen"]');
-    let tm = 0;
-    function tag() {
-      if (rd.dataset.state === 'read') return;
-      audio(); clearTimeout(tm);
-      rd.dataset.state = 'read'; text.hidden = true;
-      scr.classList.remove('on'); scr.innerHTML = '<span class="muted">READING<i class="dots"></i></span>';
-      click(0, 'low');
-      tm = setTimeout(() => {
-        rd.dataset.state = 'beep';
-        tone(0, 1760, 0.14);
-        const n = ((best('card') || {}).score || 0) + 1;
-        Store.data.minigames = { ...(Store.data.minigames || {}), card: { score: n, at: Date.now() } };
-        Store.save();
-        const nick = arcadeName() || 'GUEST';
-        const milestone = n === 1 || n % 10 === 0;
-        // 연출: 화면이 켜지듯 → WELCOME → 이름이 한 글자씩 → 인사. 첫 태그 · 10번마다 축하
-        scr.innerHTML = `<small>WELCOME</small><b data-v="nick"></b><span class="hello"></span>${arcadeName() ? '' : '<span class="muted small hello">닉네임 정하기에서 이름을 정하면 불러 줘요</span>'}`;
-        void scr.offsetWidth; scr.classList.add('on');
-        const nEl = scr.querySelector('[data-v="nick"]');
-        [...nick].forEach((ch, i) => { tm = setTimeout(() => { nEl.textContent += ch; click(0, 'high'); }, 260 + i * 70); });
-        setTimeout(() => {
-          const h = scr.querySelector('span.hello'); h.textContent = milestone ? `🎉 ${n}번째 태그! ${n === 1 ? '첫 방문 환영해요' : '단골 손님이시네요'}` : `${n}번째 태그 · ${HELLO[Math.floor(Math.random() * HELLO.length)]}`;
-          scr.querySelectorAll('.hello').forEach((x) => x.classList.add('in'));
-          if (milestone) { fanfare(); confetti(scr, 40); } else tone(0, 1318, 0.1);
-        }, 320 + nick.length * 70);
-        root.querySelector('.mg-best').textContent = bestText('card');
-        tm = setTimeout(() => { rd.dataset.state = 'idle'; text.textContent = '다시 대 보기'; text.hidden = false; }, 1600 + nick.length * 70);
-      }, 450 + Math.random() * 350);
+    const rd = root.querySelector('.mg-card-reader'); const text = root.querySelector('.mg-hold-text'); const mark = root.querySelector('.mg-rd-mark');
+    const scr = root.querySelector('[data-v="screen"]'); const padEl = root.querySelector('[data-v="pin"]');
+    let st = 'idle'; let pin = ''; let styleKey = ''; let cfg = ENTRY_STYLES.ea; const timers = [];
+    const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
+    const rnd4 = () => String(Math.floor(Math.random() * 4));
+    const screen = (html) => { scr.innerHTML = html; scr.classList.remove('on'); void scr.offsetWidth; scr.classList.add('on'); };
+    const rec = () => best('card') || {};
+    const digits = () => { let d = String(rec().cid || '').replace(/\D/g, ''); if (d.length < 12) d = Array.from({ length: 16 }, () => Math.floor(Math.random() * 10)).join(''); return d; };
+    const masked = (d) => (styleKey === 'ea' ? `E004 ${d.slice(0, 4)} •••• ••••` : styleKey === 'aime' ? `${d.slice(0, 4)} ${d.slice(4, 8)} •••• •••• ••••` : styleKey === 'nfc' ? `MOBILE ${d.slice(0, 4)} ••••` : `QR-${d.slice(0, 6)}••••`);
+    const credit = '<span class="credit">CREDIT 1</span>';
+    /** 이번 엔트리 방식을 랜덤으로 (바로 전과 다르게) */
+    function pickStyle() {
+      const keys = Object.keys(ENTRY_STYLES).filter((k) => k !== styleKey);
+      styleKey = keys[Math.floor(Math.random() * keys.length)]; cfg = ENTRY_STYLES[styleKey];
+      rd.dataset.rd = styleKey; mark.textContent = cfg.mark; text.textContent = cfg.idleKo;
     }
-    rd.addEventListener('pointerdown', (ev) => { ev.preventDefault(); tag(); });
-    const kd = (ev) => { if (ev.key === ' ' && !ev.repeat) { ev.preventDefault(); tag(); } };
+    function reset() {
+      st = 'idle'; pin = ''; padEl.hidden = true; rd.dataset.state = 'idle'; pickStyle(); text.hidden = false;
+      screen(`<small>${cfg.head}</small><span class="blink">${cfg.idle}</span>${credit}`);
+    }
+
+    function touch() {
+      if (st !== 'idle') return;
+      st = 'read'; audio(); timers.forEach(clearTimeout);
+      rd.dataset.mo = rnd4(); scr.dataset.mo = rnd4();
+      text.hidden = true; rd.dataset.state = 'read';
+      cfg.beep.forEach(([f, d], i) => tone(i * 0.1, f, d)); // 삑 (방식마다 소리가 달라요)
+      later(() => { rd.dataset.state = 'beep'; }, 120);
+      screen(`<small>${cfg.head}</small><span>${cfg.detect}</span><b class="mono">${masked(digits())}</b>${credit}`);
+      later(connect, 900);
+    }
+    function connect() {
+      st = 'conn'; rd.dataset.state = 'read';
+      screen(`<small>${cfg.head}</small><span>${cfg.conn}<i class="dots"></i></span><div class="mg-bar"><i></i></div>${credit}`);
+      later(() => { scr.querySelector('.mg-bar i').style.width = '100%'; }, 30);
+      later(cfg.pin ? askPin : done, 1500 + Math.random() * 500);
+    }
+    const pinText = () => '●'.repeat(pin.length) + '○'.repeat(4 - pin.length);
+    function askPin() {
+      st = 'pin'; pin = ''; rd.dataset.state = 'idle'; tone(0, 1318, 0.1);
+      screen(`<small>PASSWORD</small><span>비밀번호 4자리를 넣어 주세요</span><b class="mono pin" data-v="dots">${pinText()}</b><span class="muted small">(아무 숫자나 돼요. 저장하지 않아요)</span>`);
+      padEl.hidden = false;
+    }
+    function pinKey(k) {
+      if (st !== 'pin') return;
+      if (k === '←') pin = pin.slice(0, -1);
+      else if (k === 'OK') { if (pin.length === 4) return done(); tone(0, 180, 0.15); return; }
+      else if (pin.length < 4) pin += k;
+      click(0, 'low');
+      scr.querySelector('[data-v="dots"]').textContent = pinText();
+      if (pin.length === 4) later(done, 350);
+    }
+    function done() {
+      if (st !== 'pin' && st !== 'conn') return;
+      st = 'ok'; padEl.hidden = true; rd.dataset.state = 'beep';
+      const r = rec(); const n = (r.score || 0) + 1; const d = digits(); const prev = r.at;
+      Store.data.minigames = { ...(Store.data.minigames || {}), card: { score: n, at: Date.now(), cid: d } };
+      Store.save();
+      const nick = arcadeName(); const name = nick || 'GUEST';
+      const milestone = n === 1 || n % 10 === 0;
+      const last = prev ? new Date(prev) : null;
+      const lastText = last ? `지난 엔트리 ${last.getMonth() + 1}/${last.getDate()} ${String(last.getHours()).padStart(2, '0')}:${String(last.getMinutes()).padStart(2, '0')}` : '첫 엔트리예요';
+      tone(0, 1046, 0.12); tone(0.12, 1568, 0.25);
+      const extra = styleKey === 'aime' ? `<span class="hello">「${TITLES[Math.floor(Math.random() * TITLES.length)]}」</span>` : '';
+      screen(`<small>${cfg.done}</small><b data-v="nick"></b>${extra}<span class="hello">${masked(d)}</span><span class="hello">${n}번째 엔트리 · ${lastText}</span><span class="hello"></span>${nick ? '' : '<span class="muted small hello">닉네임 정하기에서 이름을 정하면 불러 줘요</span>'}`);
+      const nEl = scr.querySelector('[data-v="nick"]');
+      [...name].forEach((ch, i) => later(() => { nEl.textContent += ch; click(0, 'high'); }, 220 + i * 70));
+      later(() => {
+        const hs = [...scr.querySelectorAll('.hello')]; const slot = hs[hs.length - (nick ? 1 : 2)];
+        slot.textContent = milestone ? `🎉 ${n}번째 엔트리! ${n === 1 ? '첫 방문 환영해요' : '단골 손님이시네요'}` : HELLO[Math.floor(Math.random() * HELLO.length)];
+        hs.forEach((x) => x.classList.add('in'));
+        if (milestone) { fanfare(); confetti(scr, 40); }
+      }, 300 + name.length * 70);
+      root.querySelector('.mg-best').textContent = bestText('card');
+      later(reset, 3600 + name.length * 70);
+    }
+    rd.addEventListener('pointerdown', (ev) => { ev.preventDefault(); touch(); });
+    padEl.addEventListener('pointerdown', (ev) => { const b = ev.target.closest('[data-k]'); if (!b) return; ev.preventDefault(); pinKey(b.dataset.k); });
+    const kd = (ev) => {
+      if (st === 'pin') {
+        if (/^\d$/.test(ev.key)) { ev.preventDefault(); pinKey(ev.key); } else if (ev.key === 'Backspace') { ev.preventDefault(); pinKey('←'); } else if (ev.key === 'Enter') { ev.preventDefault(); pinKey('OK'); }
+        return;
+      }
+      if (ev.key === ' ' && !ev.repeat) { ev.preventDefault(); touch(); }
+    };
     document.addEventListener('keydown', kd);
-    cur = { root, stop() { clearTimeout(tm); document.removeEventListener('keydown', kd); } };
+    reset();
+    cur = { root, stop() { timers.forEach(clearTimeout); document.removeEventListener('keydown', kd); } };
   }
 
   /* =========================================================
