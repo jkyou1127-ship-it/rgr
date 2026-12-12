@@ -13,9 +13,9 @@
  * (맨 위 항목의 version은 CODENAME과 같아야 한다). 그다음 scripts/publish.sh "바뀐 점".
  */
 const APP_NAME = 'BEATLOG';
-const VERSION_CODE = 67;
-const CODENAME = 'op67';
-const BUILD = 'M 1.52';
+const VERSION_CODE = 68;
+const CODENAME = 'op68';
+const BUILD = 'M 1.53';
 /**
  * 베타 기간 표시. 베타 동안 true 로 두고 빌드 이름에 BETA 를 붙였다(예: BEAT 03 BETA (op03)).
  * 2026-12-05 10:26 (KST) 베타 종료 선언. 마지막 베타는 BEAT 13 BETA (op13), 정식은 1.0 (op14) 부터. 비교에는 쓰지 않는다(VERSION_CODE 로 비교).
@@ -35,6 +35,7 @@ const APP_VERSION_LABEL = versionLabel(BUILD, CODENAME, BETA);
  *   그 플랫폼만 업데이트를 받고(APK 빌드도 android 가 있을 때만), 업데이트 내역도 그 플랫폼에만 보인다.
  */
 const CHANGELOG = [
+  { code: 68, version: 'op68', build: 'M 1.53', beta: false, date: '2026-12-12', notes: ['카드 태그에서 엔트리 방식을 직접 고를 수 있어요 (랜덤 · e-amusement · Aime), 반다이남코 풍 엔트리를 추가했어요'] },
   { code: 67, version: 'op67', build: 'M 1.52', beta: false, date: '2026-12-12', notes: ['카드 태그에서 Aime 풍만 계속 나오던 것을 고쳤어요 (엔트리할 때마다 e-amusement 풍과 Aime 풍이 번갈아 나와요)'] },
   { code: 66, version: 'op66', build: 'M 1.51', beta: false, date: '2026-12-12', notes: ['카드 태그 리더기에서 로고(e-amusement · Aime)와 "카드를 대 주세요" 문구가 겹치던 것을 고쳤어요'] },
   { code: 65, version: 'op65', build: 'M 1.50', beta: false, date: '2026-12-12', notes: ['카드 태그의 카드에서 IC칩 그림을 뺐어요'] },

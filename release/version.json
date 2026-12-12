@@ -1,9 +1,9 @@
 {
-  "versionCode": 67,
-  "versionName": "op67",
-  "build": "M 1.52",
+  "versionCode": 68,
+  "versionName": "op68",
+  "build": "M 1.53",
   "beta": false,
-  "notes": "M 1.52 엔트리 방식 번갈아",
+  "notes": "M 1.53 엔트리 방식 선택 + 반다이남코",
   "files": [
     "index.html",
     "manifest.webmanifest",
@@ -30,6 +30,9 @@
     "icons/web-512.png"
   ],
   "recent": [
+    {
+      "code": 68
+    },
     {
       "code": 67
     },
@@ -122,9 +125,6 @@
     },
     {
       "code": 39
-    },
-    {
-      "code": 38
     }
   ]
 }

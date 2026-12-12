@@ -720,3 +720,15 @@ body.mg-open { overflow: hidden; }
 /* 리더기 로고(e-amusement · Aime)와 안내 문구가 겹치지 않게: 로고는 위, 문구는 맨 아래 */
 .mg-card-reader .mg-rd-mark { bottom: 32px; }
 .mg-card-reader .mg-hold-text { bottom: 9px; }
+
+/* 엔트리 방식 선택 + 반다이남코 풍 */
+.mg-sel { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.mg-sel button { padding: 7px 12px; border: 1.5px solid var(--text-2); background: var(--surface); color: var(--text); border-radius: 999px; font: 700 .78rem var(--mono); cursor: pointer; touch-action: manipulation; }
+.mg-sel button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.mg-card-reader[data-rd="bn"] .mg-rd-waves { display: none; }
+.mg-card-reader[data-rd="bn"] { background: linear-gradient(160deg, #fff7ea, #ffd9a8); border-color: #d9480f; box-shadow: inset 0 0 0 5px #fff, inset 0 -24px 30px rgba(217,72,15,.18); }
+.mg-card-reader[data-rd="bn"] .mg-card-lamp { top: 24px; width: 74px; height: 74px; border-radius: 50%; background: radial-gradient(circle, #ff6b35 0 30%, #fff 31% 40%, #ff6b35 41% 55%, #ffe3cc 56%); opacity: .6; box-shadow: 0 0 0 5px #fff; }
+.mg-card-reader[data-rd="bn"][data-state="near"] .mg-card-lamp, .mg-card-reader[data-rd="bn"][data-state="read"] .mg-card-lamp, .mg-card-reader[data-rd="bn"][data-state="beep"] .mg-card-lamp { opacity: 1; box-shadow: 0 0 0 5px #fff, 0 0 20px #ff6b35; animation: none; }
+.mg-card-reader[data-rd="bn"] .mg-rd-mark, .mg-card-reader[data-rd="bn"] .mg-hold-text { color: #7a2a08; }
+.mg-card-reader[data-rd="bn"] .mg-card-card { background: linear-gradient(135deg, #ff8a4c, #d9480f); }
+.mg-card-reader[data-rd="bn"] .mg-card-no { color: #fff; }
