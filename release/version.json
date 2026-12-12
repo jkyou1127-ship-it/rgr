@@ -1,9 +1,9 @@
 {
-  "versionCode": 72,
-  "versionName": "op72",
-  "build": "M 1.57",
+  "versionCode": 73,
+  "versionName": "op73",
+  "build": "M 1.58",
   "beta": false,
-  "notes": "M 1.57 AM.PASS 카드 일러스트풍",
+  "notes": "M 1.58 카드 3종 실제풍",
   "files": [
     "index.html",
     "manifest.webmanifest",
@@ -30,6 +30,9 @@
     "icons/web-512.png"
   ],
   "recent": [
+    {
+      "code": 73
+    },
     {
       "code": 72
     },
@@ -119,9 +122,6 @@
       "only": [
         "pc"
       ]
-    },
-    {
-      "code": 43
     }
   ]
 }

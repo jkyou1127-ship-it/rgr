@@ -773,3 +773,38 @@ body.mg-open { overflow: hidden; }
 .mg-card-reader[data-rd="am"] .mg-card-holo::after { content: "THE WORLD'S FINEST DANCE SIMULATION GAME"; }
 .mg-card-reader[data-rd="am"] .mg-card-card::after { content: ''; position: absolute; left: 50%; top: 56%; width: 46px; height: 46px; transform: translate(-50%, -50%); border-radius: 10px; background: url(../icons/icon-192.png) center/cover; box-shadow: 0 0 0 2px #fff, 0 0 18px #b6ff5a; }
 .mg-card-reader[data-rd="am"] .mg-card-no { left: 8px; bottom: 5px; color: #fff; font-size: .5rem; text-shadow: 0 1px 2px #000; }
+
+/* e-amusement pass 카드: 흰 바탕 + 빨간 물결 + 색색 동그라미 (실제 카드 느낌만 따라 그린 것) */
+.mg-card-reader[data-rd="ea"] .mg-card-card { width: 196px; height: 128px; border: 1px solid #d8d8d8; border-radius: 10px;
+  background: radial-gradient(ellipse 95% 70% at 22% 118%, #e0102c 0 62%, transparent 63%), radial-gradient(ellipse 120% 60% at 70% 125%, #b80a22 0 60%, transparent 61%), radial-gradient(circle at 46% 22%, #c4172f 0 7px, transparent 8px),radial-gradient(circle at 60% 16%, #ff9a1f 0 4px, transparent 5px),radial-gradient(circle at 70% 30%, #ef3f6b 0 6px, transparent 7px),radial-gradient(circle at 82% 20%, #2f9bd8 0 5px, transparent 6px),radial-gradient(circle at 54% 38%, #8bc34a 0 4px, transparent 5px),radial-gradient(circle at 90% 38%, #ffc83d 0 4px, transparent 5px),radial-gradient(circle at 36% 12%, #ff7a8a 0 3px, transparent 4px), #fff; }
+.mg-card-reader[data-rd="ea"] .mg-card-card::before { display: none; }
+.mg-card-reader[data-rd="ea"] .mg-card-card .mg-card-logo { left: auto; right: 34px; top: auto; bottom: 22px; width: auto; height: auto; background: none; box-shadow: none; font: 800 .62rem var(--mono); letter-spacing: 0; color: #fff; }
+.mg-card-reader[data-rd="ea"] .mg-card-card .mg-card-logo::after { content: 'e-amusement pass'; }
+.mg-card-reader[data-rd="ea"] .mg-card-card::after { content: 'e'; position: absolute; right: 8px; bottom: 8px; width: 22px; height: 22px; border-radius: 6px; background: #fff; border: 2px solid #111; color: #111; font: 900 .95rem/18px var(--mono); text-align: center; }
+.mg-card-reader[data-rd="ea"] .mg-card-no { left: 8px; bottom: 6px; color: #fff; font-size: .46rem; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+
+/* Aime 카드: 흰 바탕 + 청록 곡선 + 동그라미 + aime 글자 (실제 카드 느낌만 따라 그린 것) */
+.mg-card-reader[data-rd="aime"] .mg-card-card { width: 196px; height: 128px; border: 1px solid #d8dde4; border-radius: 10px;
+  background: radial-gradient(circle at 31% 42%, #38b6c6 0 11px, transparent 12px), radial-gradient(circle at 104% 54%, transparent 0 40px, #35b3c8 41px 48px, #2a8fcf 49px 64px, transparent 65px), radial-gradient(ellipse 30% 22% at 80% 92%, #2c86cc 0 80%, transparent 82%), #fff; }
+.mg-card-reader[data-rd="aime"] .mg-card-card .mg-card-logo { left: 10px; right: auto; top: auto; bottom: 9px; width: auto; height: auto; background: none; box-shadow: none; font: 900 1.05rem var(--mono); letter-spacing: .06em; color: #222; }
+.mg-card-reader[data-rd="aime"] .mg-card-card .mg-card-logo::after { content: 'aime'; }
+.mg-card-reader[data-rd="aime"] .mg-card-holo { display: none; }
+.mg-card-reader[data-rd="aime"] .mg-card-no { left: auto; right: 8px; bottom: 5px; color: #6b7a8c; font-size: .44rem; }
+
+/* 반다이남코 패스포트 카드: 빨간 바탕 + 흰 아이콘 줄 + 가운데 글자 */
+.mg-card-reader[data-rd="bn"] .mg-card-card { width: 196px; height: 128px; border: 1px solid #a80f1c; border-radius: 10px; background: #e60012; }
+.mg-card-reader[data-rd="bn"] .mg-card-card::before { content: '♪  ←  ♥  ↖  ♦'; position: absolute; left: 0; right: 0; top: 9px; text-align: center; color: #fff; font: 700 .8rem var(--mono); letter-spacing: .15em; white-space: pre; }
+.mg-card-reader[data-rd="bn"] .mg-card-card::after { content: '✦  ↓  ◆  ←  ↑'; position: absolute; left: 0; right: 0; bottom: 9px; text-align: center; color: #fff; font: 700 .8rem var(--mono); letter-spacing: .15em; white-space: pre; }
+.mg-card-reader[data-rd="bn"] .mg-card-card .mg-card-logo { left: 0; right: 0; top: 50%; bottom: auto; transform: translateY(-50%); width: auto; height: auto; text-align: center; background: none; box-shadow: none; font: 800 .72rem var(--mono); letter-spacing: 0; color: #fff; }
+.mg-card-reader[data-rd="bn"] .mg-card-card .mg-card-logo::after { content: 'Bandai Namco Passport'; }
+.mg-card-reader[data-rd="bn"] .mg-card-holo { display: none; }
+.mg-card-reader[data-rd="bn"] .mg-card-no { display: none; }
+/* 카드가 커졌으니 읽는 동안엔 리더기 위쪽에 와서 문구를 가리지 않게 */
+.mg-card-reader[data-rd][data-state="near"] .mg-card-card, .mg-card-reader[data-rd][data-state="read"] .mg-card-card, .mg-card-reader[data-rd][data-state="beep"] .mg-card-card { top: 34px; }
+.mg-card-reader[data-rd][data-mo="1"][data-state="near"] .mg-card-card, .mg-card-reader[data-rd][data-mo="1"][data-state="read"] .mg-card-card, .mg-card-reader[data-rd][data-mo="1"][data-state="beep"] .mg-card-card { left: 50%; }
+@keyframes mg-tapb { 0% { top: 210px; } 45% { top: 22px; } 65% { top: 56px; } 85% { top: 30px; } 100% { top: 34px; } }
+.mg-card-reader[data-rd="ea"] .mg-card-card .mg-card-logo { bottom: 14px; right: 36px; }
+.mg-card-reader[data-rd="ea"] .mg-card-no { left: 8px; top: 8px; bottom: auto; color: #8a8f99; text-shadow: none; }
+.mg-card-reader[data-rd="aime"] .mg-card-no { left: 10px; right: auto; top: 8px; bottom: auto; }
+.mg-card-reader[data-rd="ea"] .mg-card-card .mg-card-logo { left: 12px; right: auto; white-space: nowrap; }
+.mg-card-reader[data-rd="ea"] .mg-card-card .mg-card-logo::after { font-size: .6rem; }
