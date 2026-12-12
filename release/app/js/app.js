@@ -1813,26 +1813,44 @@
       if (ev.ctrlKey || ev.metaKey || ev.altKey || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
       if (ev.key.length !== 1) return;
       typed = (typed + ev.key.toLowerCase()).slice(-5);
-      if (typed === 'fever') { typed = ''; fever(); }
+      if (typed === 'fever') { typed = ''; fever('key'); }
     });
     const name = document.querySelector('.brand-name');
     if (!name) return;
     let timer = 0;
     const stop = () => clearTimeout(timer);
-    name.addEventListener('pointerdown', () => { stop(); timer = setTimeout(fever, 1500); });
+    name.addEventListener('pointerdown', () => { stop(); timer = setTimeout(() => fever('press'), 1500); });
     ['pointerup', 'pointerleave', 'pointercancel'].forEach((e) => name.addEventListener(e, stop));
     name.addEventListener('contextmenu', (ev) => ev.preventDefault()); // 길게 누를 때 폰 메뉴가 뜨지 않게
   }
-  function fever() {
+  /** 피버. src = 'key'(fever 입력 · PC 조건) | 'press'(로고 길게 누르기 · 모바일 조건).
+   * PC 에서만: 피버 중에 두 조건을 모두 채우면 FEVER ×PC (더 빠른 무지개 + 12초) */
+  let feverState = null;
+  function fever(src) {
     const root = document.documentElement;
-    if (root.dataset.fever) return;
+    const isPC = !window.beatlogAndroid && matchMedia('(pointer: fine)').matches && !/Android|iPhone|iPad/i.test(navigator.userAgent);
+    if (feverState) {
+      feverState.src.add(src);
+      if (isPC && feverState.src.has('key') && feverState.src.has('press') && !feverState.pc) {
+        feverState.pc = true;
+        root.dataset.fever = 'pc';
+        feverState.tag.innerHTML = '<b>FEVER</b> <span>×PC</span>';
+        feverState.tag.classList.add('pc');
+        clearTimeout(feverState.t);
+        feverState.t = setTimeout(feverState.end, 12000);
+      }
+      return;
+    }
     root.dataset.fever = '1';
     const tag = document.createElement('div');
     tag.className = 'egg-fever';
     tag.setAttribute('role', 'status');
     tag.innerHTML = '<b>FEVER</b> <span>×2</span>';
     document.body.append(tag);
-    setTimeout(() => { delete root.dataset.fever; tag.remove(); }, 8000);
+    const st = { src: new Set([src]), tag, pc: false, t: 0 };
+    st.end = () => { delete root.dataset.fever; tag.remove(); feverState = null; };
+    st.t = setTimeout(st.end, 8000);
+    feverState = st;
   }
 
   /* 이스터에그 3: 아래 커피잔(made by)을 박자에 맞춰 두드리면 BPM 을 재 준다. 4번째부터 보이고, 2초 쉬면 끝 */
