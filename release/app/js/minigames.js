@@ -897,7 +897,7 @@ const MiniGames = (() => {
    *   aime — Aime 같은 방식: 카드 터치 → 데이터 불러오기 → 로그인 (비밀번호 없음, 칭호가 나옴)
    */
   const ENTRY_STYLES = {
-    ea: { label: 'e-amusement', mark: 'e-amusement', idleKo: '카드를 터치해 주세요', idle: 'PLEASE TOUCH YOUR CARD', head: 'ENTRY', detect: 'CARD DETECTED', conn: 'CONNECTING TO SERVER', pin: true, reading: 'CARD READING...', done: 'LOGIN COMPLETE', beep: [[1760, 0.1]] },
+    ea: { label: 'e-amusement', mark: 'ここにタッチ', idleKo: '카드를 터치해 주세요', idle: 'PLEASE TOUCH YOUR CARD', head: 'ENTRY', detect: 'CARD DETECTED', conn: 'CONNECTING TO SERVER', pin: true, reading: 'CARD READING...', done: 'LOGIN COMPLETE', beep: [[1760, 0.1]] },
     aime: { label: 'Aime', mark: 'Aime', idleKo: '카드를 리더에 대 주세요', idle: 'カードをタッチしてください', head: 'AIME', detect: '카드를 읽는 중', conn: '플레이어 데이터를 불러오는 중', pin: false, reading: 'カード読み取り中…', done: '로그인 완료', beep: [[1319, 0.07], [1760, 0.1]] },
     bn: { label: '반다이남코', mark: 'BANAPASSPORT', idleKo: '카드를 리더에 터치해 주세요', idle: 'タッチしてね', head: 'BANAPASSPORT', detect: '카드를 읽는 중', conn: '서버와 통신 중', pin: false, reading: 'よみとりちゅう…', done: 'ログイン完了', beep: [[1047, 0.06], [1568, 0.06], [2093, 0.1]] },
     am: { label: 'AM.PASS (펌프)', mark: 'AM.PASS', idleKo: '카드를 리더기에 대 주세요', idle: 'PLEASE TOUCH YOUR AM.PASS', head: 'AM.PASS', detect: 'READING CARD...', conn: '프로필 불러오는 중', pin: false, reading: 'READING...', done: 'WELCOME!', beep: [[1175, 0.08], [1760, 0.12]] },

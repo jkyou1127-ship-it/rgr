@@ -1,9 +1,9 @@
 {
-  "versionCode": 73,
-  "versionName": "op73",
-  "build": "M 1.58",
+  "versionCode": 74,
+  "versionName": "op74",
+  "build": "M 1.59",
   "beta": false,
-  "notes": "M 1.58 카드 3종 실제풍",
+  "notes": "M 1.59 이어뮤 리더기",
   "files": [
     "index.html",
     "manifest.webmanifest",
@@ -30,6 +30,9 @@
     "icons/web-512.png"
   ],
   "recent": [
+    {
+      "code": 74
+    },
     {
       "code": 73
     },
@@ -116,12 +119,6 @@
     },
     {
       "code": 45
-    },
-    {
-      "code": 44,
-      "only": [
-        "pc"
-      ]
     }
   ]
 }

@@ -13,9 +13,9 @@
  * (맨 위 항목의 version은 CODENAME과 같아야 한다). 그다음 scripts/publish.sh "바뀐 점".
  */
 const APP_NAME = 'BEATLOG';
-const VERSION_CODE = 73;
-const CODENAME = 'op73';
-const BUILD = 'M 1.58';
+const VERSION_CODE = 74;
+const CODENAME = 'op74';
+const BUILD = 'M 1.59';
 /**
  * 베타 기간 표시. 베타 동안 true 로 두고 빌드 이름에 BETA 를 붙였다(예: BEAT 03 BETA (op03)).
  * 2026-12-05 10:26 (KST) 베타 종료 선언. 마지막 베타는 BEAT 13 BETA (op13), 정식은 1.0 (op14) 부터. 비교에는 쓰지 않는다(VERSION_CODE 로 비교).
@@ -35,6 +35,7 @@ const APP_VERSION_LABEL = versionLabel(BUILD, CODENAME, BETA);
  *   그 플랫폼만 업데이트를 받고(APK 빌드도 android 가 있을 때만), 업데이트 내역도 그 플랫폼에만 보인다.
  */
 const CHANGELOG = [
+  { code: 74, version: 'op74', build: 'M 1.59', beta: false, date: '2026-12-12', notes: ['e-amusement 리더기를 실제 리더기 스티커처럼 바꿨어요 (까만 패드 · 하얀 동심원 · 휴대폰/카드 그림 · "ここにタッチ")'] },
   { code: 73, version: 'op73', build: 'M 1.58', beta: false, date: '2026-12-12', notes: ['카드 태그의 카드를 실제 카드처럼 바꿨어요: e-amusement pass(흰 바탕 · 빨간 물결 · 색색 동그라미), Aime(흰 바탕 · 청록 곡선), 반다이남코 패스포트(빨간 바탕 · 아이콘 줄)'] },
   { code: 72, version: 'op72', build: 'M 1.57', beta: false, date: '2026-12-12', notes: ['AM.PASS 카드를 실제 펌프 카드처럼 초록 번개 일러스트 풍으로 바꿨어요 (AM.PASS 로고 · 문구 · 앱 로고)'] },
   { code: 71, version: 'op71', build: 'M 1.56', beta: false, date: '2026-12-12', notes: ['PC 앱(exe)은 새 버전을 받으면 자동으로 다시 시작해요 (자동 업데이트를 끄면 지금처럼 물어봐요)'] },
