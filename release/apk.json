@@ -1,7 +1,7 @@
 {
-  "versionCode": 65,
-  "versionName": "op65",
-  "build": "M 1.50",
+  "versionCode": 67,
+  "versionName": "op67",
+  "build": "M 1.52",
   "beta": false,
-  "notes": "M 1.50 카드 IC칩 삭제"
+  "notes": "M 1.52 엔트리 방식 번갈아"
 }
