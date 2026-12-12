@@ -910,6 +910,26 @@ const MiniGames = (() => {
     bn: ['북채 잡은 초보', '콩! 딱! 연습생', '풀콤보 달인', '오니 정복자', '오락실의 전설'],
     am: ['발판 위 초보 댄서', '불꽃 스텝 연습생', 'S랭크 사냥꾼', '피닉스 도전자', '오락실의 전설'],
   };
+  /** 내 기록으로 얻는 칭호 (없으면 null → 엔트리 횟수 칭호). 게임 기록이 가장 많은 게임이 이 엔트리 방식의 게임이면 그 게임 칭호 */
+  function recordTitle(k) {
+    const D = Store.data || {};
+    const sv = ((D.sdvx || {}).attempts || []).length + ((D.sdvx || {}).songs || []).length;
+    const mm = ((D.maimai || {}).songs || []).length;
+    const dj = ['ladder', 'missions', 'songs'].reduce((a, x) => a + (((D.djmax || {})[x] || []).length), 0);
+    const custom = (D.customRecords || []).length; const fails = (D.fails || []).length; const memos = (D.memos || []).length;
+    const total = sv + mm + dj + custom;
+    const tier = (n, t) => (n >= 100 ? t[2] : n >= 30 ? t[1] : n >= 5 ? t[0] : '');
+    const gameOf = { ea: ['SDVX', sv, ['SDVX 연습생', 'SDVX 단골', 'SDVX 마스터']], aime: ['maimai', mm, ['maimai 연습생', 'maimai 단골', 'maimai 마스터']] }[k];
+    const top = Math.max(sv, mm, dj, custom);
+    if (gameOf && gameOf[1] >= 5 && gameOf[1] === top) return { t: tier(gameOf[1], gameOf[2]), why: `${gameOf[0]} 기록 ${gameOf[1]}개` };
+    if (fails >= 30) return { t: '불굴의 도전자', why: `실패 기록 ${fails}개` };
+    if (memos >= 30) return { t: '연습 메모 박사', why: `연습 메모 ${memos}개` };
+    if (total >= 100) return { t: '기록 장인', why: `기록 ${total}개` };
+    if (fails >= 10) return { t: '실패에서 배우는 사람', why: `실패 기록 ${fails}개` };
+    if (memos >= 10) return { t: '꼼꼼한 연습러', why: `연습 메모 ${memos}개` };
+    if (total >= 20) return { t: '기록 모으는 중', why: `기록 ${total}개` };
+    return null;
+  }
   const titleFor = (k, n) => { const t = TITLE_SETS[k] || TITLE_SETS.ea; return t[n >= 60 ? 4 : n >= 30 ? 3 : n >= 15 ? 2 : n >= 5 ? 1 : 0]; };
   function card() {
     const HELLO = ['오늘도 즐겜하세요', '좋은 판 되세요', '손 풀고 가요', '물 한 잔 하고 해요', '오늘의 운세: 대박', '오늘은 풀콤 각'];
@@ -1012,13 +1032,14 @@ const MiniGames = (() => {
       const last = prev ? new Date(prev) : null;
       const lastText = last ? `지난 엔트리 ${last.getMonth() + 1}/${last.getDate()} ${String(last.getHours()).padStart(2, '0')}:${String(last.getMinutes()).padStart(2, '0')}` : '첫 엔트리예요';
       tone(0, 1046, 0.12); tone(0.12, 1568, 0.25);
-      const ttl = titleFor(styleKey, n);
+      const rt = recordTitle(styleKey); const ttl = rt ? rt.t : titleFor(styleKey, n);
       const extra = styleKey === 'bn' ? `<span class="hello">Lv.${Math.min(99, n)} · 「${ttl}」</span>` : styleKey === 'am' ? `<span class="hello">LEVEL ${Math.min(99, n)} · 「${ttl}」</span>` : `<span class="hello">「${ttl}」</span>`;
-      screen(`<small>${cfg.done}</small><b data-v="nick"></b>${extra}<span class="hello">${masked(d)}</span><span class="hello">${n}번째 엔트리 · ${lastText}</span><span class="hello"></span>${styleKey === 'ea' ? '<span class="hello">STANDARD PLAY · 1 CREDIT</span>' : ''}${nick ? '' : '<span class="muted small hello">닉네임 정하기에서 이름을 정하면 불러 줘요</span>'}`);
+      const why = rt ? `<span class="hello">칭호 조건 · ${rt.why}</span>` : '';
+      screen(`<small>${cfg.done}</small><b data-v="nick"></b>${extra}${why}<span class="hello">${masked(d)}</span><span class="hello">${n}번째 엔트리 · ${lastText}</span><span class="hello slot"></span>${styleKey === 'ea' ? '<span class="hello">STANDARD PLAY · 1 CREDIT</span>' : ''}${nick ? '' : '<span class="muted small hello">닉네임 정하기에서 이름을 정하면 불러 줘요</span>'}`);
       const nEl = scr.querySelector('[data-v="nick"]');
       [...name].forEach((ch, i) => later(() => { nEl.textContent += ch; click(0, 'high'); }, 220 + i * 70));
       later(() => {
-        const hs = [...scr.querySelectorAll('.hello')]; const slot = hs[hs.length - (nick ? 1 : 2)];
+        const hs = [...scr.querySelectorAll('.hello')]; const slot = scr.querySelector('.slot');
         slot.textContent = milestone ? `🎉 ${n}번째 엔트리! ${n === 1 ? '첫 방문 환영해요' : '단골 손님이시네요'}` : HELLO[Math.floor(Math.random() * HELLO.length)];
         hs.forEach((x) => x.classList.add('in'));
         if (milestone) { fanfare(); confetti(scr, 40); }
