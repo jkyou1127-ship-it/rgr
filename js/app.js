@@ -1679,6 +1679,7 @@
     { id: 'knob', m: true, cat: 'sense', name: '막대 따라가기', desc: '좌우로 도망가는 목표에 15초 동안 막대 붙이기 (끌기 / ← →)' },
     { id: 'card', m: true, cat: 'heal', name: '카드 태그', desc: '오락실 리더기에 카드 대고 삑. 환영 화면이 맞아 줘요 (점수 없음)' },
     { id: 'name', cat: 'heal', name: '닉네임 정하기', desc: '랭킹 등록 화면처럼 글자를 돌려 내 오락실 닉네임 정하기 (점수 없음)' },
+    { id: 'simon', m: true, cat: 'sense', name: '패턴 기억하기', desc: '소리와 함께 빛나는 4색 판 순서를 기억해서 그대로 누르기. 한 번 틀리면 끝, 갈수록 길어져요 (소리 나요)' },
     { id: 'pitch', cat: 'sense', name: '음높이 비교', desc: '두 소리 중 더 높은 쪽 고르기. 맞힐수록 차이가 작아져요 (소리 나요)' },
   ];
   const mgCard = (g) => `<button class="mg-card" data-act="mg-open" data-game="${g.id}"><b>${g.r ? '<i class="mg-r" title="리듬게임 관련">R</i>' : ''}${g.m ? '<i class="mg-m" title="모바일 권장">M</i>' : ''}${esc(g.name)}</b><span>${esc(g.desc)}</span><small>${esc(MiniGames.best(g.id))}</small></button>`;

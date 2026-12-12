@@ -5,6 +5,7 @@
  *   리듬게임 4종: copy(리듬 따라 치기) · trill(트릴 연타) · hold(롱노트 떼기) · speed(하이스피드 맞추기)
  *   그 밖에: circle(원 그리기) · knob(막대 따라가기) · pitch(음높이 비교) · color(글자 색 맞히기)
  *            stop(타이밍 멈추기)
+ *            simon(패턴 기억하기)
  *   힐링(점수 없음): name(닉네임 정하기) · card(카드 태그)
  *   (knob 은 예전 '노브 따라가기'. 기록이 이어지게 id 는 그대로 둔다)
  *
@@ -30,6 +31,7 @@ const MiniGames = (() => {
     if (id === 'circle') return `최고 ${Number(b.score).toFixed(1)}%`;
     if (id === 'knob') return `최고 ${b.score}% 붙음`;
     if (id === 'stop') return `최고 ${b.score}단계`;
+    if (id === 'simon') return `최고 ${b.score}단계`;
     if (id === 'name') return b.nick ? `내 닉네임 ${b.nick}` : '아직 안 정했어요';
     if (id === 'card') return `지금까지 ${b.score}번 태그`;
     if (id === 'pitch') return `최고 ${b.score}문제 · ${b.cents || '-'}센트`;
@@ -919,6 +921,61 @@ const MiniGames = (() => {
     cur = { root, stop() { clearTimeout(tm); document.removeEventListener('keydown', kd); } };
   }
 
-  const GAMES = { react, tap, copy, trill, hold, speed, circle, knob, pitch, color, stop, name, card };
+  /* =========================================================
+   * 14. 패턴 기억하기: 4색 판이 소리와 함께 차례로 빛난다. 같은 순서로 누른다. 한 번 틀리면 끝, 갈수록 길어진다
+   * ========================================================= */
+  function simon() {
+    const FREQ = [392, 494, 587, 784];
+    const NAMES = ['빨강', '파랑', '노랑', '초록'];
+    const root = shell('패턴 기억하기', `
+      <div class="mg-center">
+        <p class="mg-help">판이 <b>소리와 함께 차례로</b> 빛나요. 끝나면 <b>같은 순서</b>로 누르세요. 한 번 틀리면 끝, 갈수록 길어져요. (소리 나요)<br>키보드 <b>1 2 3 4</b></p>
+        <div class="mg-tapstat"><span><b data-v="n">0</b>단계</span><span data-v="state">시작을 누르세요</span></div>
+        <div class="mg-simon">${NAMES.map((n, i) => `<button data-p="${i}" class="sp${i}" disabled aria-label="${n}"><b>${i + 1}</b></button>`).join('')}</div>
+        <div class="row mg-opts"><button class="btn primary" data-mg="go">시작</button></div>
+        <p class="mg-out"></p>
+        <p class="mg-best small muted">${bestText('simon')}</p>
+      </div>`);
+    const v = (k) => root.querySelector(`[data-v="${k}"]`);
+    const pads = [...root.querySelectorAll('[data-p]')];
+    const out = root.querySelector('.mg-out'); const go = root.querySelector('[data-mg="go"]');
+    let seq = []; let at = 0; let mode = 'idle'; let timers = [];
+    const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); };
+    const light = (i, ms = 320) => { pads[i].classList.add('lit'); tone(0, FREQ[i], ms / 1000); later(() => pads[i].classList.remove('lit'), ms); };
+    function play() {
+      mode = 'show'; pads.forEach((b) => { b.disabled = true; }); v('state').textContent = '잘 보세요…';
+      const gap = Math.max(260, 560 - seq.length * 18);
+      seq.forEach((p, k) => later(() => light(p, gap * 0.7), 600 + k * gap));
+      later(() => { mode = 'in'; at = 0; pads.forEach((b) => { b.disabled = false; }); v('state').textContent = '당신 차례!'; }, 600 + seq.length * gap + 100);
+    }
+    function nextRound() { seq.push(Math.floor(Math.random() * 4)); v('n').textContent = String(seq.length - 1); play(); }
+    function press(i) {
+      if (mode !== 'in') return;
+      light(i, 220);
+      if (i !== seq[at]) {
+        mode = 'done'; pads.forEach((b) => { b.disabled = true; });
+        const score = seq.length - 1;
+        tone(0.05, 150, 0.4);
+        pads[seq[at]].classList.add('want');
+        later(() => pads[seq[at]].classList.remove('want'), 900);
+        const isBest = saveBest('simon', { score });
+        v('state').textContent = '틀렸어요';
+        out.innerHTML = `<b>${score}단계</b>까지 기억했어요 · ${score >= 12 ? '기억력 장인 🧠' : score >= 7 ? '좋아요' : '다시 도전!'}${isBest ? ' · <b>최고 기록!</b>' : ''}`;
+        root.querySelector('.mg-best').textContent = bestText('simon');
+        go.textContent = '다시 하기'; go.hidden = false;
+        return;
+      }
+      at++;
+      if (at === seq.length) { mode = 'wait'; v('n').textContent = String(seq.length); v('state').textContent = '정답!'; later(nextRound, 700); }
+    }
+    pads.forEach((b, i) => b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); press(i); }));
+    go.addEventListener('click', () => { audio(); seq = []; out.textContent = ''; go.hidden = true; v('n').textContent = '0'; nextRound(); });
+    const kd = (ev) => { const i = ['1', '2', '3', '4'].indexOf(ev.key); if (i >= 0) { ev.preventDefault(); press(i); } };
+    document.addEventListener('keydown', kd);
+    cur = { root, stop() { timers.forEach(clearTimeout); document.removeEventListener('keydown', kd); },
+      pause() { if (mode !== 'idle' && mode !== 'done') { timers.forEach(clearTimeout); timers = []; mode = 'done'; pads.forEach((b) => { b.disabled = true; b.classList.remove('lit'); }); v('state').textContent = '멈췄어요'; go.textContent = '처음부터'; go.hidden = false; } } };
+  }
+
+  const GAMES = { simon, react, tap, copy, trill, hold, speed, circle, knob, pitch, color, stop, name, card };
   return { open(id) { if (GAMES[id]) GAMES[id](); }, close, best: bestText };
 })();

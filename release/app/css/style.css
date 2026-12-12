@@ -640,3 +640,11 @@ body.mg-open { overflow: hidden; }
 .mg-card-screen .dots::after { content: ''; animation: mg-dots .9s steps(4) infinite; }
 @keyframes mg-dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
 @media (prefers-reduced-motion: reduce) { .mg-confetti, .mg-card-ring, .mg-card-scan { display: none; } .mg-card-screen.on, .mg-name span.pop, .mg-name-goal.flash { animation: none; } }
+
+/* 패턴 기억하기 */
+.mg-simon { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(100%, 320px); }
+.mg-simon button { aspect-ratio: 1.25; border: 2px solid var(--text); border-radius: var(--radius); font: 900 1.4rem var(--mono); color: rgba(255,255,255,.75); cursor: pointer; opacity: .45; transition: opacity .06s, transform .06s, box-shadow .06s; touch-action: manipulation; }
+.mg-simon button:disabled { cursor: default; }
+.mg-simon .sp0 { background: #e5484d; } .mg-simon .sp1 { background: #3b82f6; } .mg-simon .sp2 { background: #e5b300; } .mg-simon .sp3 { background: #22a447; }
+.mg-simon button.lit { opacity: 1; transform: scale(.96); box-shadow: 0 0 22px currentColor, 0 0 0 3px #fff inset; }
+.mg-simon button.want { opacity: 1; outline: 3px dashed #fff; }
