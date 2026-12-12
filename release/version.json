@@ -1,9 +1,9 @@
 {
-  "versionCode": 70,
-  "versionName": "op70",
-  "build": "M 1.55",
+  "versionCode": 71,
+  "versionName": "op71",
+  "build": "M 1.56",
   "beta": false,
-  "notes": "M 1.55 AM.PASS 펌프풍",
+  "notes": "M 1.56 PC 앱 자동 재시작",
   "files": [
     "index.html",
     "manifest.webmanifest",
@@ -30,6 +30,9 @@
     "icons/web-512.png"
   ],
   "recent": [
+    {
+      "code": 71
+    },
     {
       "code": 70
     },
@@ -119,12 +122,6 @@
     },
     {
       "code": 42
-    },
-    {
-      "code": 41,
-      "only": [
-        "pc"
-      ]
     }
   ]
 }

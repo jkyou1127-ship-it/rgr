@@ -1233,9 +1233,17 @@
   }
   // PC 앱(exe)이 새 exe 를 받아 두면 앱 화면 안에서 알린다
   if (window.beatlogDesktop && window.beatlogDesktop.onExeReady) {
-    window.beatlogDesktop.onExeReady((info) => infoModal('PC 앱 새 버전을 받았어요',
+    window.beatlogDesktop.onExeReady((info) => {
+      // 자동 업데이트가 켜져 있으면 받자마자 알아서 다시 시작한다 (잠깐 알리고 3초 뒤)
+      if (Updater.auto) {
+        toast('PC 앱 새 버전을 받았어요. 3초 뒤 자동으로 다시 시작해요');
+        setTimeout(() => { window.beatlogDesktop.restartExe(); }, 3000);
+        return;
+      }
+      infoModal('PC 앱 새 버전을 받았어요',
       `<p>${info && info.builtWith ? `<b>${esc(info.builtWith)}</b> 빌드예요. ` : ''}다시 시작하면 바로 적용돼요.</p><p class="muted small">닫으면 다음에 PC 앱을 켤 때 새 버전으로 열려요.</p>`,
-      '지금 다시 시작', () => { window.beatlogDesktop.restartExe(); }));
+      '지금 다시 시작', () => { window.beatlogDesktop.restartExe(); });
+    });
   }
 
   function infoModal(title, html, okLabel = '확인', onOk) {
