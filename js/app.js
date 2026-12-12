@@ -33,7 +33,7 @@
     { id: 'weak', label: '약점 분석', icon: '◭' },
     { id: 'community', label: '커뮤니티', icon: '☰' },
     { id: 'settings', label: '설정', icon: '⚙' },
-  ].filter((n) => !(LITE && n.id === 'community')); // 라이트 버전은 커뮤니티 없음
+  ];
 
   const state = { mgCat: 'all', view: 'home', platform: 'arcade', recordsTab: '', weakTab: 'log', period: '30', gameFilter: 'all', tagFilter: '', dashRange: 'd14' };
   let D = Store.load();
@@ -904,8 +904,7 @@
           ${Theme.ACCENTS.map((a) => `<button class="swatch ${(th.skin ? th.skinAccent : th.accent) === a.id ? 'on' : ''}" style="--c:${a.color}" data-act="theme-accent" data-accent="${a.id}" title="${a.name}"><span></span>${a.name}</button>`).join('')}
           <label class="swatch ${(th.skin ? th.skinAccent : th.accent) === 'custom' ? 'on' : ''}" title="직접 고르기"><input type="color" value="${th.custom}" data-act="theme-custom">직접</label>
         </div>
-        ${LITE && Community.configured ? '<h4 class="sub">테마 받기</h4><div class="row"><button class="btn sm primary" data-act="themes-open">커뮤니티 테마 둘러보기</button></div><p class="muted small">다른 사람이 커뮤니티에 올린 테마를 받아 쓸 수 있어요. 라이트 버전에서는 테마를 만들거나 올릴 수 없어요.</p>' : ''}
-        ${LITE ? '' : `<h4 class="sub">테마 만들기</h4>
+        <h4 class="sub">테마 만들기</h4>
         <div class="row">
           <button class="btn sm primary" data-act="theme-make">+ 새 테마 만들기</button>
           <button class="btn sm" data-act="theme-make" data-s="1">S-에디터</button>
@@ -916,7 +915,7 @@
           <button class="btn sm" data-act="theme-share" data-id="${esc(th.skin)}">커뮤니티에 공유</button>
           <button class="btn sm ghost" data-act="theme-del" data-id="${esc(th.skin)}">지우기</button>` : ''}
         </div>
-        <p class="muted small">지금 보이는 색에서 시작해서 바탕 · 글자 · 형광펜 색을 골라 나만의 테마를 만들 수 있어요. <b>S-에디터</b>에서는 합격 · 실패 · 게임 색, 모서리 둥글기, 구분선, 그림자, 글꼴, 형광펜 굵기, 바탕 무늬까지 세세하게 바꿀 수 있어요. <b>ML-에디터</b>는 S-에디터에 더해 메뉴 위치 · 메뉴 표시 · 내용 폭 · 간격 · 위쪽 바 · 글자 크기 같은 <b>레이아웃</b>까지 바꿔요. 만든 테마는 커뮤니티 <b>테마</b> 게시판에 올려 다른 사람과 나눌 수 있어요.</p>`}
+        <p class="muted small">지금 보이는 색에서 시작해서 바탕 · 글자 · 형광펜 색을 골라 나만의 테마를 만들 수 있어요. <b>S-에디터</b>에서는 합격 · 실패 · 게임 색, 모서리 둥글기, 구분선, 그림자, 글꼴, 형광펜 굵기, 바탕 무늬까지 세세하게 바꿀 수 있어요. <b>ML-에디터</b>는 S-에디터에 더해 메뉴 위치 · 메뉴 표시 · 내용 폭 · 간격 · 위쪽 바 · 글자 크기 같은 <b>레이아웃</b>까지 바꿔요. 만든 테마는 커뮤니티 <b>테마</b> 게시판에 올려 다른 사람과 나눌 수 있어요.</p>
       </section>
 
       ${Updater.isWeb() ? `<section class="panel">
@@ -951,7 +950,7 @@
 
       ${accountPanel()}
 
-      ${LITE ? '' : `<section class="panel">
+      <section class="panel">
         <h3>커뮤니티 닉네임</h3>
         <div class="row"><input type="text" id="nickInput" maxlength="20" value="${esc(Community.nick)}" placeholder="닉네임 (최대 20자)"><button class="btn" data-act="nick-save">저장</button></div>
         <p class="muted small">닉네임 옆 배지: ${(() => { const g = Community.mainBadge(); return g ? `${mainBadgeHtml(g)} (최근 30일 가장 많이 한 게임, 글 · 댓글 쓸 때 붙어요)` : '최근 30일 기록이 없어서 아직 안 붙어요 (기록을 남기면 가장 많이 한 게임이 붙어요)'; })()}</p>
@@ -967,11 +966,7 @@
         <h3>미니게임</h3>
         ${mgSection()}
         <p class="muted small">최고 기록은 기록과 같이 저장돼요. 로그인하면 계정으로 동기화돼서 다른 기기에서도 이어져요 (기기마다 기록이 다르면 더 좋은 기록이 남아요).</p>
-      </section>`}
-      ${LITE ? `<section class="panel">
-        <h3>라이트 버전</h3>
-        <p class="muted small">기록 · 목표 · 실패 분석 위주의 가벼운 버전이에요. 로그인하면 일반 버전과 같은 계정으로 기록이 동기화되고, 커뮤니티 테마를 받을 수 있어요. 커뮤니티 글 · 테마 만들기 · 테마 공유 · 미니게임은 일반 버전에서 쓸 수 있어요. 일반 버전과 따로 설치돼서 둘 다 깔아 둘 수 있어요.</p>
-      </section>` : ''}
+      </section>
 
       <section class="panel">
         <h3>앱 정보</h3>
@@ -985,7 +980,6 @@
           <li><b>PC</b> Chrome/Edge 주소창의 설치 버튼, 또는 <a href="${Updater.exeUrl()}" download>Windows 앱(exe)</a></li>
         </ul>
         ${window.beatlogAndroid ? '' : androidInstallBox()}
-        ${LITE ? '' : `<p class="small"><b>라이트 버전</b> 기록 · 목표 · 실패 분석 위주의 가벼운 버전 (일반 버전과 따로 설치, 로그인 · 테마 받기 됨): <a href="${Updater.liteApkUrl()}" download>Android APK</a> · <a href="${Updater.liteExeUrl()}" download>Windows exe</a></p>`}
       </section>
 
       <section class="panel danger">
@@ -1761,16 +1755,7 @@
 
   /* ---------- 렌더 ---------- */
   const viewPrivacy = () => { helpState.page = PRIV; return viewHelp(); };
-  /** 테마 받기 (라이트 버전): 커뮤니티 테마 게시판 글을 받기만 */
-  function viewThemes() {
-    const head = '<div class="view-head"><h1>테마 받기</h1><button class="btn" data-nav="settings">← 설정</button></div>';
-    const st = Community.themesStatus;
-    if (st === 'off' || st === 'loading') return `${head}<p class="empty">테마를 불러오는 중…</p>`;
-    if (st === 'error') return `${head}<section class="panel danger"><h3>불러오지 못했어요</h3><p>${esc(Community.themesError || '')}</p><button class="btn" data-act="themes-open">다시 시도</button></section>`;
-    const list = Community.themes.map((p) => { const t = Theme.decode(p.attach); return t ? `<section class="panel"><h3>${esc(p.title || t.name)}</h3><p class="muted small">${nickHtml(p)} · ${fmtTime(p.createdAt)}</p>${themeCard(t, p.id)}</section>` : ''; }).join('');
-    return head + (list || '<p class="empty">아직 올라온 테마가 없어요</p>');
-  }
-  const VIEWS = { themes: viewThemes, privacy: viewPrivacy, home: viewHome, goals: viewGoals, records: viewRecords, memos: viewMemos, weak: viewWeak, community: viewCommunity, settings: viewSettings, changelog: viewChangelog, help: viewHelp };
+  const VIEWS = { privacy: viewPrivacy, home: viewHome, goals: viewGoals, records: viewRecords, memos: viewMemos, weak: viewWeak, community: viewCommunity, settings: viewSettings, changelog: viewChangelog, help: viewHelp };
 
   function renderNav() {
     const html = NAV.map((n) => `<button data-nav="${n.id}" class="${state.view === n.id ? 'on' : ''}" ${state.view === n.id ? 'aria-current="page"' : ''}><span class="ni">${n.icon}</span><span class="nl">${n.label}</span></button>`).join('');
@@ -1786,8 +1771,9 @@
     Object.assign($('#platBadge'), { textContent: plat, hidden: !plat });
     $('#versionChip').textContent = `${/^\d/.test(BUILD) ? 'v' : ''}${BUILD}${BETA ? ' BETA' : ''}`;
     $('#versionChip').title = `업데이트 내역 · ${APP_VERSION_LABEL}`;
-    if (LITE) $('#versionChip').textContent += ' Lite';
-    if (!LITE) { easterEgg(); feverEgg(); coffeeEgg(); } // 라이트 버전은 이스터에그 없음
+    easterEgg();
+    feverEgg();
+    coffeeEgg();
   }
 
   /* 이스터에그: 로고를 리듬 타듯 빠르게 7번 누르면 FULL COMBO! (누를 때마다 콤보 수가 뜬다, 1초 넘게 쉬면 콤보가 끊긴다) */
@@ -1946,7 +1932,6 @@
   const maintBanner = () => (Community.maintOn ? `<div class="maint-banner" role="status"><b>🔧 서버 점검 중 (업데이트 중)</b>${Community.maint.message ? ` · ${esc(Community.maint.message)}` : ''}<span class="small"> 기록은 그대로 쓸 수 있고, 커뮤니티 글쓰기는 점검이 끝나면 돼요.</span></div>` : '');
 
   function render() {
-    if (LITE && state.view === 'community') state.view = 'home';
     renderNav();
     $('#view').innerHTML = maintBanner() + VIEWS[state.view]();
     fillPostPhotos($('#view'));
@@ -2079,12 +2064,11 @@
     'theme-del': (el) => { const t = Theme.all().find((x) => x.id === el.dataset.id); if (t) confirmDelete(t.name, () => { Theme.removeMine(t.id); render(); }); },
     'theme-share': (el) => { const t = Theme.all().find((x) => x.id === el.dataset.id); if (t) postForm({ category: 'theme', title: t.name, theme: t }); },
     'theme-get': (el) => {
-      const p = Community.posts.find((x) => x.id === el.dataset.id) || Community.themes.find((x) => x.id === el.dataset.id);
+      const p = Community.posts.find((x) => x.id === el.dataset.id);
       const t = p && Theme.decode(p.attach);
       if (!t) { toast('테마를 읽지 못했어요'); return; }
       Theme.saveMine({ ...t, name: t.name }); render(); toast(`${t.name} 테마를 받아서 적용했어요`);
     },
-    'themes-open': () => { go('themes'); Community.loadThemes().then(() => { if (state.view === 'themes') render(); }); },
     'theme-mode': (el) => { Theme.set({ mode: el.dataset.mode }); render(); },
     'theme-accent': (el) => { if (Theme.current.skin) Theme.set({ skinAccent: el.dataset.accent }); else Theme.set({ accent: el.dataset.accent }); render(); },
     'update-check': () => Updater.check(updateUi, false),
@@ -2285,7 +2269,7 @@
     if (installGames()) render();
     if (Community.isAdmin && !pendingAsked) { pendingAsked = true; Community.loadPending().catch(() => { pendingAsked = false; }); }
     const m = Community.maintOn;
-    if (state.view === 'community' || state.view === 'settings' || state.view === 'themes' || m !== lastMaint) render();
+    if (state.view === 'community' || state.view === 'settings' || m !== lastMaint) render();
     lastMaint = m;
   });
   handleLinkOnStart();

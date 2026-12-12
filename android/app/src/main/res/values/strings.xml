@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- app_name 은 app/build.gradle.kts 의 resValue (일반: BEATLOG, 라이트: BEATLOG Lite) -->
+    <string name="app_name">BEATLOG</string>
 </resources>

@@ -346,22 +346,6 @@ const Community = (() => {
     },
 
     /* ---------- 모두의 오락실 ---------- */
-    /* 테마 게시판 글만 (라이트 버전 '테마 받기'). 정렬은 받아서 한다 (색인 없이 되게) */
-    themes: [],
-    themesStatus: 'off', // off | loading | ready | error
-    async loadThemes() {
-      C.themesStatus = 'loading'; emit();
-      try {
-        await C.boot();
-        const snap = await fb.getDocs(fb.query(fb.collection(db, 'posts'), fb.where('category', '==', 'theme'), fb.limit(200)));
-        C.themes = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
-          .sort((a, b) => ((b.createdAt && b.createdAt.seconds) || 0) - ((a.createdAt && a.createdAt.seconds) || 0));
-        C.themesStatus = 'ready';
-      } catch (e) { C.themesStatus = 'error'; C.themesError = e.message; }
-      emit();
-      return C.themes;
-    },
-
     arcades: loadArcades(),   // [{ id, name }]
     arcadesLoaded: false,
     async loadArcades() {

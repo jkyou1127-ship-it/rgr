@@ -4,16 +4,13 @@
  *
  *   ./gradlew assembleRelease                              저장소의 지금 웹 앱 파일로 빌드
  *   ./gradlew assembleRelease -PwebDir=../release/app  배포된 파일로 빌드 (GitHub Actions가 쓴다)
- *   ./gradlew assembleRelease -PwebDir=../release-lite/app -Plite=true
- *       라이트 버전 (패키지 com.beatlog.lite, 이름 BEATLOG Lite). 일반 버전과 따로 설치된다. 서버 기능이 없어서 Firebase 설정도 넣지 않는다.
  */
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    // Firebase (google-services.json: 패키지 com.beatlog.app)
+    id("com.google.gms.google-services")
 }
-// Firebase (google-services.json: 패키지 com.beatlog.app). 라이트 버전은 패키지가 달라서 넣지 않는다.
-val lite = (findProperty("lite") as String?) == "true"
-if (!lite) apply(plugin = "com.google.gms.google-services")
 
 val webDir: File = rootProject.file((findProperty("webDir") as String?) ?: "..")
 val versionSrc = File(webDir, "js/version.js").readText()
@@ -34,8 +31,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = if (lite) "com.beatlog.lite" else "com.beatlog.app"
-        resValue("string", "app_name", if (lite) "BEATLOG Lite" else "BEATLOG")
+        applicationId = "com.beatlog.app"
         minSdk = 26
         targetSdk = 34
         versionCode = versionConst("VERSION_CODE").toInt()

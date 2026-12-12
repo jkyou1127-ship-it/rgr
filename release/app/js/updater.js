@@ -9,8 +9,7 @@
  *     APK는 GitHub Actions(.github/workflows/android.yml)가 빌드해 채널 폴더에 넣는다.
  */
 const Updater = (() => {
-  // 라이트 버전은 release-lite/ 채널 (js/edition.js)
-  const BASE = `https://raw.githubusercontent.com/jkyou1127-ship-it/rgr/claude/upbeat-babbage-b0j4uy/release${LITE ? '-lite' : ''}/`;
+  const BASE = 'https://raw.githubusercontent.com/jkyou1127-ship-it/rgr/claude/upbeat-babbage-b0j4uy/release/';
   const SHELL_CACHE = 'beatlog-shell';
   const RECHECK_MS = 10 * 60 * 1000;
   const TRY_KEY = 'beatlog.updateTries';
@@ -114,12 +113,9 @@ const Updater = (() => {
     /** 웹(브라우저 · 설치한 웹 앱 · iOS): 앱 안 업데이트 없이 열 때마다 서버의 최신 파일을 쓴다 */
     isWeb: () => !window.beatlogAndroid && !window.beatlogDesktop,
     /** 각 채널의 APK 주소 (웹에서 APK 다운로드 링크로도 쓴다) */
-    apkUrl: () => `${BASE}${LITE ? 'BEATLOG-Lite.apk' : 'BEATLOG.apk'}`,
+    apkUrl: () => `${BASE}BEATLOG.apk`,
     /** Windows PC 앱 (설치 없이 실행하는 exe) */
-    exeUrl: () => `${BASE}${LITE ? 'BEATLOG-Lite.exe' : 'BEATLOG.exe'}`,
-    /** 라이트 버전 받기 (일반 버전 화면에서 안내) */
-    liteApkUrl: () => `${BASE.replace(/release\/$/, 'release-lite/')}BEATLOG-Lite.apk`,
-    liteExeUrl: () => `${BASE.replace(/release\/$/, 'release-lite/')}BEATLOG-Lite.exe`,
+    exeUrl: () => `${BASE}BEATLOG.exe`,
 
     /** 그 채널의 최신 버전 정보 (받지 못하면 null). */
     async latest() {

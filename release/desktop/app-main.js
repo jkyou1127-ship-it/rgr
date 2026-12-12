@@ -11,7 +11,7 @@
  * 기록(localStorage 등)은 사용자 데이터 폴더에 있어서 exe · 본체 · 화면을 바꿔도 그대로 남는다.
  */
 // 이 본체 파일의 번호: scripts/publish.mjs 가 본체가 바뀌었을 때만 올린다. 손으로 고치지 말 것.
-const BEATLOG_DESKTOP_FILE_CODE = 55;
+const BEATLOG_DESKTOP_FILE_CODE = 61;
 const { app, BrowserWindow, ipcMain, shell, net } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -172,10 +172,8 @@ app.on('child-process-gone', (_e, d) => {
 function ownBuild() {
   try { return JSON.parse(fs.readFileSync(path.join(BUNDLE_DIR, 'build.json'), 'utf8')); } catch (e) { return {}; }
 }
-// 라이트 버전 exe 는 build.json 에 edition: 'lite' 가 들어 있다 → release-lite/ 채널, 파일 이름 BEATLOG-Lite.exe
-const LITE_EXE = ownBuild().edition === 'lite';
-const EXE_RELEASE = `${ALLOWED_BASE}claude/upbeat-babbage-b0j4uy/release${LITE_EXE ? '-lite' : ''}/`;
-const EXE_FILE = LITE_EXE ? 'BEATLOG-Lite.exe' : 'BEATLOG.exe';
+const EXE_RELEASE = `${ALLOWED_BASE}claude/upbeat-babbage-b0j4uy/release/`;
+const EXE_FILE = 'BEATLOG.exe';
 async function updateExe() {
   const exe = process.env.PORTABLE_EXECUTABLE_FILE;
   if (process.platform !== 'win32' || !exe || !app.isPackaged) return;

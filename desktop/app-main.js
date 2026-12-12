@@ -172,10 +172,8 @@ app.on('child-process-gone', (_e, d) => {
 function ownBuild() {
   try { return JSON.parse(fs.readFileSync(path.join(BUNDLE_DIR, 'build.json'), 'utf8')); } catch (e) { return {}; }
 }
-// 라이트 버전 exe 는 build.json 에 edition: 'lite' 가 들어 있다 → release-lite/ 채널, 파일 이름 BEATLOG-Lite.exe
-const LITE_EXE = ownBuild().edition === 'lite';
-const EXE_RELEASE = `${ALLOWED_BASE}claude/upbeat-babbage-b0j4uy/release${LITE_EXE ? '-lite' : ''}/`;
-const EXE_FILE = LITE_EXE ? 'BEATLOG-Lite.exe' : 'BEATLOG.exe';
+const EXE_RELEASE = `${ALLOWED_BASE}claude/upbeat-babbage-b0j4uy/release/`;
+const EXE_FILE = 'BEATLOG.exe';
 async function updateExe() {
   const exe = process.env.PORTABLE_EXECUTABLE_FILE;
   if (process.platform !== 'win32' || !exe || !app.isPackaged) return;

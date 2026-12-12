@@ -76,25 +76,6 @@ function publishDesktop(dest, v) {
   console.log(`PC 앱 본체 ${code} → release/desktop/`);
 }
 
-/**
- * 라이트 버전 채널 release-lite/: 같은 파일에 js/edition.js 만 'lite' 로 바꾼다.
- * APK · exe 는 GitHub Actions 가 이 폴더로 따로 빌드한다 (패키지 · 이름이 달라서 일반 버전과 따로 설치된다).
- * PC 본체(desktop/)는 같은 파일을 쓴다. 본체는 exe 안 build.json 의 edition 을 보고 채널을 고른다.
- */
-function publishLite(info) {
-  const ld = rel('release-lite');
-  fs.mkdirSync(ld, { recursive: true });
-  copyApp(path.join(ld, 'app'), info.files);
-  const ep = path.join(ld, 'app', 'js', 'edition.js');
-  const src = fs.readFileSync(ep, 'utf8');
-  if (!/const EDITION = 'full';/.test(src)) throw new Error("js/edition.js 에 const EDITION = 'full'; 줄이 없습니다");
-  fs.writeFileSync(ep, src.replace("const EDITION = 'full';", "const EDITION = 'lite';"));
-  fs.rmSync(path.join(ld, 'desktop'), { recursive: true, force: true });
-  fs.cpSync(rel('release/desktop'), path.join(ld, 'desktop'), { recursive: true });
-  fs.writeFileSync(path.join(ld, 'version.json'), `${JSON.stringify(info, null, 2)}\n`);
-  console.log('라이트 버전 → release-lite/');
-}
-
 function copyApp(dest, files) {
   fs.rmSync(dest, { recursive: true, force: true });
   for (const f of files) {
@@ -167,7 +148,6 @@ const info = { versionCode: v.VERSION_CODE, versionName: v.CODENAME, build: v.BU
 copyApp(path.join(dir, 'app'), files);
 publishDesktop(path.join(dir, 'desktop'), v);
 fs.writeFileSync(jsonPath, `${JSON.stringify(info, null, 2)}\n`);
-publishLite(info);
 fs.rmSync(rel('release/alpha'), { recursive: true, force: true }); // 예전 알파 채널 폴더 정리
 console.log(`${fix ? '핫픽스 ' : ''}${v.BUILD}${v.BETA ? ' BETA' : ''} (${v.CODENAME}) → release/${prev ? ` (이전 ${prev.build} (${prev.versionName}))` : ''}`);
 console.log('이제 커밋하고 푸시하세요.');
