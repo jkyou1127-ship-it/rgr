@@ -13,9 +13,9 @@
  * (맨 위 항목의 version은 CODENAME과 같아야 한다). 그다음 scripts/publish.sh "바뀐 점".
  */
 const APP_NAME = 'BEATLOG';
-const VERSION_CODE = 69;
-const CODENAME = 'op69';
-const BUILD = 'M 1.54';
+const VERSION_CODE = 70;
+const CODENAME = 'op70';
+const BUILD = 'M 1.55';
 /**
  * 베타 기간 표시. 베타 동안 true 로 두고 빌드 이름에 BETA 를 붙였다(예: BEAT 03 BETA (op03)).
  * 2026-12-05 10:26 (KST) 베타 종료 선언. 마지막 베타는 BEAT 13 BETA (op13), 정식은 1.0 (op14) 부터. 비교에는 쓰지 않는다(VERSION_CODE 로 비교).
@@ -35,6 +35,7 @@ const APP_VERSION_LABEL = versionLabel(BUILD, CODENAME, BETA);
  *   그 플랫폼만 업데이트를 받고(APK 빌드도 android 가 있을 때만), 업데이트 내역도 그 플랫폼에만 보인다.
  */
 const CHANGELOG = [
+  { code: 70, version: 'op70', build: 'M 1.55', beta: false, date: '2026-12-12', notes: ['AM.PASS를 펌프 카드 느낌으로 다시 만들었어요 (짙은 회색 리더기 · 파란 LED · 흰 카드)', '카드가 "위에서" 모션일 때 읽는 동안 카드가 사라지던 것을 고쳤어요'] },
   { code: 69, version: 'op69', build: 'M 1.54', beta: false, date: '2026-12-12', notes: ['카드 태그에 AM.PASS 풍 엔트리를 추가했어요', '미니게임 탭에서 게임 안 마우스 포인터 모양을 고를 수 있어요 (기본 · 십자 · 점 · 링 · 큰 화살표 · 별 · 손가락)'] },
   { code: 68, version: 'op68', build: 'M 1.53', beta: false, date: '2026-12-12', notes: ['카드 태그에서 엔트리 방식을 직접 고를 수 있어요 (랜덤 · e-amusement · Aime), 반다이남코 풍 엔트리를 추가했어요'] },
   { code: 67, version: 'op67', build: 'M 1.52', beta: false, date: '2026-12-12', notes: ['카드 태그에서 Aime 풍만 계속 나오던 것을 고쳤어요 (엔트리할 때마다 e-amusement 풍과 Aime 풍이 번갈아 나와요)'] },

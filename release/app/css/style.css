@@ -746,3 +746,18 @@ body.mg-open { overflow: hidden; }
 
 /* 게임 안 마우스 포인터 (고른 모양이 있을 때만) */
 .mg[data-cur], .mg[data-cur] * { cursor: var(--mg-cur) !important; }
+
+/* 카드가 '위에서' 모션(2)일 때 읽는 동안 사라지던 것 수정 */
+.mg-card-reader[data-mo="2"][data-state="read"] .mg-card-card, .mg-card-reader[data-mo="2"][data-state="beep"] .mg-card-card { top: 50px; }
+/* AM.PASS(펌프) 풍: 짙은 회색 리더기 + 파란 LED, 흰 카드에 AM.PASS 글자 */
+.mg-card-reader[data-rd="am"] { background: linear-gradient(160deg, #3a3d44, #1a1c21 80%); box-shadow: inset 0 0 0 4px #25272d, inset 0 0 20px rgba(0,0,0,.5); }
+.mg-card-reader[data-rd="am"] .mg-card-lamp { background: #2f8dff; box-shadow: 0 0 12px rgba(47,141,255,.7); }
+.mg-card-reader[data-rd="am"][data-state="beep"] .mg-card-lamp { background: #5cf08a; box-shadow: 0 0 18px #5cf08a; }
+.mg-card-reader[data-rd="am"] .mg-rd-mark, .mg-card-reader[data-rd="am"] .mg-hold-text { color: #c9d3e6; }
+.mg-card-reader[data-rd="am"] .mg-card-card { background: linear-gradient(135deg, #fff 60%, #e6ebf5); border: 1px solid #c9d2e3; }
+.mg-card-reader[data-rd="am"] .mg-card-card::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 22%; background: linear-gradient(90deg, #ff4f9a, #2f8dff); }
+.mg-card-reader[data-rd="am"] .mg-card-card .mg-card-logo { background: none; box-shadow: none; width: auto; height: auto; left: 10%; right: auto; top: 10%; font: 900 1rem var(--mono); letter-spacing: .08em; color: #d62b5b; }
+.mg-card-reader[data-rd="am"] .mg-card-card .mg-card-logo::after { content: 'AM.PASS'; font-size: 1rem; }
+.mg-card-reader[data-rd="am"] .mg-card-no { color: #1b2740; bottom: 30%; }
+.mg-card-reader[data-rd="am"] .mg-card-holo { display: none; }
+.mg-card-reader[data-rd="am"] .mg-card-scan { background: linear-gradient(90deg, transparent, #2f8dff, transparent); }

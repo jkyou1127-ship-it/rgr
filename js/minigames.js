@@ -900,7 +900,7 @@ const MiniGames = (() => {
     ea: { label: 'e-amusement', mark: 'e-amusement', idleKo: '카드를 터치해 주세요', idle: 'PLEASE TOUCH YOUR CARD', head: 'ENTRY', detect: 'CARD DETECTED', conn: 'CONNECTING TO SERVER', pin: true, reading: 'CARD READING...', done: 'LOGIN COMPLETE', beep: [[1760, 0.1]] },
     aime: { label: 'Aime', mark: 'Aime', idleKo: '카드를 리더에 대 주세요', idle: 'カードをタッチしてください', head: 'AIME', detect: '카드를 읽는 중', conn: '플레이어 데이터를 불러오는 중', pin: false, reading: 'カード読み取り中…', done: '로그인 완료', beep: [[1319, 0.07], [1760, 0.1]] },
     bn: { label: '반다이남코', mark: 'BANAPASSPORT', idleKo: '카드를 리더에 터치해 주세요', idle: 'タッチしてね', head: 'BANAPASSPORT', detect: '카드를 읽는 중', conn: '서버와 통신 중', pin: false, reading: 'よみとりちゅう…', done: 'ログイン完了', beep: [[1047, 0.06], [1568, 0.06], [2093, 0.1]] },
-    am: { label: 'AM.PASS', mark: 'AM.PASS', idleKo: '카드를 리더에 터치해 주세요', idle: 'TOUCH YOUR AM.PASS', head: 'AM.PASS', detect: '카드를 읽는 중', conn: '인증 서버에 접속 중', pin: false, reading: 'READING...', done: 'LOGIN OK', beep: [[988, 0.07], [1319, 0.07], [1760, 0.09]] },
+    am: { label: 'AM.PASS (펌프)', mark: 'AM.PASS', idleKo: '카드를 리더기에 대 주세요', idle: 'PLEASE TOUCH YOUR AM.PASS', head: 'AM.PASS', detect: 'READING CARD...', conn: '프로필 불러오는 중', pin: false, reading: 'READING...', done: 'WELCOME!', beep: [[1175, 0.08], [1760, 0.12]] },
   };
   let lastStyle = '';
   function card() {
@@ -909,7 +909,7 @@ const MiniGames = (() => {
     const root = shell('카드 태그', `
       <div class="mg-center">
         <p class="mg-help">진짜 리듬게임 <b>엔트리</b>처럼: 리더기에 <b>터치</b>하면 접속하고 로그인해요. 방식은 <b>e-amusement · Aime · 반다이남코 · AM.PASS</b> 중에 골라요 (랜덤이면 할 때마다 바뀌어요). 리더기를 <b>꾹 눌러</b>(또는 <b>Space</b> 누른 채로) 카드를 잠깐 대고 있어야 읽혀요. 너무 빨리 떼면 읽기 실패! (소리 나요)</p>
-        <div class="mg-sel" data-v="sel">${[['random', '랜덤'], ['ea', 'e-amusement'], ['aime', 'Aime'], ['bn', '반다이남코'], ['am', 'AM.PASS']].map(([k, t]) => `<button data-sel="${k}">${t}</button>`).join('')}</div>
+        <div class="mg-sel" data-v="sel">${[['random', '랜덤'], ['ea', 'e-amusement'], ['aime', 'Aime'], ['bn', '반다이남코'], ['am', 'AM.PASS(펌프)']].map(([k, t]) => `<button data-sel="${k}">${t}</button>`).join('')}</div>
         <div class="mg-card-reader" data-state="idle" data-rd="ea"><i class="mg-card-lamp"></i><i class="mg-rd-mark"></i><i class="mg-card-scan"></i><i class="mg-card-ring"></i><i class="mg-card-card"><i class="mg-card-logo"></i><i class="mg-card-no"></i><i class="mg-card-holo"></i></i><i class="mg-rd-waves"></i><b class="mg-hold-text">카드를 터치해 주세요</b></div>
         <div class="mg-card-screen" data-v="screen"></div>
         <div class="mg-pin" data-v="pin" hidden>${[1, 2, 3, 4, 5, 6, 7, 8, 9, '←', 0, 'OK'].map((k) => `<button data-k="${k}">${k}</button>`).join('')}</div>
@@ -1005,7 +1005,7 @@ const MiniGames = (() => {
       const last = prev ? new Date(prev) : null;
       const lastText = last ? `지난 엔트리 ${last.getMonth() + 1}/${last.getDate()} ${String(last.getHours()).padStart(2, '0')}:${String(last.getMinutes()).padStart(2, '0')}` : '첫 엔트리예요';
       tone(0, 1046, 0.12); tone(0.12, 1568, 0.25);
-      const extra = styleKey === 'aime' ? `<span class="hello">「${TITLES[Math.floor(Math.random() * TITLES.length)]}」</span>` : styleKey === 'am' ? `<span class="hello">RANK ${String.fromCharCode(65 + Math.min(5, Math.floor(n / 10)))} · 「${TITLES[Math.floor(Math.random() * TITLES.length)]}」</span>` : styleKey === 'bn' ? `<span class="hello">Lv.${Math.min(99, n)} · 「${TITLES[Math.floor(Math.random() * TITLES.length)]}」</span>` : '';
+      const extra = styleKey === 'aime' ? `<span class="hello">「${TITLES[Math.floor(Math.random() * TITLES.length)]}」</span>` : styleKey === 'am' ? `<span class="hello">LEVEL ${Math.min(99, n)} · 「${TITLES[Math.floor(Math.random() * TITLES.length)]}」</span>` : styleKey === 'bn' ? `<span class="hello">Lv.${Math.min(99, n)} · 「${TITLES[Math.floor(Math.random() * TITLES.length)]}」</span>` : '';
       screen(`<small>${cfg.done}</small><b data-v="nick"></b>${extra}<span class="hello">${masked(d)}</span><span class="hello">${n}번째 엔트리 · ${lastText}</span><span class="hello"></span>${styleKey === 'ea' ? '<span class="hello">STANDARD PLAY · 1 CREDIT</span>' : ''}${nick ? '' : '<span class="muted small hello">닉네임 정하기에서 이름을 정하면 불러 줘요</span>'}`);
       const nEl = scr.querySelector('[data-v="nick"]');
       [...name].forEach((ch, i) => later(() => { nEl.textContent += ch; click(0, 'high'); }, 220 + i * 70));
