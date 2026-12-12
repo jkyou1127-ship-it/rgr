@@ -4,9 +4,10 @@
  * 로그인: 처음엔 익명. 이메일+비밀번호 가입 / 로그인, 이메일 링크 로그인.
  * 익명 상태에서 가입하거나 링크로 로그인하면 같은 계정(uid)에 이메일을 붙여서 지금까지 쓴 글이 그대로 내 글로 남는다.
  *
- * posts/{id}: uid, nick, category, game, title, body, attach?, photo?, createdAt, likes[uid], commentCount
+ * posts/{id}: uid, nick, main?, category, game, title, body, attach?, photo?, createdAt, likes[uid], commentCount
+ *   main: 닉네임 옆 배지 = 최근 30일 가장 많이 한 게임 이름 (글 쓸 때 정해진다)
  * postPhotos/{글 id}: uid, data(base64 JPEG), type, createdAt — 글에 붙인 성과 사진. 누구나 읽는다
- * posts/{id}/comments/{id}: uid, nick, text, createdAt
+ * posts/{id}/comments/{id}: uid, nick, main?, text, createdAt
  */
 const Community = (() => {
   const SDK = 'https://www.gstatic.com/firebasejs/11.0.2/';
@@ -254,30 +255,52 @@ const Community = (() => {
 
     stop() { if (unsub) unsub(); unsub = null; },
 
+    /** 닉네임 옆 '주로 하는 게임' 배지 (app.js 가 정해 준다). 서버 규칙이 아직 옛것이면 하루 동안 빼고 쓴다 */
+    mainBadge: null,
+    _withMain(obj) {
+      const until = Number(localStorage.getItem('beatlog.noMain') || 0);
+      const m = C.mainBadge && Date.now() > until ? String(C.mainBadge() || '').slice(0, 20) : '';
+      if (m) obj.main = m;
+      return obj;
+    },
+    async _retryNoMain(obj, write) {
+      try { return await write(); } catch (e) {
+        if (!obj.main || !(e.code === 'permission-denied' || /서버에 저장되지 않았습니다/.test(e.message || ''))) throw e;
+        localStorage.setItem('beatlog.noMain', String(Date.now() + 86400000));
+        delete obj.main;
+        return write();
+      }
+    },
+
     async createPost({ category, game, title, body, attach, photo }) {
       need();
       if (C.maintOn && !C.isAdmin) throw new Error('서버 점검 중이라 지금은 글을 쓸 수 없어요');
       if (!C.nickAllowed(C.nick)) throw new Error('운영자 닉네임은 쓸 수 없습니다. 설정에서 닉네임을 바꿔 주세요');
       if (category === 'notice' && !C.showAdminBadge) throw new Error('공지는 관리자 표시가 있을 때(닉네임에 cupompu)만 쓸 수 있습니다');
-      const doc = {
+      const doc = C._withMain({
         uid: C.uid, nick: C.nick || '익명', category, game, title, body,
         createdAt: fb.serverTimestamp(), likes: [], commentCount: 0,
-      };
+      });
       if (attach) doc.attach = attach.slice(0, 2000);
       if (C.showAdminBadge) doc.admin = true;
       // 서버가 받지 않으면 SDK 는 오류 없이 계속 기다린다. 15초 안에 저장 확인이 없으면 실패로 알린다.
-      const ref = fb.doc(fb.collection(db, 'posts'));
       if (!photo) {
-        try { await withTimeout(fb.setDoc(ref, doc), 15000); } catch (e) { fb.deleteDoc(ref).catch(() => {}); throw e; }
+        await C._retryNoMain(doc, async () => {
+          const ref = fb.doc(fb.collection(db, 'posts'));
+          try { await withTimeout(fb.setDoc(ref, doc), 15000); } catch (e) { fb.deleteDoc(ref).catch(() => {}); throw e; }
+        });
         return;
       }
       // 사진이 있으면 글과 사진(postPhotos/{글 id})을 한 번에 쓴다. 둘 중 하나만 올라가는 일이 없다.
       doc.photo = true;
-      const pref = fb.doc(db, 'postPhotos', ref.id);
-      const batch = fb.writeBatch(db);
-      batch.set(ref, doc);
-      batch.set(pref, { uid: C.uid, data: photo.data, type: photo.type, createdAt: fb.serverTimestamp() });
-      try { await withTimeout(batch.commit(), 30000); } catch (e) { fb.deleteDoc(pref).catch(() => {}); fb.deleteDoc(ref).catch(() => {}); throw e; }
+      await C._retryNoMain(doc, async () => {
+        const ref = fb.doc(fb.collection(db, 'posts'));
+        const pref = fb.doc(db, 'postPhotos', ref.id);
+        const batch = fb.writeBatch(db);
+        batch.set(ref, doc);
+        batch.set(pref, { uid: C.uid, data: photo.data, type: photo.type, createdAt: fb.serverTimestamp() });
+        try { await withTimeout(batch.commit(), 30000); } catch (e) { fb.deleteDoc(pref).catch(() => {}); fb.deleteDoc(ref).catch(() => {}); throw e; }
+      });
     },
 
     /** 글에 붙은 사진 (한 번 받으면 기억해 둔다) → 화면에 띄울 주소 */
@@ -316,9 +339,9 @@ const Community = (() => {
       need();
       if (C.maintOn && !C.isAdmin) throw new Error('서버 점검 중이라 지금은 댓글을 쓸 수 없어요');
       if (!C.nickAllowed(C.nick)) throw new Error('운영자 닉네임은 쓸 수 없습니다. 설정에서 닉네임을 바꿔 주세요');
-      const c = { uid: C.uid, nick: C.nick || '익명', text, createdAt: fb.serverTimestamp() };
+      const c = C._withMain({ uid: C.uid, nick: C.nick || '익명', text, createdAt: fb.serverTimestamp() });
       if (C.showAdminBadge) c.admin = true;
-      await withTimeout(fb.addDoc(fb.collection(db, 'posts', postId, 'comments'), c), 15000);
+      await C._retryNoMain(c, () => withTimeout(fb.addDoc(fb.collection(db, 'posts', postId, 'comments'), c), 15000));
       await fb.updateDoc(fb.doc(db, 'posts', postId), { commentCount: fb.increment(1) });
     },
 

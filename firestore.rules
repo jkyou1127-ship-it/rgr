@@ -103,9 +103,10 @@ service cloud.firestore {
       allow read: if true;
 
       allow create: if signedIn() && writable()
-        && request.resource.data.keys().hasOnly(['uid', 'nick', 'category', 'game', 'title', 'body', 'attach', 'photo', 'createdAt', 'likes', 'commentCount', 'admin'])
+        && request.resource.data.keys().hasOnly(['uid', 'nick', 'main', 'category', 'game', 'title', 'body', 'attach', 'photo', 'createdAt', 'likes', 'commentCount', 'admin'])
         && request.resource.data.uid == request.auth.uid
         && text(request.resource.data.nick, 20) && nickOk(request.resource.data.nick)
+        && (!('main' in request.resource.data) || text(request.resource.data.main, 20))
         && adminFlagOk(request.resource.data)
         && text(request.resource.data.title, 80)
         && text(request.resource.data.body, 4000)
@@ -133,9 +134,10 @@ service cloud.firestore {
       match /comments/{commentId} {
         allow read: if true;
         allow create: if signedIn() && writable()
-          && request.resource.data.keys().hasOnly(['uid', 'nick', 'text', 'createdAt', 'admin'])
+          && request.resource.data.keys().hasOnly(['uid', 'nick', 'main', 'text', 'createdAt', 'admin'])
           && request.resource.data.uid == request.auth.uid
           && text(request.resource.data.nick, 20) && nickOk(request.resource.data.nick)
+          && (!('main' in request.resource.data) || text(request.resource.data.main, 20))
           && adminFlagOk(request.resource.data)
           && text(request.resource.data.text, 1000)
           && request.resource.data.createdAt == request.time;

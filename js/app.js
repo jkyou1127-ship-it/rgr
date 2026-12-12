@@ -951,6 +951,7 @@
       <section class="panel">
         <h3>커뮤니티 닉네임</h3>
         <div class="row"><input type="text" id="nickInput" maxlength="20" value="${esc(Community.nick)}" placeholder="닉네임 (최대 20자)"><button class="btn" data-act="nick-save">저장</button></div>
+        <p class="muted small">닉네임 옆 배지: ${(() => { const g = Community.mainBadge(); return g ? `${mainBadgeHtml(g)} (최근 30일 가장 많이 한 게임, 글 · 댓글 쓸 때 붙어요)` : '최근 30일 기록이 없어서 아직 안 붙어요 (기록을 남기면 가장 많이 한 게임이 붙어요)'; })()}</p>
       </section>
 
       <section class="panel">
@@ -1410,7 +1411,34 @@
   }
 
   /** 닉네임 + 관리자 표시 (admin 은 서버 규칙이 관리자만 넣게 막는다) */
-  const nickHtml = (x) => `${esc(x.nick)}${x.admin ? ' <span class="badge admin">관리자</span>' : ''}`;
+  const nickHtml = (x) => `${esc(x.nick)}${x.main ? ` ${mainBadgeHtml(x.main)}` : ''}${x.admin ? ' <span class="badge admin">관리자</span>' : ''}`;
+  /** 주로 하는 게임 배지: 게임 이름(짧은 이름)으로 색을 찾는다. 없으면 기본 색 */
+  const mainBadgeHtml = (name) => {
+    const g = GAME_LIST.find((x) => x.short === name);
+    return `<span class="badge main-game ${g ? badgeClass(g.id) : 'custom'}" title="최근 30일 가장 많이 한 게임">${esc(name)}</span>`;
+  };
+  /** 최근 30일 동안 기록이 가장 많은 게임 (기록 · 곡 기록 · 실패 기록 · 연습 메모 날짜 기준). 같으면 더 최근에 한 쪽 */
+  function mainGame() {
+    const cnt = new Map();
+    const add = (game, date) => {
+      if (!game || game === 'etc' || !date || daysAgo(date) >= 30 || daysAgo(date) < 0) return;
+      const c = cnt.get(game) || { n: 0, last: '' };
+      c.n++; if (date > c.last) c.last = date;
+      cnt.set(game, c);
+    };
+    const dj = D.djmax || {};
+    [...(dj.ladder || []), ...(dj.missions || []), ...(dj.songs || [])].forEach((x) => add('djmax', x.date));
+    const sv = D.sdvx || {};
+    [...(sv.attempts || []), ...(sv.songs || [])].forEach((x) => add(x.platform && x.platform !== 'arcade' ? 'sdvxpc' : 'sdvx', x.date));
+    ((D.maimai || {}).songs || []).forEach((x) => add('maimai', x.date));
+    (D.customRecords || []).forEach((x) => add(x.game, x.date));
+    (D.fails || []).forEach((x) => add(x.game, x.date));
+    (D.memos || []).forEach((x) => add(x.game, x.date || x.created));
+    let best = null;
+    cnt.forEach((c, g) => { if (!best || c.n > best[1].n || (c.n === best[1].n && c.last > best[1].last)) best = [g, c]; });
+    return best ? best[0] : '';
+  }
+  Community.mainBadge = () => { const g = mainGame(); return g ? gameName(g) : ''; };
 
   /** 테마 만들기 · 고치기. 색을 고르는 동안 화면에 바로 미리 보여 준다. */
   function themeForm(id, detailed) {
