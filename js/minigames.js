@@ -903,9 +903,16 @@ const MiniGames = (() => {
     am: { label: 'AM.PASS (펌프)', mark: 'AM.PASS', idleKo: '카드를 리더기에 대 주세요', idle: 'PLEASE TOUCH YOUR AM.PASS', head: 'AM.PASS', detect: 'READING CARD...', conn: '프로필 불러오는 중', pin: false, reading: 'READING...', done: 'WELCOME!', beep: [[1175, 0.08], [1760, 0.12]] },
   };
   let lastStyle = '';
+  /** 칭호: 게임(엔트리 방식)마다 분위기가 다르고, 엔트리 횟수가 늘수록 올라가요 (1~4 · 5~14 · 15~29 · 30~59 · 60번~) */
+  const TITLE_SETS = {
+    ea: ['BEMANI 입문자', '스크래치 연습생', '풀콤 수집가', '노트의 지배자', '오락실의 전설'],
+    aime: ['센터 어택 새내기', '레이팅 올리는 중', 'ALL PERFECT 수집가', '보면 확인 마스터', '오락실의 전설'],
+    bn: ['북채 잡은 초보', '콩! 딱! 연습생', '풀콤보 달인', '오니 정복자', '오락실의 전설'],
+    am: ['발판 위 초보 댄서', '불꽃 스텝 연습생', 'S랭크 사냥꾼', '피닉스 도전자', '오락실의 전설'],
+  };
+  const titleFor = (k, n) => { const t = TITLE_SETS[k] || TITLE_SETS.ea; return t[n >= 60 ? 4 : n >= 30 ? 3 : n >= 15 ? 2 : n >= 5 ? 1 : 0]; };
   function card() {
     const HELLO = ['오늘도 즐겜하세요', '좋은 판 되세요', '손 풀고 가요', '물 한 잔 하고 해요', '오늘의 운세: 대박', '오늘은 풀콤 각'];
-    const TITLES = ['리듬의 지배자', '막노트 수집가', '새벽 오락실러', '풀콤 도전자', '손가락 체조 중', '오늘도 연습 중'];
     const root = shell('카드 태그', `
       <div class="mg-center">
         <p class="mg-help">진짜 리듬게임 <b>엔트리</b>처럼: 리더기에 <b>터치</b>하면 접속하고 로그인해요. 방식은 <b>e-amusement · Aime · 반다이남코 · AM.PASS</b> 중에 골라요 (랜덤이면 할 때마다 바뀌어요). 리더기를 <b>꾹 눌러</b>(또는 <b>Space</b> 누른 채로) 카드를 잠깐 대고 있어야 읽혀요. 너무 빨리 떼면 읽기 실패! (소리 나요)</p>
@@ -1005,7 +1012,8 @@ const MiniGames = (() => {
       const last = prev ? new Date(prev) : null;
       const lastText = last ? `지난 엔트리 ${last.getMonth() + 1}/${last.getDate()} ${String(last.getHours()).padStart(2, '0')}:${String(last.getMinutes()).padStart(2, '0')}` : '첫 엔트리예요';
       tone(0, 1046, 0.12); tone(0.12, 1568, 0.25);
-      const extra = styleKey === 'aime' ? `<span class="hello">「${TITLES[Math.floor(Math.random() * TITLES.length)]}」</span>` : styleKey === 'am' ? `<span class="hello">LEVEL ${Math.min(99, n)} · 「${TITLES[Math.floor(Math.random() * TITLES.length)]}」</span>` : styleKey === 'bn' ? `<span class="hello">Lv.${Math.min(99, n)} · 「${TITLES[Math.floor(Math.random() * TITLES.length)]}」</span>` : '';
+      const ttl = titleFor(styleKey, n);
+      const extra = styleKey === 'bn' ? `<span class="hello">Lv.${Math.min(99, n)} · 「${ttl}」</span>` : styleKey === 'am' ? `<span class="hello">LEVEL ${Math.min(99, n)} · 「${ttl}」</span>` : `<span class="hello">「${ttl}」</span>`;
       screen(`<small>${cfg.done}</small><b data-v="nick"></b>${extra}<span class="hello">${masked(d)}</span><span class="hello">${n}번째 엔트리 · ${lastText}</span><span class="hello"></span>${styleKey === 'ea' ? '<span class="hello">STANDARD PLAY · 1 CREDIT</span>' : ''}${nick ? '' : '<span class="muted small hello">닉네임 정하기에서 이름을 정하면 불러 줘요</span>'}`);
       const nEl = scr.querySelector('[data-v="nick"]');
       [...name].forEach((ch, i) => later(() => { nEl.textContent += ch; click(0, 'high'); }, 220 + i * 70));
