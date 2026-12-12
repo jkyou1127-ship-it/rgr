@@ -889,7 +889,7 @@ const MiniGames = (() => {
     const root = shell('카드 태그', `
       <div class="mg-center">
         <p class="mg-help">진짜 리듬게임 <b>엔트리</b>처럼: 리더기에 <b>터치</b>하면 접속하고 로그인해요. 리더기 · 방식(e-amusement · Aime)은 <b>할 때마다 랜덤</b>이에요. 리더기를 <b>꾹 눌러</b>(또는 <b>Space</b> 누른 채로) 카드를 잠깐 대고 있어야 읽혀요. 너무 빨리 떼면 읽기 실패! (소리 나요)</p>
-        <div class="mg-card-reader" data-state="idle" data-rd="ea"><i class="mg-card-lamp"></i><i class="mg-rd-mark"></i><i class="mg-card-scan"></i><i class="mg-card-ring"></i><i class="mg-card-card"><i class="mg-card-chip"></i><i class="mg-card-logo">BEATLOG</i><i class="mg-card-no"></i><i class="mg-card-holo"></i></i><i class="mg-rd-waves"></i><b class="mg-hold-text">카드를 터치해 주세요</b></div>
+        <div class="mg-card-reader" data-state="idle" data-rd="ea"><i class="mg-card-lamp"></i><i class="mg-rd-mark"></i><i class="mg-card-scan"></i><i class="mg-card-ring"></i><i class="mg-card-card"><i class="mg-card-chip"></i><i class="mg-card-logo"></i><i class="mg-card-no"></i><i class="mg-card-holo"></i></i><i class="mg-rd-waves"></i><b class="mg-hold-text">카드를 터치해 주세요</b></div>
         <div class="mg-card-screen" data-v="screen"></div>
         <div class="mg-pin" data-v="pin" hidden>${[1, 2, 3, 4, 5, 6, 7, 8, 9, '←', 0, 'OK'].map((k) => `<button data-k="${k}">${k}</button>`).join('')}</div>
         <p class="mg-best small muted">${bestText('card')}</p>

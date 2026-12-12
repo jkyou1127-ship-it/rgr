@@ -712,3 +712,7 @@ body.mg-open { overflow: hidden; }
 .mg-steps .ok { color: #6ee7a0; }
 .mg-steps .now { color: #e8f1ff; }
 .mg-card-reader[data-rd="aime"] .mg-card-logo { right: auto; left: 10%; bottom: auto; top: 8%; }
+/* 카드 로고: 글자 대신 앱 아이콘 */
+.mg-card-card .mg-card-logo { width: 26px; height: 26px; border-radius: 6px; background: url(../icons/icon-192.png) center/cover; font-size: 0; letter-spacing: 0; left: auto; right: 8%; top: 10%; bottom: auto; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.mg-card-reader[data-rd="ea"] .mg-card-card .mg-card-logo, .mg-card-reader[data-rd="aime"] .mg-card-card .mg-card-logo { left: auto; right: 8%; top: 10%; bottom: auto; }
+.mg-card-holo { right: auto; left: 8%; top: auto; bottom: 30%; width: 16px; height: 16px; }
