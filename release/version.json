@@ -1,9 +1,9 @@
 {
-  "versionCode": 66,
-  "versionName": "op66",
-  "build": "M 1.51",
+  "versionCode": 67,
+  "versionName": "op67",
+  "build": "M 1.52",
   "beta": false,
-  "notes": "M 1.51 리더기 문구 겹침 수정",
+  "notes": "M 1.52 엔트리 방식 번갈아",
   "files": [
     "index.html",
     "manifest.webmanifest",
@@ -30,6 +30,9 @@
     "icons/web-512.png"
   ],
   "recent": [
+    {
+      "code": 67
+    },
     {
       "code": 66
     },
@@ -122,9 +125,6 @@
     },
     {
       "code": 38
-    },
-    {
-      "code": 37
     }
   ]
 }

@@ -883,6 +883,7 @@ const MiniGames = (() => {
     ea: { label: 'e-amusement', mark: 'e-amusement', idleKo: '카드를 터치해 주세요', idle: 'PLEASE TOUCH YOUR CARD', head: 'ENTRY', detect: 'CARD DETECTED', conn: 'CONNECTING TO SERVER', pin: true, reading: 'CARD READING...', done: 'LOGIN COMPLETE', beep: [[1760, 0.1]] },
     aime: { label: 'Aime', mark: 'Aime', idleKo: '카드를 리더에 대 주세요', idle: 'カードをタッチしてください', head: 'AIME', detect: '카드를 읽는 중', conn: '플레이어 데이터를 불러오는 중', pin: false, reading: 'カード読み取り中…', done: '로그인 완료', beep: [[1319, 0.07], [1760, 0.1]] },
   };
+  let lastStyle = '';
   function card() {
     const HELLO = ['오늘도 즐겜하세요', '좋은 판 되세요', '손 풀고 가요', '물 한 잔 하고 해요', '오늘의 운세: 대박', '오늘은 풀콤 각'];
     const TITLES = ['리듬의 지배자', '막노트 수집가', '새벽 오락실러', '풀콤 도전자', '손가락 체조 중', '오늘도 연습 중'];
@@ -907,7 +908,9 @@ const MiniGames = (() => {
     /** 이번 엔트리 방식을 랜덤으로 */
     function pickStyle() {
       const keys = Object.keys(ENTRY_STYLES);
-      styleKey = keys[Math.floor(Math.random() * keys.length)]; cfg = ENTRY_STYLES[styleKey];
+      // 직전과 다른 방식을 우선 (한쪽만 계속 나오는 것처럼 보이지 않게). 게임을 닫았다 열어도 이어져요
+      const pool = keys.filter((k) => k !== lastStyle);
+      styleKey = pool[Math.floor(Math.random() * pool.length)]; cfg = ENTRY_STYLES[styleKey]; lastStyle = styleKey;
       rd.dataset.rd = styleKey; mark.textContent = cfg.mark; text.textContent = cfg.idleKo;
       const d = digits(); rd.querySelector('.mg-card-no').textContent = styleKey === 'ea' ? `E004 ${d.slice(0, 4)} ${d.slice(4, 8)} ${d.slice(8, 12)}`.toUpperCase() : `${d.slice(0, 4)} ${d.slice(4, 8)} ${d.slice(8, 12)} ${d.slice(12, 16)}`;
     }
