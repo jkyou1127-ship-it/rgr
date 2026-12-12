@@ -1,7 +1,7 @@
 {
-  "versionCode": 52,
-  "versionName": "op52",
-  "build": "M 1.37",
+  "versionCode": 53,
+  "versionName": "op53",
+  "build": "M 1.38",
   "beta": false,
-  "notes": "미니게임 2종 추가, 막대 따라가기, 리듬 전용 탭"
+  "notes": "미니게임 힐링 탭(카드 태그 · 닉네임 정하기), M 표시"
 }
