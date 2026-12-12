@@ -1,7 +1,7 @@
 {
-  "versionCode": 58,
-  "versionName": "op58",
-  "build": "M 1.43",
+  "versionCode": 59,
+  "versionName": "op59",
+  "build": "M 1.44",
   "beta": false,
-  "notes": "연출, JSON 백업 없앰"
+  "notes": "미니게임 패턴 기억하기"
 }
