@@ -918,10 +918,21 @@ const MiniGames = (() => {
     const dj = ['ladder', 'missions', 'songs'].reduce((a, x) => a + (((D.djmax || {})[x] || []).length), 0);
     const custom = (D.customRecords || []).length; const fails = (D.fails || []).length; const memos = (D.memos || []).length;
     const total = sv + mm + dj + custom;
-    const tier = (n, t) => (n >= 100 ? t[2] : n >= 30 ? t[1] : n >= 5 ? t[0] : '');
-    const gameOf = { ea: ['SDVX', sv, ['SDVX 연습생', 'SDVX 단골', 'SDVX 마스터']], aime: ['maimai', mm, ['maimai 연습생', 'maimai 단골', 'maimai 마스터']] }[k];
-    const top = Math.max(sv, mm, dj, custom);
-    if (gameOf && gameOf[1] >= 5 && gameOf[1] === top) return { t: tier(gameOf[1], gameOf[2]), why: `${gameOf[0]} 기록 ${gameOf[1]}개` };
+    // 엔트리 방식마다 그 회사 게임들 중 내가 가장 최근에 플레이한 게임으로 칭호: 아이메는 마이마이 / 츄니즘 …
+    const STYLE_GAMES = { aime: [['maimai', '마이마이'], ['chunithm', '츄니즘']], ea: [['sdvx', '사볼'], ['jubeat', '유비트'], ['gitadora', '기타프릭스'], ['gitadora_dm', '드럼매니아'], ['ddr', 'DDR']], am: [['pump', '펌프']] }[k] || [];
+    const dateOf = (x) => String(x.date || x.updated || x.created || '').slice(0, 10);
+    const rows = (id) => {
+      if (id === 'maimai') return (D.maimai || {}).songs || [];
+      if (id === 'sdvx') return [...((D.sdvx || {}).attempts || []), ...((D.sdvx || {}).songs || [])];
+      return [...(D.customRecords || []), ...(D.fails || []), ...(D.memos || [])].filter((x) => x.game === id);
+    };
+    let pick = null;
+    STYLE_GAMES.forEach(([id, name]) => {
+      const r = rows(id); if (!r.length) return;
+      const last = r.reduce((m, x) => (dateOf(x) > m ? dateOf(x) : m), '');
+      if (!pick || last > pick.last || (last === pick.last && r.length > pick.n)) pick = { name, n: r.length, last };
+    });
+    if (pick) return { t: `${pick.name} ${pick.n >= 100 ? '마스터' : pick.n >= 30 ? '단골' : pick.n >= 5 ? '연습생' : '입문자'}`, why: `가장 최근에 한 게임 · ${pick.name} 기록 ${pick.n}개` };
     if (fails >= 30) return { t: '불굴의 도전자', why: `실패 기록 ${fails}개` };
     if (memos >= 30) return { t: '연습 메모 박사', why: `연습 메모 ${memos}개` };
     if (total >= 100) return { t: '기록 장인', why: `기록 ${total}개` };
