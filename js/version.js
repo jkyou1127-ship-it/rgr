@@ -13,9 +13,9 @@
  * (맨 위 항목의 version은 CODENAME과 같아야 한다). 그다음 scripts/publish.sh "바뀐 점".
  */
 const APP_NAME = 'BEATLOG';
-const VERSION_CODE = 62;
-const CODENAME = 'op62';
-const BUILD = 'M 1.47';
+const VERSION_CODE = 63;
+const CODENAME = 'op63';
+const BUILD = 'M 1.48';
 /**
  * 베타 기간 표시. 베타 동안 true 로 두고 빌드 이름에 BETA 를 붙였다(예: BEAT 03 BETA (op03)).
  * 2026-12-05 10:26 (KST) 베타 종료 선언. 마지막 베타는 BEAT 13 BETA (op13), 정식은 1.0 (op14) 부터. 비교에는 쓰지 않는다(VERSION_CODE 로 비교).
@@ -35,6 +35,7 @@ const APP_VERSION_LABEL = versionLabel(BUILD, CODENAME, BETA);
  *   그 플랫폼만 업데이트를 받고(APK 빌드도 android 가 있을 때만), 업데이트 내역도 그 플랫폼에만 보인다.
  */
 const CHANGELOG = [
+  { code: 63, version: 'op63', build: 'M 1.48', beta: false, date: '2026-12-12', notes: ['미니게임이 설정에서 나와 맨 위 메뉴의 "미니게임" 탭으로 따로 분리됐어요', '카드 태그가 더 진짜같아졌어요: 리더기를 꾹 눌러 카드를 잠깐 대고 있어야 읽혀요 (너무 빨리 떼면 읽기 실패), 카드 앞면 · 카드 번호, 접속 단계 체크 표시, 첫 엔트리는 새 카드 등록 · 비밀번호 정하기'] },
   {
     code: 62,
     version: 'op62',

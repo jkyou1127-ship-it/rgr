@@ -684,3 +684,31 @@ body.mg-open { overflow: hidden; }
 .mg-card-reader[data-rd="aime"][data-state="read"] .mg-card-lamp, .mg-card-reader[data-rd="aime"][data-state="beep"] .mg-card-lamp { opacity: 1; box-shadow: inset 0 0 0 14px #eef1f6, 0 0 18px #7ec8ff; animation: none; }
 .mg-card-reader[data-rd="aime"] .mg-rd-mark, .mg-card-reader[data-rd="aime"] .mg-hold-text { color: #3a4352; }
 .mg-card-reader[data-rd="aime"] .mg-card-card { background: linear-gradient(135deg, #7ec8ff, #4a6fe0); }
+
+/* 카드 태그: 더 진짜같게 (카드 앞면 · 리더기 · 카드 읽는 중) */
+.mg-card-reader[data-state="near"] .mg-card-card { top: 78px; }
+.mg-card-reader[data-mo="1"][data-state="near"] .mg-card-card { left: 50%; top: 50px; }
+.mg-card-reader[data-mo="2"][data-state="near"] .mg-card-card { top: 20px; }
+.mg-card-reader[data-state="near"] .mg-card-lamp { background: #f5c400; box-shadow: 0 0 14px #f5c400; }
+.mg-card-reader[data-state="fail"] .mg-card-lamp { background: #e5484d; box-shadow: 0 0 16px #e5484d; animation: mgBlink .12s 4 alternate; }
+.mg-card-reader[data-state="fail"] { animation: mgShake .25s; }
+.mg-rd-waves { left: 50%; top: 96px; width: 74px; height: 74px; transform: translateX(-50%); border-radius: 50%; background: repeating-radial-gradient(circle at 50% 50%, transparent 0 9px, rgba(255,255,255,.14) 9px 11px); pointer-events: none; }
+.mg-card-reader[data-rd="aime"] .mg-rd-waves { display: none; }
+.mg-card-reader[data-rd="ea"] { background: linear-gradient(160deg, #2b3140, #10131a 70%); border-color: #000; box-shadow: inset 0 0 0 4px #1b1f29, inset 0 0 22px rgba(80,140,255,.18); }
+.mg-card-reader[data-rd="ea"] .mg-card-lamp { box-shadow: 0 0 10px rgba(120,170,255,.45); background: #4f8cff; }
+.mg-card-reader[data-rd="ea"] .mg-rd-mark, .mg-card-reader[data-rd="ea"] .mg-hold-text { color: #aab6cf; }
+.mg-card-reader[data-rd="ea"][data-state="read"] .mg-rd-waves { animation: mg-waves .5s linear infinite; }
+@keyframes mg-waves { to { background-position: 0 0; transform: translateX(-50%) scale(1.35); opacity: .2; } }
+.mg-card-card { overflow: hidden; }
+.mg-card-reader[data-rd="ea"] .mg-card-card { background: linear-gradient(135deg, #fff 55%, #e9eef8); border: 1px solid #c9d2e3; }
+.mg-card-reader[data-rd="ea"] .mg-card-card::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 26%; background: linear-gradient(90deg, var(--accent), #3b82f6); }
+.mg-card-reader[data-rd="ea"] .mg-card-logo { color: #1b2740; right: auto; left: 10%; bottom: auto; top: 6%; color: #fff; }
+.mg-card-reader[data-rd="ea"] .mg-card-chip { top: 44%; }
+.mg-card-no { left: 10%; bottom: 10%; font: 700 .58rem var(--mono); letter-spacing: .08em; color: #1b2740; font-style: normal; white-space: nowrap; }
+.mg-card-reader[data-rd="aime"] .mg-card-no { color: #fff; }
+.mg-card-holo { right: 8%; top: 12%; width: 20px; height: 20px; border-radius: 50%; background: conic-gradient(#ff7ad9, #7af0ff, #fff3a0, #9dff9d, #ff7ad9); opacity: .0; }
+.mg-card-reader[data-rd="aime"] .mg-card-holo { opacity: .85; }
+.mg-steps { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font: 700 .78rem var(--mono); color: #7a8aa8; width: 80%; }
+.mg-steps .ok { color: #6ee7a0; }
+.mg-steps .now { color: #e8f1ff; }
+.mg-card-reader[data-rd="aime"] .mg-card-logo { right: auto; left: 10%; bottom: auto; top: 8%; }

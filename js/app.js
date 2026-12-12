@@ -32,6 +32,7 @@
     { id: 'memos', label: '연습 메모', icon: '✎' },
     { id: 'weak', label: '약점 분석', icon: '◭' },
     { id: 'community', label: '커뮤니티', icon: '☰' },
+    { id: 'minigames', label: '미니게임', icon: '♪' },
     { id: 'settings', label: '설정', icon: '⚙' },
   ];
 
@@ -963,12 +964,6 @@
       </section>
 
       <section class="panel">
-        <h3>미니게임</h3>
-        ${mgSection()}
-        <p class="muted small">최고 기록은 기록과 같이 저장돼요. 로그인하면 계정으로 동기화돼서 다른 기기에서도 이어져요 (기기마다 기록이 다르면 더 좋은 기록이 남아요).</p>
-      </section>
-
-      <section class="panel">
         <h3>앱 정보</h3>
         <p>${APP_NAME} ${esc(APP_VERSION_LABEL)}</p>
         <img class="madeby-img" src="icons/madeby.png" alt="made by cupompu" width="204" height="48">
@@ -1655,7 +1650,7 @@
   }
   let picks = [];
 
-  /* ---------- 미니게임 목록 (설정 > 미니게임) ----------
+  /* ---------- 미니게임 목록 (미니게임 탭) ----------
    * r: 리듬게임 관련이면 R 표식 · m: 모바일(터치) 권장이면 M 표식 */
   /* 'rhythm' 은 리듬 전용 탭: R 표시가 붙은 게임만 모은다 */
   const MG_CATS = [['rhythm', '<i class="mg-r">R</i> 리듬 전용'], ['reflex', '순발력'], ['sense', '감각'], ['heal', '힐링']];
@@ -1755,7 +1750,15 @@
 
   /* ---------- 렌더 ---------- */
   const viewPrivacy = () => { helpState.page = PRIV; return viewHelp(); };
-  const VIEWS = { privacy: viewPrivacy, home: viewHome, goals: viewGoals, records: viewRecords, memos: viewMemos, weak: viewWeak, community: viewCommunity, settings: viewSettings, changelog: viewChangelog, help: viewHelp };
+  /** 미니게임 탭 (기록 · 성과처럼 따로 있는 탭) */
+  function viewMinigames() {
+    return `<div class="view-head"><h1>미니게임</h1></div>
+      <section class="panel">
+        ${mgSection()}
+        <p class="muted small">최고 기록은 기록과 같이 저장돼요. 로그인하면 계정으로 동기화돼서 다른 기기에서도 이어져요 (기기마다 기록이 다르면 더 좋은 기록이 남아요).</p>
+      </section>`;
+  }
+  const VIEWS = { minigames: viewMinigames, privacy: viewPrivacy, home: viewHome, goals: viewGoals, records: viewRecords, memos: viewMemos, weak: viewWeak, community: viewCommunity, settings: viewSettings, changelog: viewChangelog, help: viewHelp };
 
   function renderNav() {
     const html = NAV.map((n) => `<button data-nav="${n.id}" class="${state.view === n.id ? 'on' : ''}" ${state.view === n.id ? 'aria-current="page"' : ''}><span class="ni">${n.icon}</span><span class="nl">${n.label}</span></button>`).join('');
