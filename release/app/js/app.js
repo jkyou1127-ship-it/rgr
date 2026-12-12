@@ -35,7 +35,7 @@
     { id: 'settings', label: '설정', icon: '⚙' },
   ];
 
-  const state = { view: 'home', platform: 'arcade', recordsTab: '', weakTab: 'log', period: '30', gameFilter: 'all', tagFilter: '', dashRange: 'd14' };
+  const state = { mgCat: 'all', view: 'home', platform: 'arcade', recordsTab: '', weakTab: 'log', period: '30', gameFilter: 'all', tagFilter: '', dashRange: 'd14' };
   let D = Store.load();
 
   /* ---------- 유틸 ---------- */
@@ -965,18 +965,7 @@
 
       <section class="panel">
         <h3>미니게임</h3>
-        <div class="mg-list">
-          <button class="mg-card" data-act="mg-open" data-game="react"><b>반응 속도</b><span>판이 초록으로 바뀌는 순간 누르기. 5번 평균(ms)</span><small>${MiniGames.best('react')}</small></button>
-          <button class="mg-card" data-act="mg-open" data-game="tap"><b>마우스 연타 (10초)</b><span>10초 동안 최대한 많이 누르기. 초당 횟수(CPS)도 나와요</span><small>${MiniGames.best('tap')}</small></button>
-          <button class="mg-card" data-act="mg-open" data-game="copy"><b>리듬 따라 치기</b><span>한 마디 리듬을 듣고 똑같이 치기. 5판, 갈수록 어려워져요 (소리 나요)</span><small>${MiniGames.best('copy')}</small></button>
-          <button class="mg-card" data-act="mg-open" data-game="trill"><b>트릴 연타 (10초)</b><span>왼쪽 · 오른쪽 번갈아 치기. 같은 쪽 두 번이면 콤보 끊김 (F · J)</span><small>${MiniGames.best('trill')}</small></button>
-          <button class="mg-card" data-act="mg-open" data-game="hold"><b>롱노트 떼기</b><span>누르고 있다가 롱노트 끝이 판정선에 닿는 순간 떼기. 5개</span><small>${MiniGames.best('hold')}</small></button>
-          <button class="mg-card" data-act="mg-open" data-game="speed"><b>하이스피드 맞추기</b><span>노트마다 내려오는 속도가 달라요. 판정선에 닿는 순간 치기. 10개</span><small>${MiniGames.best('speed')}</small></button>
-          <button class="mg-card" data-act="mg-open" data-game="circle"><b>원 그리기</b><span>한 붓에 최대한 동그란 원 그리기. 얼마나 동그란지 %로</span><small>${MiniGames.best('circle')}</small></button>
-          <button class="mg-card" data-act="mg-open" data-game="knob"><b>노브 따라가기</b><span>좌우로 도망가는 목표에 15초 동안 커서 붙이기 (끌기 / ← →)</span><small>${MiniGames.best('knob')}</small></button>
-          <button class="mg-card" data-act="mg-open" data-game="pitch"><b>음높이 비교</b><span>두 소리 중 더 높은 쪽 고르기. 맞힐수록 차이가 작아져요 (소리 나요)</span><small>${MiniGames.best('pitch')}</small></button>
-          <button class="mg-card" data-act="mg-open" data-game="color"><b>글자 색 맞히기</b><span>글자 뜻 말고 칠해진 색 고르기. 20문제, 틀리면 +1초</span><small>${MiniGames.best('color')}</small></button>
-        </div>
+        ${mgSection()}
         <p class="muted small">최고 기록은 기록과 같이 저장돼요. 로그인하면 계정으로 동기화돼서 다른 기기에서도 이어져요 (기기마다 기록이 다르면 더 좋은 기록이 남아요). 백업 파일에도 들어가요.</p>
       </section>
 
@@ -1612,6 +1601,30 @@
     fillAttach();
   }
   let picks = [];
+
+  /* ---------- 미니게임 목록 (설정 > 미니게임) ----------
+   * r: 리듬게임 관련이면 R 표식 */
+  const MG_CATS = [['rhythm', '리듬게임'], ['reflex', '순발력'], ['sense', '감각']];
+  const MG_LIST = [
+    { id: 'copy', cat: 'rhythm', r: true, name: '리듬 따라 치기', desc: '한 마디 리듬을 듣고 똑같이 치기. 5판, 갈수록 어려워져요 (소리 나요)' },
+    { id: 'trill', cat: 'rhythm', r: true, name: '트릴 연타 (10초)', desc: '왼쪽 · 오른쪽 번갈아 치기. 같은 쪽 두 번이면 콤보 끊김 (F · J)' },
+    { id: 'hold', cat: 'rhythm', r: true, name: '롱노트 떼기', desc: '누르고 있다가 롱노트 끝이 판정선에 닿는 순간 떼기. 5개' },
+    { id: 'speed', cat: 'rhythm', r: true, name: '하이스피드 맞추기', desc: '노트마다 내려오는 속도가 달라요. 판정선에 닿는 순간 치기. 10개' },
+    { id: 'knob', cat: 'rhythm', r: true, name: '노브 따라가기', desc: '좌우로 도망가는 목표에 15초 동안 커서 붙이기 (끌기 / ← →)' },
+    { id: 'react', cat: 'reflex', name: '반응 속도', desc: '판이 초록으로 바뀌는 순간 누르기. 5번 평균(ms)' },
+    { id: 'tap', cat: 'reflex', name: '마우스 연타 (10초)', desc: '10초 동안 최대한 많이 누르기. 초당 횟수(CPS)도 나와요' },
+    { id: 'color', cat: 'reflex', name: '글자 색 맞히기', desc: '글자 뜻 말고 칠해진 색 고르기. 20문제, 틀리면 +1초' },
+    { id: 'circle', cat: 'sense', name: '원 그리기', desc: '한 붓에 최대한 동그란 원 그리기. 얼마나 동그란지 %로' },
+    { id: 'pitch', cat: 'sense', name: '음높이 비교', desc: '두 소리 중 더 높은 쪽 고르기. 맞힐수록 차이가 작아져요 (소리 나요)' },
+  ];
+  const mgCard = (g) => `<button class="mg-card" data-act="mg-open" data-game="${g.id}"><b>${g.r ? '<i class="mg-r" title="리듬게임 관련">R</i>' : ''}${esc(g.name)}</b><span>${esc(g.desc)}</span><small>${esc(MiniGames.best(g.id))}</small></button>`;
+  function mgSection() {
+    const c = state.mgCat;
+    const chips = [['all', '전체'], ...MG_CATS].map(([k, l]) => `<button class="${c === k ? 'on' : ''}" data-act="mg-cat" data-cat="${k}">${l} <span>${k === 'all' ? MG_LIST.length : MG_LIST.filter((g) => g.cat === k).length}</span></button>`).join('');
+    const groups = MG_CATS.filter(([k]) => c === 'all' || c === k)
+      .map(([k, l]) => `${c === 'all' ? `<h4 class="sub">${l}</h4>` : ''}<div class="mg-list">${MG_LIST.filter((g) => g.cat === k).map(mgCard).join('')}</div>`).join('');
+    return `<div class="seg mg-cats" role="tablist">${chips}</div>${groups}<p class="muted small"><i class="mg-r">R</i> 표시는 리듬게임 관련 미니게임이에요.</p>`;
+  }
   /** 글쓰기 '올릴 테마' 목록: 지금 화면 + 기본 테마 + 내 테마 */
   function themeChoices() {
     const mine = Theme.all().filter((t) => t.id.startsWith('m_'));
@@ -1986,6 +1999,7 @@
       $('#modal').dataset.stamp = '1';
     },
     'mg-open': (el) => MiniGames.open(el.dataset.game),
+    'mg-cat': (el) => { state.mgCat = el.dataset.cat; render(); },
     'theme-skin': (el) => { Theme.set({ skin: el.dataset.skin, skinAccent: '' }); render(); },
     'theme-make': (el) => themeForm(el.dataset.id, el.dataset.s === '1'),
     'theme-del': (el) => { const t = Theme.all().find((x) => x.id === el.dataset.id); if (t) confirmDelete(t.name, () => { Theme.removeMine(t.id); render(); }); },
