@@ -6,6 +6,7 @@
  *   BUILD        — 빌드 번호. 화면에 보여 줄 때 쓴다. 베타 동안은 'BEAT 01', 정식(코드 14)부터는 '1.0', '1.1' … 처럼.
  *                  '1.1 (op15)' 처럼 표시.
  * BEATLOG에서는 코드명과 빌드 번호를 같게 하지 않는다.
+ * 미니게임 관련 업데이트는 빌드 번호 앞에 M 을 붙인다 (예: 'M1.36').
  * 핫픽스(scripts/publish.sh --fix)는 코드명 · 빌드 번호 모두 HF년.월.일.시.분(한국 시간)으로 한다.
  *
  * 새 버전을 낼 때: VERSION_CODE를 1 올리고 CODENAME · BUILD를 정한 뒤 CHANGELOG 맨 위에 항목을 하나 더한다
@@ -14,7 +15,7 @@
 const APP_NAME = 'BEATLOG';
 const VERSION_CODE = 51;
 const CODENAME = 'op51';
-const BUILD = '1.36';
+const BUILD = 'M1.36';
 /**
  * 베타 기간 표시. 베타 동안 true 로 두고 빌드 이름에 BETA 를 붙였다(예: BEAT 03 BETA (op03)).
  * 2026-12-05 10:26 (KST) 베타 종료 선언. 마지막 베타는 BEAT 13 BETA (op13), 정식은 1.0 (op14) 부터. 비교에는 쓰지 않는다(VERSION_CODE 로 비교).
@@ -37,7 +38,7 @@ const CHANGELOG = [
   {
     code: 51,
     version: 'op51',
-    build: '1.36',
+    build: 'M1.36',
     beta: false,
     date: '2026-12-12',
     notes: [
@@ -48,7 +49,7 @@ const CHANGELOG = [
   {
     code: 50,
     version: 'op50',
-    build: '1.35',
+    build: 'M1.35',
     beta: false,
     date: '2026-12-12',
     notes: [
@@ -59,7 +60,7 @@ const CHANGELOG = [
   {
     code: 49,
     version: 'op49',
-    build: '1.34',
+    build: 'M1.34',
     beta: false,
     date: '2026-12-08',
     notes: [
