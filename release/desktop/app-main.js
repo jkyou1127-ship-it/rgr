@@ -11,7 +11,7 @@
  * 기록(localStorage 등)은 사용자 데이터 폴더에 있어서 exe · 본체 · 화면을 바꿔도 그대로 남는다.
  */
 // 이 본체 파일의 번호: scripts/publish.mjs 가 본체가 바뀌었을 때만 올린다. 손으로 고치지 말 것.
-const BEATLOG_DESKTOP_FILE_CODE = 46;
+const BEATLOG_DESKTOP_FILE_CODE = 55;
 const { app, BrowserWindow, ipcMain, shell, net } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -169,10 +169,13 @@ app.on('child-process-gone', (_e, d) => {
  * 새 BEATLOG.exe 를 같은 폴더에 받아 바꿔 둔다. 실행 중인 exe 는 지울 수 없지만 이름은 바꿀 수 있어서
  * 지금 exe → '<이름>.old' 로 옮기고 새 파일을 원래 이름으로 둔다. 다음에 켤 때 .old 를 지운다.
  */
-const EXE_RELEASE = `${ALLOWED_BASE}claude/upbeat-babbage-b0j4uy/release/`;
 function ownBuild() {
   try { return JSON.parse(fs.readFileSync(path.join(BUNDLE_DIR, 'build.json'), 'utf8')); } catch (e) { return {}; }
 }
+// 라이트 버전 exe 는 build.json 에 edition: 'lite' 가 들어 있다 → release-lite/ 채널, 파일 이름 BEATLOG-Lite.exe
+const LITE_EXE = ownBuild().edition === 'lite';
+const EXE_RELEASE = `${ALLOWED_BASE}claude/upbeat-babbage-b0j4uy/release${LITE_EXE ? '-lite' : ''}/`;
+const EXE_FILE = LITE_EXE ? 'BEATLOG-Lite.exe' : 'BEATLOG.exe';
 async function updateExe() {
   const exe = process.env.PORTABLE_EXECUTABLE_FILE;
   if (process.platform !== 'win32' || !exe || !app.isPackaged) return;
@@ -189,8 +192,8 @@ async function updateExe() {
     const [h, at] = fs.readFileSync(failed, 'utf8').split('|');
     if (h === info.desktopHash && Date.now() - Number(at || 0) < 864e5) return;
   } catch (e) { /* 없음 */ }
-  const res = await net.fetch(`${EXE_RELEASE}BEATLOG.exe?t=${Date.now()}`, { cache: 'no-store' });
-  if (!res.ok) throw new Error(`BEATLOG.exe: HTTP ${res.status}`);
+  const res = await net.fetch(`${EXE_RELEASE}${EXE_FILE}?t=${Date.now()}`, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`${EXE_FILE}: HTTP ${res.status}`);
   const buf = Buffer.from(await res.arrayBuffer());
   if (buf.length < 10e6 || buf[0] !== 0x4d || buf[1] !== 0x5a) throw new Error('받은 exe 가 이상해요'); // 'MZ' 로 시작하는 실행 파일인지
   try {

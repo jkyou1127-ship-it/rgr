@@ -1,0 +1,131 @@
+{
+  "versionCode": 55,
+  "versionName": "op55",
+  "build": "1.40",
+  "beta": false,
+  "notes": "라이트 버전 (Android · Windows)",
+  "files": [
+    "index.html",
+    "manifest.webmanifest",
+    "css/style.css",
+    "js/app.js",
+    "js/community.js",
+    "js/config.js",
+    "js/edition.js",
+    "js/games.js",
+    "js/help.js",
+    "js/minigames.js",
+    "js/photos.js",
+    "js/store.js",
+    "js/sync.js",
+    "js/theme.js",
+    "js/updater.js",
+    "js/version.js",
+    "icons/icon-192.png",
+    "icons/icon-512.png",
+    "icons/icon.svg",
+    "icons/ios-180.png",
+    "icons/madeby.png",
+    "icons/madeby.svg",
+    "icons/web-192.png",
+    "icons/web-512.png"
+  ],
+  "recent": [
+    {
+      "code": 55
+    },
+    {
+      "code": 54
+    },
+    {
+      "code": 53
+    },
+    {
+      "code": 52
+    },
+    {
+      "code": 51
+    },
+    {
+      "code": 50
+    },
+    {
+      "code": 49
+    },
+    {
+      "code": 48
+    },
+    {
+      "code": 47
+    },
+    {
+      "code": 46
+    },
+    {
+      "code": 45
+    },
+    {
+      "code": 44,
+      "only": [
+        "pc"
+      ]
+    },
+    {
+      "code": 43
+    },
+    {
+      "code": 42
+    },
+    {
+      "code": 41,
+      "only": [
+        "pc"
+      ]
+    },
+    {
+      "code": 40
+    },
+    {
+      "code": 39
+    },
+    {
+      "code": 38
+    },
+    {
+      "code": 37
+    },
+    {
+      "code": 36
+    },
+    {
+      "code": 35
+    },
+    {
+      "code": 34
+    },
+    {
+      "code": 33
+    },
+    {
+      "code": 32
+    },
+    {
+      "code": 31
+    },
+    {
+      "code": 30
+    },
+    {
+      "code": 29
+    },
+    {
+      "code": 28
+    },
+    {
+      "code": 27
+    },
+    {
+      "code": 26
+    }
+  ]
+}

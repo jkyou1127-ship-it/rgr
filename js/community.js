@@ -33,7 +33,8 @@ const Community = (() => {
 
   const C = {
     CATEGORIES,
-    configured: typeof FIREBASE_CONFIG !== 'undefined' && !!FIREBASE_CONFIG,
+    // 라이트 버전은 서버 기능을 쓰지 않는다 (js/edition.js)
+    configured: !LITE && typeof FIREBASE_CONFIG !== 'undefined' && !!FIREBASE_CONFIG,
     status: 'off',        // off | connecting | ready | error
     error: '',
     uid: '',

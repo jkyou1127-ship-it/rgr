@@ -36,6 +36,9 @@ jobs:
           have=$(jq -r .desktopHash release/exe.json 2>/dev/null || echo none)
           echo "hash=$hash" >> "$GITHUB_OUTPUT"
           if [ "$hash" = "$have" ] && [ -f release/BEATLOG.exe ]; then echo "build=0" >> "$GITHUB_OUTPUT"; echo "exe 그대로"; else echo "build=1" >> "$GITHUB_OUTPUT"; fi
+          # 라이트 버전 (release-lite/BEATLOG-Lite.exe)
+          haveL=$(jq -r .desktopHash release-lite/exe.json 2>/dev/null || echo none)
+          if [ -f release-lite/version.json ] && { [ "$hash" != "$haveL" ] || [ ! -f release-lite/BEATLOG-Lite.exe ]; }; then echo "lite=1" >> "$GITHUB_OUTPUT"; else echo "lite=0" >> "$GITHUB_OUTPUT"; echo "라이트 exe 그대로"; fi
 
       - name: Build exe
         if: steps.need.outputs.build == '1'
@@ -49,15 +52,36 @@ jobs:
           cat build.json
           npx electron-builder --win portable --publish never
           ls -la dist
+          cp dist/BEATLOG.exe ../release/BEATLOG.exe
+          jq -n --arg h "${{ steps.need.outputs.hash }}" --slurpfile v ../release/version.json \
+            '{desktopHash: $h, builtWith: ($v[0].build + " (" + $v[0].versionName + ")")}' > ../release/exe.json
+
+      - name: Build lite exe
+        if: steps.need.outputs.lite == '1'
+        working-directory: desktop
+        run: |
+          [ -d node_modules/electron-builder ] || npm ci --no-audit --no-fund
+          rm -rf dist
+          # 라이트 버전: 화면 파일은 release-lite/app, 이름 · appId 가 달라서 일반 버전과 따로 설치된다(사용자 폴더도 따로)
+          rm -rf web && mkdir web && cp -r ../release-lite/app/. web/
+          code=$(jq -r '.code // 0' ../release-lite/desktop/desktop.json 2>/dev/null || echo 0)
+          echo "{\"desktopHash\":\"${{ steps.need.outputs.hash }}\",\"desktopCode\":$code,\"edition\":\"lite\"}" > build.json
+          cat build.json
+          cp package.json package.full.json
+          jq '.productName = "BEATLOG Lite" | .build.productName = "BEATLOG Lite" | .build.appId = "com.beatlog.lite" | .build.portable.artifactName = "BEATLOG-Lite.exe"' package.full.json > package.json
+          npx electron-builder --win portable --publish never
+          mv package.full.json package.json
+          ls -la dist
+          cp dist/BEATLOG-Lite.exe ../release-lite/BEATLOG-Lite.exe
+          jq -n --arg h "${{ steps.need.outputs.hash }}" --slurpfile v ../release-lite/version.json \
+            '{desktopHash: $h, builtWith: ($v[0].build + " (" + $v[0].versionName + ")")}' > ../release-lite/exe.json
 
       - name: Commit exe
-        if: steps.need.outputs.build == '1'
+        if: steps.need.outputs.build == '1' || steps.need.outputs.lite == '1'
         run: |
-          cp desktop/dist/BEATLOG.exe release/BEATLOG.exe
-          jq -n --arg h "${{ steps.need.outputs.hash }}" --slurpfile v release/version.json \
-            '{desktopHash: $h, builtWith: ($v[0].build + " (" + $v[0].versionName + ")")}' > release/exe.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add release/BEATLOG.exe release/exe.json
+          [ -f release-lite/exe.json ] && git add release-lite/BEATLOG-Lite.exe release-lite/exe.json
           git commit -m "Windows exe 빌드"
           for i in 1 2 3 4 5; do git pull --rebase && git push && break; sleep 10; done

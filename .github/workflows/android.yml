@@ -33,7 +33,8 @@ jobs:
           set -euo pipefail
           chmod +x android/gradlew
           changed=0
-          for ch in release; do
+          # release = 일반 버전, release-lite = 라이트 버전 (패키지 com.beatlog.lite, 파일 BEATLOG-Lite.apk)
+          for ch in release release-lite; do
             [ -f "$ch/version.json" ] || continue
             want=$(jq -r .versionCode "$ch/version.json")
             have=$(jq -r .versionCode "$ch/apk.json" 2>/dev/null || echo 0)
@@ -41,18 +42,19 @@ jobs:
             # 새 버전이 모두 다른 플랫폼 전용 패치(only 에 android 없음)면 APK 를 새로 만들지 않는다
             mine=$(jq --argjson have "$have" '[(.recent // [{code: .versionCode}])[] | select(.code > $have) | select((.only // []) | length == 0 or index("android"))] | length' "$ch/version.json")
             if [ "$mine" = "0" ]; then echo "$ch: 새 버전이 모두 다른 플랫폼 전용 → APK 그대로"; continue; fi
-            apk="$RUNNER_TEMP/beatlog-$want.apk"
+            if [ "$ch" = release-lite ]; then lite=true; name=BEATLOG-Lite.apk; else lite=false; name=BEATLOG.apk; fi
+            apk="$RUNNER_TEMP/$ch-$want.apk"
             if [ ! -f "$apk" ]; then
               echo "$ch: 코드 $want APK 빌드"
               ok=0
               for try in 1 2 3; do
-                if (cd android && ./gradlew --no-daemon assembleRelease -PwebDir="../$ch/app"); then ok=1; break; fi
+                if (cd android && ./gradlew --no-daemon clean assembleRelease -PwebDir="../$ch/app" -Plite=$lite); then ok=1; break; fi
                 echo "빌드 실패, $((try * 60))초 뒤 다시 시도"; sleep $((try * 60))
               done
               [ "$ok" = 1 ] || exit 1
               cp android/app/build/outputs/apk/release/app-release.apk "$apk"
             fi
-            cp "$apk" "$ch/BEATLOG.apk"
+            cp "$apk" "$ch/$name"
             jq '{versionCode, versionName, build, beta, notes}' "$ch/version.json" > "$ch/apk.json"
             changed=1
           done
@@ -65,5 +67,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add release/BEATLOG.apk release/apk.json
+          [ -f release-lite/apk.json ] && git add release-lite/BEATLOG-Lite.apk release-lite/apk.json
           git commit -m "APK 빌드: $(jq -r '.build + " (" + .versionName + ")"' release/apk.json)"
           for i in 1 2 3 4 5; do git pull --rebase && git push && break; sleep 10; done
