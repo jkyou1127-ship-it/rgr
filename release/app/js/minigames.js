@@ -3,19 +3,20 @@
  *   react — 반응 속도: 화면이 초록으로 바뀌는 순간 누른다. 5번 재서 평균(ms). 너무 일찍 누르면 그 판은 다시.
  *   tap   — 마우스 연타: 10초 동안 몇 번 누르나. 초당 횟수(CPS)도 보여 준다.
  *   리듬게임 4종: copy(리듬 따라 치기) · trill(트릴 연타) · hold(롱노트 떼기) · speed(하이스피드 맞추기)
+ *   그 밖에: circle(원 그리기) · knob(노브 따라가기) · pitch(음높이 비교) · color(글자 색 맞히기)
  *
- * 최고 기록은 이 기기에만 남는다(localStorage 'beatlog.mg.<게임>'). 반응 속도는 낮을수록, 연타는 많을수록 좋다.
+ * 최고 기록은 기록(Store.data.minigames)에 남고, 로그인하면 계정으로 동기화된다. 반응 속도는 낮을수록, 나머지는 높을수록 좋다.
  */
 const MiniGames = (() => {
-  const KEY = (id) => `beatlog.mg.${id}`;
-  const LOWER_IS_BETTER = { react: true, tap: false };
-  const best = (id) => { try { return JSON.parse(localStorage.getItem(KEY(id))) || null; } catch (e) { return null; } };
+  /* 최고 기록은 기록(Store.data.minigames)에 둬서 로그인하면 계정으로 동기화된다 (js/store.js 의 mergeMinigames) */
+  const best = (id) => (Store.data.minigames || {})[id] || null;
   /** 최고 기록이면 저장하고 true */
   const saveBest = (id, rec) => {
-    if (!LOWER_IS_BETTER[id] && !(rec.score > 0)) return false; // 0점은 기록하지 않는다
-    const b = best(id);
-    if (b && (LOWER_IS_BETTER[id] ? b.score <= rec.score : b.score >= rec.score)) return false;
-    localStorage.setItem(KEY(id), JSON.stringify({ ...rec, at: Date.now() }));
+    if (!MG_LOWER_IS_BETTER[id] && !(rec.score > 0)) return false; // 0점은 기록하지 않는다
+    const r = { ...rec, at: Date.now() };
+    if (!mgBetter(id, r, best(id))) return false;
+    Store.data.minigames = { ...(Store.data.minigames || {}), [id]: r };
+    Store.save();
     return true;
   };
   const bestText = (id) => {
@@ -23,8 +24,14 @@ const MiniGames = (() => {
     if (!b) return '아직 기록 없음';
     if (id === 'trill') return `최고 ${b.score}타 · ${b.maxCombo}콤보`;
     if (['copy', 'hold', 'speed'].includes(id)) return `최고 ${b.score}점`;
+    if (id === 'circle') return `최고 ${Number(b.score).toFixed(1)}%`;
+    if (id === 'knob') return `최고 ${b.score}% 붙음`;
+    if (id === 'pitch') return `최고 ${b.score}문제 · ${b.cents || '-'}센트`;
+    if (id === 'color') return `최고 ${(b.score / 1000).toFixed(2)}초`;
     return id === 'react' ? `최고 ${b.score}ms` : `최고 ${b.score}번 · ${b.cps} CPS`;
   };
+
+  const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
   /* ---------- 화면 틀 ---------- */
   let cur = null; // { root, stop() }
@@ -475,6 +482,244 @@ const MiniGames = (() => {
       pause() { if (st === 'fall' || st === 'gap') { cancelAnimationFrame(raf); st = 'idle'; nEl.style.opacity = '0'; text.textContent = '멈췄어요 · 눌러서 처음부터'; } } };
   }
 
-  const GAMES = { react, tap, copy, trill, hold, speed };
+  /* =========================================================
+   * 7. 원 그리기: 한 붓에 동그라미를 그린다. 얼마나 동그란지 %로
+   * ========================================================= */
+  function circle() {
+    const root = shell('원 그리기', `
+      <div class="mg-center">
+        <p class="mg-help">판 위에 <b>한 번에</b> 최대한 동그란 원을 그리세요. 한 바퀴를 다 돌아야 해요.</p>
+        <div class="mg-draw"><canvas></canvas><b class="mg-draw-text">여기에 그리기</b></div>
+        <p class="mg-out"></p>
+        <p class="mg-best small muted">${bestText('circle')}</p>
+      </div>`);
+    const box = root.querySelector('.mg-draw'); const cv = box.querySelector('canvas'); const ctx = cv.getContext('2d');
+    const hint = root.querySelector('.mg-draw-text'); const out = root.querySelector('.mg-out');
+    let pts = []; let drawing = false;
+    const fit = () => { const r = box.getBoundingClientRect(); const d = Math.min(devicePixelRatio || 1, 2); cv.width = r.width * d; cv.height = r.height * d; ctx.setTransform(d, 0, 0, d, 0, 0); };
+    fit();
+    const pos = (ev) => { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+    function paint(color, fit2) {
+      const r = cv.getBoundingClientRect();
+      ctx.clearRect(0, 0, r.width, r.height);
+      if (fit2) { ctx.strokeStyle = css('--line'); ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(fit2[0], fit2[1], fit2[2], 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); }
+      ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+    }
+    function grade() {
+      if (pts.length < 20) { out.textContent = '조금 더 크게 그려 보세요'; return; }
+      const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length; const cy = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+      const rs = pts.map(([x, y]) => Math.hypot(x - cx, y - cy));
+      const mean = rs.reduce((a, b) => a + b, 0) / rs.length;
+      const sd = Math.sqrt(rs.reduce((a, b) => a + (b - mean) ** 2, 0) / rs.length);
+      // 몇 도를 돌았는지 (각도 변화를 더한다)
+      let turn = 0;
+      for (let i = 1; i < pts.length; i++) {
+        let d = Math.atan2(pts[i][1] - cy, pts[i][0] - cx) - Math.atan2(pts[i - 1][1] - cy, pts[i - 1][0] - cx);
+        if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2;
+        turn += d;
+      }
+      const deg = Math.abs(turn) * 180 / Math.PI;
+      if (mean < 30) { paint(css('--ng'), null); out.textContent = '너무 작아요. 크게 그려 보세요'; return; }
+      if (deg < 320) { paint(css('--ng'), null); out.textContent = `한 바퀴를 다 돌지 않았어요 (${Math.round(deg)}°)`; return; }
+      const gapEnd = Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) / mean;
+      const score = Math.max(0, Math.round((100 - (sd / mean) * 220 - Math.max(0, gapEnd - 0.15) * 20) * 10) / 10);
+      const isBest = saveBest('circle', { score });
+      paint(css('--accent'), [cx, cy, mean]);
+      const word = score >= 95 ? '컴퍼스인가요? 📐' : score >= 90 ? '아주 동그래요' : score >= 80 ? '좋아요' : '찌그러졌어요';
+      out.innerHTML = `<b>${score.toFixed(1)}%</b> · ${word}${isBest ? ' · <b>최고 기록!</b>' : ''}`;
+      root.querySelector('.mg-best').textContent = bestText('circle');
+    }
+    box.addEventListener('pointerdown', (ev) => { ev.preventDefault(); try { box.setPointerCapture(ev.pointerId); } catch (e) { /* 무시 */ } fit(); drawing = true; pts = [pos(ev)]; hint.hidden = true; out.textContent = ''; });
+    box.addEventListener('pointermove', (ev) => { if (!drawing) return; const p = pos(ev); const l = pts[pts.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) > 2) { pts.push(p); paint(css('--text'), null); } });
+    const end = () => { if (!drawing) return; drawing = false; grade(); };
+    box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+    cur = { root, stop() {}, pause() { drawing = false; } };
+  }
+
+  /* =========================================================
+   * 8. 노브 따라가기: 이리저리 움직이는 목표를 커서로 15초 따라간다
+   * ========================================================= */
+  function knob() {
+    const SEC = 15; const TOL = 0.06;
+    const root = shell('노브 따라가기', `
+      <div class="mg-center">
+        <p class="mg-help">위의 <b>목표</b>가 좌우로 움직여요. 판을 누른 채 좌우로 끌어서(또는 키보드 <b>← →</b>) 커서를 목표 위에 <b>${SEC}초</b> 동안 붙여 두세요.</p>
+        <div class="mg-tapstat"><span><b data-v="pct">0</b>% 붙음</span><span><b data-v="t">${SEC.toFixed(1)}</b>초</span></div>
+        <div class="mg-knob"><i class="mg-knob-target"></i><i class="mg-knob-cur"></i><b class="mg-hold-text">눌러서 시작</b></div>
+        <p class="mg-out"></p>
+        <p class="mg-best small muted">${bestText('knob')}</p>
+      </div>`);
+    const v = (k) => root.querySelector(`[data-v="${k}"]`);
+    const box = root.querySelector('.mg-knob'); const tEl = root.querySelector('.mg-knob-target'); const cEl = root.querySelector('.mg-knob-cur');
+    const text = root.querySelector('.mg-hold-text'); const out = root.querySelector('.mg-out');
+    let st = 'idle'; let t0 = 0; let last = 0; let raf = 0; let x = 0.5; let onT = 0; let keys = { l: 0, r: 0 }; let seed = [];
+    const target = (s) => 0.5 + 0.28 * Math.sin(s * seed[0] + seed[1]) + 0.14 * Math.sin(s * seed[2] + seed[3]) + 0.05 * Math.sin(s * seed[4]);
+    function frame() {
+      const now = performance.now(); const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      const el = (now - t0) / 1000;
+      x = Math.min(1, Math.max(0, x + (keys.r - keys.l) * dt * 0.9));
+      const tx = Math.min(0.97, Math.max(0.03, target(el)));
+      const on = Math.abs(tx - x) <= TOL;
+      if (on) onT += dt;
+      tEl.style.left = `${tx * 100}%`; cEl.style.left = `${x * 100}%`;
+      cEl.classList.toggle('on', on);
+      v('pct').textContent = String(Math.round((onT / Math.max(el, 0.001)) * 100));
+      v('t').textContent = Math.max(0, SEC - el).toFixed(1);
+      if (el >= SEC) { finish(); return; }
+      raf = requestAnimationFrame(frame);
+    }
+    function finish() {
+      cancelAnimationFrame(raf); st = 'done';
+      const score = Math.round((onT / SEC) * 100);
+      const isBest = saveBest('knob', { score });
+      out.innerHTML = `<b>${score}%</b> 붙어 있었어요 · ${score >= 85 ? '노브 장인 🎛️' : score >= 65 ? '좋아요' : '목표가 도망갔어요'}${isBest ? ' · <b>최고 기록!</b>' : ''}`;
+      root.querySelector('.mg-best').textContent = bestText('knob');
+      text.textContent = '눌러서 다시'; text.hidden = false;
+    }
+    function start() {
+      seed = [0.9 + Math.random() * 0.8, Math.random() * 6, 1.9 + Math.random() * 1.4, Math.random() * 6, 3.5 + Math.random() * 2];
+      st = 'run'; x = 0.5; onT = 0; t0 = last = performance.now(); out.textContent = ''; text.hidden = true;
+      raf = requestAnimationFrame(frame);
+    }
+    const toX = (ev) => { const r = box.getBoundingClientRect(); x = Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)); };
+    box.addEventListener('pointerdown', (ev) => { ev.preventDefault(); try { box.setPointerCapture(ev.pointerId); } catch (e) { /* 무시 */ } if (st !== 'run') start(); toX(ev); });
+    box.addEventListener('pointermove', (ev) => { if (st === 'run' && (ev.buttons || ev.pointerType === 'touch')) toX(ev); });
+    const kd = (ev) => {
+      const k = ev.key === 'ArrowLeft' ? 'l' : ev.key === 'ArrowRight' ? 'r' : '';
+      if (!k) return;
+      ev.preventDefault(); if (st !== 'run') start(); keys[k] = 1;
+    };
+    const ku = (ev) => { if (ev.key === 'ArrowLeft') keys.l = 0; if (ev.key === 'ArrowRight') keys.r = 0; };
+    document.addEventListener('keydown', kd); document.addEventListener('keyup', ku);
+    cur = { root, stop() { cancelAnimationFrame(raf); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); },
+      pause() { if (st === 'run') { cancelAnimationFrame(raf); st = 'idle'; text.textContent = '멈췄어요 · 눌러서 다시'; text.hidden = false; } } };
+  }
+
+  /* =========================================================
+   * 9. 음높이 비교: 두 소리 중 어느 쪽이 높은지. 맞히면 차이가 점점 줄어든다. 목숨 3개
+   * ========================================================= */
+  function tone(sec, freq, dur = 0.45) {
+    const a = audio();
+    if (!a) return;
+    const t = a.currentTime + sec;
+    const o = a.createOscillator(); const g = a.createGain();
+    o.type = 'triangle'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.25, t + 0.02);
+    g.gain.setValueAtTime(0.25, t + dur - 0.08);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(a.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  function pitch() {
+    const root = shell('음높이 비교', `
+      <div class="mg-center">
+        <p class="mg-help">소리 두 개를 들려줘요. <b>어느 쪽이 더 높은지</b> 고르세요. 맞힐수록 차이가 작아져요. 목숨 <b>3개</b>. (소리 나요)</p>
+        <div class="mg-tapstat"><span><b data-v="n">0</b>문제</span><span>차이 <b data-v="c">-</b>센트</span><span data-v="life">❤️❤️❤️</span></div>
+        <div class="mg-pitch"><button data-pick="1" disabled><b>첫 번째</b>가 높다</button><button data-pick="2" disabled><b>두 번째</b>가 높다</button></div>
+        <div class="row mg-opts"><button class="btn primary" data-mg="go">시작</button><button class="btn sm" data-mg="again" disabled>▶ 다시 듣기</button></div>
+        <p class="mg-out"></p>
+        <p class="mg-best small muted">${bestText('pitch')}</p>
+      </div>`);
+    const v = (k) => root.querySelector(`[data-v="${k}"]`);
+    const out = root.querySelector('.mg-out'); const go = root.querySelector('[data-mg="go"]'); const again = root.querySelector('[data-mg="again"]');
+    const picks = [...root.querySelectorAll('[data-pick]')];
+    let n = 0; let life = 3; let cents = 100; let minCents = 0; let q = null;
+    const lifeText = () => { v('life').textContent = '❤️'.repeat(life) + '🤍'.repeat(3 - life); };
+    function play() { tone(0.1, q.f1); tone(0.75, q.f2); }
+    function ask() {
+      const base = 330 + Math.random() * 330;
+      const hi = base * 2 ** (cents / 1200);
+      const firstHigh = Math.random() < 0.5;
+      q = { f1: firstHigh ? hi : base, f2: firstHigh ? base : hi, ans: firstHigh ? '1' : '2' };
+      v('c').textContent = String(Math.round(cents));
+      picks.forEach((b) => { b.disabled = false; b.classList.remove('ok', 'bad'); });
+      again.disabled = false;
+      play();
+    }
+    function pick(b) {
+      if (!q) return;
+      picks.forEach((x) => { x.disabled = true; });
+      const ok = b.dataset.pick === q.ans;
+      b.classList.add(ok ? 'ok' : 'bad');
+      if (ok) { n++; minCents = Math.round(cents); cents = Math.max(1, cents * 0.75); out.textContent = '맞았어요!'; }
+      else { life--; out.textContent = `아쉬워요. ${q.ans === '1' ? '첫 번째' : '두 번째'}가 높았어요`; }
+      v('n').textContent = String(n); lifeText();
+      q = null; again.disabled = true;
+      if (life <= 0) {
+        const isBest = saveBest('pitch', { score: n, cents: minCents });
+        out.innerHTML = `<b>${n}문제</b> 맞혔어요 · 구별한 가장 작은 차이 <b>${minCents || '-'}센트</b> (반음 = 100센트)${isBest ? ' · <b>최고 기록!</b>' : ''}`;
+        root.querySelector('.mg-best').textContent = bestText('pitch');
+        go.textContent = '다시 하기'; go.hidden = false;
+        return;
+      }
+      setTimeout(ask, 700);
+    }
+    picks.forEach((b) => b.addEventListener('click', () => pick(b)));
+    go.addEventListener('click', () => { audio(); n = 0; life = 3; cents = 100; minCents = 0; out.textContent = ''; v('n').textContent = '0'; lifeText(); go.hidden = true; ask(); });
+    again.addEventListener('click', () => { if (q) play(); });
+    const kd = (ev) => { if (!q) return; if (ev.key === '1' || ev.key === 'ArrowLeft') pick(picks[0]); if (ev.key === '2' || ev.key === 'ArrowRight') pick(picks[1]); };
+    document.addEventListener('keydown', kd);
+    cur = { root, stop() { document.removeEventListener('keydown', kd); } };
+  }
+
+  /* =========================================================
+   * 10. 글자 색 맞히기: 글자가 뜻하는 색이 아니라 '칠해진 색'을 고른다. 20문제 시간
+   * ========================================================= */
+  function color() {
+    const N = 20; const PEN = 1000;
+    const C = [['빨강', '#e5484d'], ['파랑', '#3b82f6'], ['초록', '#22a447'], ['노랑', '#e5b300']];
+    const root = shell('글자 색 맞히기', `
+      <div class="mg-center">
+        <p class="mg-help">글자가 <b>무슨 색으로 칠해졌는지</b> 고르세요. 글자 뜻에 속지 마세요! ${N}문제, 틀리면 <b>+1초</b>. 키보드 <b>1 2 3 4</b>.</p>
+        <div class="mg-tapstat"><span><b data-v="n">0</b>/${N}</span><span><b data-v="t">0.00</b>초</span></div>
+        <div class="mg-word" data-v="word">시작을 누르세요</div>
+        <div class="mg-colors">${C.map(([name, c], i) => `<button data-c="${i}" style="--c:${c}" disabled><i></i>${i + 1} ${name}</button>`).join('')}</div>
+        <div class="row mg-opts"><button class="btn primary" data-mg="go">시작</button></div>
+        <p class="mg-out"></p>
+        <p class="mg-best small muted">${bestText('color')}</p>
+      </div>`);
+    const v = (k) => root.querySelector(`[data-v="${k}"]`);
+    const word = v('word'); const out = root.querySelector('.mg-out'); const go = root.querySelector('[data-mg="go"]');
+    const btns = [...root.querySelectorAll('[data-c]')];
+    let n = 0; let ink = -1; let t0 = 0; let pen = 0; let wrong = 0; let raf = 0; let run = false;
+    function nextQ() {
+      const w = Math.floor(Math.random() * 4);
+      let c = Math.floor(Math.random() * 4);
+      if (c === w && Math.random() < 0.75) c = (c + 1 + Math.floor(Math.random() * 3)) % 4; // 대부분 뜻과 색이 다르게
+      ink = c;
+      word.textContent = C[w][0]; word.style.color = C[c][1];
+      word.classList.remove('pop'); void word.offsetWidth; word.classList.add('pop');
+    }
+    function frame() { v('t').textContent = ((performance.now() - t0 + pen) / 1000).toFixed(2); raf = requestAnimationFrame(frame); }
+    function answer(i) {
+      if (!run) return;
+      if (i !== ink) { pen += PEN; wrong++; pulse(btns[i], 'bad'); return; }
+      n++; v('n').textContent = String(n);
+      if (n < N) { nextQ(); return; }
+      run = false; cancelAnimationFrame(raf);
+      const ms = Math.round(performance.now() - t0 + pen);
+      v('t').textContent = (ms / 1000).toFixed(2);
+      btns.forEach((b) => { b.disabled = true; });
+      word.textContent = '끝!'; word.style.color = '';
+      const isBest = saveBest('color', { score: ms, wrong });
+      out.innerHTML = `<b>${(ms / 1000).toFixed(2)}초</b>${wrong ? ` (틀림 ${wrong}번 +${wrong}초)` : ' · 하나도 안 틀렸어요'}${isBest ? ' · <b>최고 기록!</b>' : ''}`;
+      root.querySelector('.mg-best').textContent = bestText('color');
+      go.textContent = '다시 하기'; go.hidden = false;
+    }
+    btns.forEach((b, i) => b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); answer(i); }));
+    go.addEventListener('click', () => {
+      n = 0; pen = 0; wrong = 0; run = true; out.textContent = ''; v('n').textContent = '0'; go.hidden = true;
+      btns.forEach((b) => { b.disabled = false; });
+      t0 = performance.now(); nextQ(); raf = requestAnimationFrame(frame);
+    });
+    const kd = (ev) => { const i = ['1', '2', '3', '4'].indexOf(ev.key); if (i >= 0 && run) { ev.preventDefault(); answer(i); } };
+    document.addEventListener('keydown', kd);
+    cur = { root, stop() { cancelAnimationFrame(raf); document.removeEventListener('keydown', kd); },
+      pause() { if (run) { run = false; cancelAnimationFrame(raf); btns.forEach((b) => { b.disabled = true; }); word.textContent = '멈췄어요'; word.style.color = ''; go.textContent = '처음부터'; go.hidden = false; } } };
+  }
+
+  const GAMES = { react, tap, copy, trill, hold, speed, circle, knob, pitch, color };
   return { open(id) { if (GAMES[id]) GAMES[id](); }, close, best: bestText };
 })();

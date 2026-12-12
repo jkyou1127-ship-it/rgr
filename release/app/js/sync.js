@@ -143,12 +143,15 @@ const Sync = (() => {
   }
 
   function apply(r) {
+    let keptMine = false;
     try {
-      Store.replaceFromSync(JSON.parse(r.json));
+      keptMine = Store.replaceFromSync(JSON.parse(r.json));
     } catch (e) { fail(e); return; }
     st.rev = r.rev; st.dirty = false; st.lastAt = Date.now(); write();
     S.status = 'idle'; S.error = ''; S.remote = null; emit();
     if (S.onApplied) S.onApplied();
+    // 이 기기의 미니게임 최고 기록이 더 좋았으면 서버에도 올린다
+    if (keptMine) Store.save();
   }
 
   function conflict(r) {

@@ -6,6 +6,21 @@ const DEFAULT_TAGS = [
   '게이지 부족', '손배치', '변속/BPM', '롱노트', '트릴/연타', '계단', '판정 밀림', '집중력', '노브 미스',
 ];
 
+/* 미니게임 최고 기록 { [게임 id]: { score, ..., at } }. 반응 속도(react) · 글자 색(color)은 낮을수록 좋다. 계정으로 동기화된다. */
+const MG_LOWER_IS_BETTER = { react: true, color: true };
+const mgBetter = (id, x, y) => !y || (MG_LOWER_IS_BETTER[id] ? x.score < y.score : x.score > y.score);
+function cleanMinigames(m) {
+  const out = {};
+  if (m && typeof m === 'object') for (const [k, r] of Object.entries(m)) if (/^[a-z]{2,12}$/.test(k) && r && Number.isFinite(r.score)) out[k] = r;
+  return out;
+}
+/** 두 기기의 미니게임 기록: 게임마다 더 좋은 쪽 */
+function mergeMinigames(a, b) {
+  const out = cleanMinigames(a);
+  for (const [k, r] of Object.entries(cleanMinigames(b))) if (mgBetter(k, r, out[k])) out[k] = r;
+  return out;
+}
+
 function emptyData() {
   return {
     schema: 1,
@@ -21,6 +36,7 @@ function emptyData() {
     memos: [],
     fails: [],
     tags: DEFAULT_TAGS.slice(),
+    minigames: {},
   };
 }
 
@@ -36,10 +52,26 @@ const Store = {
       const raw = localStorage.getItem(STORE_KEY);
       if (raw) this.data = this.normalize(JSON.parse(raw));
       else this.data.prefs.nick = this.data.prefs.nick || localStorage.getItem('beatlog.nick') || '';
+      this.migrateMinigames();
     } catch (e) {
       console.warn('데이터를 읽지 못했습니다', e);
     }
     return this.data;
+  },
+
+  /** 1.34 의 미니게임 기록(이 기기에만, beatlog.mg.<게임>)을 기록으로 옮긴다 */
+  migrateMinigames() {
+    const old = {};
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      const m = /^beatlog\.mg\.([a-z]+)$/.exec(k || '');
+      if (!m) continue;
+      try { old[m[1]] = JSON.parse(localStorage.getItem(k)); } catch (e) { /* 무시 */ }
+      localStorage.removeItem(k);
+    }
+    if (!Object.keys(old).length) return;
+    this.data.minigames = mergeMinigames(this.data.minigames, old);
+    localStorage.setItem(STORE_KEY, JSON.stringify(this.data));
   },
 
   /** 옛 데이터에 없는 칸을 채운다. */
@@ -62,6 +94,7 @@ const Store = {
       delete d.sdvxpc;
     }
     d.maimai = Object.assign({ songs: [] }, d.maimai);
+    d.minigames = cleanMinigames(d.minigames);
     d.prefs = Object.assign({ arcade: '', nick: '' }, d.prefs);
     // 닉네임은 계정 동기화되도록 기록(prefs.nick)에 둔다. 예전엔 이 기기에만(beatlog.nick) 있었다.
     if (!d.prefs.nick) { try { d.prefs.nick = localStorage.getItem('beatlog.nick') || ''; } catch (e) { /* 없음 */ } }
@@ -73,10 +106,16 @@ const Store = {
     this._listeners.forEach((fn) => { try { fn(); } catch (e) { console.warn(e); } });
   },
 
-  /** 서버에서 받은 기록으로 바꾼다. 다시 올리지 않게 onSave 는 부르지 않는다. */
+  /** 서버에서 받은 기록으로 바꾼다. 다시 올리지 않게 onSave 는 부르지 않는다.
+   *  미니게임 최고 기록은 이 기기 것이 더 좋으면 남긴다: 그랬으면 true (서버에도 다시 올려야 함) */
   replaceFromSync(data) {
+    const mine = this.data.minigames;
     this.data = this.normalize(data);
+    const merged = mergeMinigames(this.data.minigames, mine);
+    const kept = JSON.stringify(merged) !== JSON.stringify(this.data.minigames);
+    this.data.minigames = merged;
     localStorage.setItem(STORE_KEY, JSON.stringify(this.data));
+    return kept;
   },
 
   /** 기록이 하나라도 있는지 */
@@ -103,6 +142,7 @@ const Store = {
     for (const k of ['customGames', 'customRecords', 'goals', 'memos', 'fails']) a[k] = byId(a[k], b[k]);
     a.arcades = uniq(a.arcades, b.arcades);
     a.tags = uniq(a.tags, b.tags);
+    a.minigames = mergeMinigames(a.minigames, b.minigames);
     a.prefs.arcade = a.prefs.arcade || b.prefs.arcade;
     a.prefs.nick = a.prefs.nick || b.prefs.nick || '';
     return a;

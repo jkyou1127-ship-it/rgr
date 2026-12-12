@@ -972,8 +972,12 @@
           <button class="mg-card" data-act="mg-open" data-game="trill"><b>트릴 연타 (10초)</b><span>왼쪽 · 오른쪽 번갈아 치기. 같은 쪽 두 번이면 콤보 끊김 (F · J)</span><small>${MiniGames.best('trill')}</small></button>
           <button class="mg-card" data-act="mg-open" data-game="hold"><b>롱노트 떼기</b><span>누르고 있다가 롱노트 끝이 판정선에 닿는 순간 떼기. 5개</span><small>${MiniGames.best('hold')}</small></button>
           <button class="mg-card" data-act="mg-open" data-game="speed"><b>하이스피드 맞추기</b><span>노트마다 내려오는 속도가 달라요. 판정선에 닿는 순간 치기. 10개</span><small>${MiniGames.best('speed')}</small></button>
+          <button class="mg-card" data-act="mg-open" data-game="circle"><b>원 그리기</b><span>한 붓에 최대한 동그란 원 그리기. 얼마나 동그란지 %로</span><small>${MiniGames.best('circle')}</small></button>
+          <button class="mg-card" data-act="mg-open" data-game="knob"><b>노브 따라가기</b><span>좌우로 도망가는 목표에 15초 동안 커서 붙이기 (끌기 / ← →)</span><small>${MiniGames.best('knob')}</small></button>
+          <button class="mg-card" data-act="mg-open" data-game="pitch"><b>음높이 비교</b><span>두 소리 중 더 높은 쪽 고르기. 맞힐수록 차이가 작아져요 (소리 나요)</span><small>${MiniGames.best('pitch')}</small></button>
+          <button class="mg-card" data-act="mg-open" data-game="color"><b>글자 색 맞히기</b><span>글자 뜻 말고 칠해진 색 고르기. 20문제, 틀리면 +1초</span><small>${MiniGames.best('color')}</small></button>
         </div>
-        <p class="muted small">최고 기록은 이 기기에만 남아요.</p>
+        <p class="muted small">최고 기록은 기록과 같이 저장돼요. 로그인하면 계정으로 동기화돼서 다른 기기에서도 이어져요 (기기마다 기록이 다르면 더 좋은 기록이 남아요). 백업 파일에도 들어가요.</p>
       </section>
 
       <section class="panel">

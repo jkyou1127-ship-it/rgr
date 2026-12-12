@@ -502,3 +502,22 @@ body.mg-open { overflow: hidden; }
 .mg-lane-note { position: absolute; left: 14%; right: 14%; top: 0; height: 16px; background: var(--accent); opacity: 0; }
 .mg-lane.hit .mg-hold-line { animation: mg-line .15s; }
 @keyframes mg-line { 50% { background: var(--accent); box-shadow: 0 0 12px var(--accent); } }
+.mg-draw { position: relative; width: min(100%, 420px); aspect-ratio: 1; border: 1.5px solid var(--text); background: var(--surface); touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; }
+.mg-draw canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mg-draw-text { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-2); font: 700 .9rem var(--mono); pointer-events: none; }
+.mg-knob { position: relative; width: min(100%, 520px); height: 150px; border: 1.5px solid var(--text); background: var(--surface); touch-action: none; user-select: none; -webkit-user-select: none; cursor: ew-resize; }
+.mg-knob i { position: absolute; transform: translateX(-50%); }
+.mg-knob-target { top: 14px; width: 12%; height: 26px; background: color-mix(in srgb, var(--accent) 40%, transparent); border: 2px solid var(--accent); }
+.mg-knob-cur { top: 54px; width: 6px; height: 56px; background: var(--text); }
+.mg-knob-cur.on { background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+.mg-pitch { display: flex; gap: 10px; width: min(100%, 460px); }
+.mg-pitch button { flex: 1; padding: 22px 8px; border: 2px solid var(--text); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; border-radius: var(--radius); }
+.mg-pitch button:disabled { opacity: .6; cursor: default; }
+.mg-pitch button.ok { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 25%, var(--surface)); opacity: 1; }
+.mg-pitch button.bad { border-color: var(--ng); background: color-mix(in srgb, var(--ng) 25%, var(--surface)); opacity: 1; }
+.mg-word { font: 900 3rem var(--mono); min-height: 1.4em; display: grid; place-items: center; }
+.mg-word.pop { animation: egg-in .18s ease-out; }
+.mg-colors { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; width: min(100%, 420px); }
+.mg-colors button { display: flex; align-items: center; gap: 8px; padding: 16px 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--text); font: 700 1rem var(--mono); cursor: pointer; border-radius: var(--radius); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.mg-colors button i { width: 18px; height: 18px; background: var(--c); }
+.mg-colors button.bad { animation: mg-wrong .25s; }
