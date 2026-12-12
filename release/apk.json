@@ -1,7 +1,7 @@
 {
-  "versionCode": 62,
-  "versionName": "op62",
-  "build": "M 1.47",
+  "versionCode": 63,
+  "versionName": "op63",
+  "build": "M 1.48",
   "beta": false,
-  "notes": "카드 태그 NFC · QR 삭제"
+  "notes": "M 1.48 미니게임 탭 분리, 카드 태그 리얼"
 }
