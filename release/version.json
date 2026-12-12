@@ -1,9 +1,9 @@
 {
-  "versionCode": 56,
-  "versionName": "op56",
-  "build": "1.41",
+  "versionCode": 57,
+  "versionName": "op57",
+  "build": "1.42",
   "beta": false,
-  "notes": "ML-에디터, 주로 하는 게임 배지 고침",
+  "notes": "라이트 버전 로그인 · 테마 받기",
   "files": [
     "index.html",
     "manifest.webmanifest",
@@ -31,6 +31,9 @@
     "icons/web-512.png"
   ],
   "recent": [
+    {
+      "code": 57
+    },
     {
       "code": 56
     },
@@ -123,9 +126,6 @@
     },
     {
       "code": 28
-    },
-    {
-      "code": 27
     }
   ]
 }

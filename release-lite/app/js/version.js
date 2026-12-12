@@ -13,9 +13,9 @@
  * (맨 위 항목의 version은 CODENAME과 같아야 한다). 그다음 scripts/publish.sh "바뀐 점".
  */
 const APP_NAME = 'BEATLOG';
-const VERSION_CODE = 56;
-const CODENAME = 'op56';
-const BUILD = '1.41';
+const VERSION_CODE = 57;
+const CODENAME = 'op57';
+const BUILD = '1.42';
 /**
  * 베타 기간 표시. 베타 동안 true 로 두고 빌드 이름에 BETA 를 붙였다(예: BEAT 03 BETA (op03)).
  * 2026-12-05 10:26 (KST) 베타 종료 선언. 마지막 베타는 BEAT 13 BETA (op13), 정식은 1.0 (op14) 부터. 비교에는 쓰지 않는다(VERSION_CODE 로 비교).
@@ -35,6 +35,16 @@ const APP_VERSION_LABEL = versionLabel(BUILD, CODENAME, BETA);
  *   그 플랫폼만 업데이트를 받고(APK 빌드도 android 가 있을 때만), 업데이트 내역도 그 플랫폼에만 보인다.
  */
 const CHANGELOG = [
+  {
+    code: 57,
+    version: 'op57',
+    build: '1.42',
+    beta: false,
+    date: '2026-12-12',
+    notes: [
+      '라이트 버전: 로그인 · 동기화, 커뮤니티 테마 받기(올리기는 안 됨), 자동 업데이트',
+    ],
+  },
   {
     code: 56,
     version: 'op56',

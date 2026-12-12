@@ -904,6 +904,7 @@
           ${Theme.ACCENTS.map((a) => `<button class="swatch ${(th.skin ? th.skinAccent : th.accent) === a.id ? 'on' : ''}" style="--c:${a.color}" data-act="theme-accent" data-accent="${a.id}" title="${a.name}"><span></span>${a.name}</button>`).join('')}
           <label class="swatch ${(th.skin ? th.skinAccent : th.accent) === 'custom' ? 'on' : ''}" title="직접 고르기"><input type="color" value="${th.custom}" data-act="theme-custom">직접</label>
         </div>
+        ${LITE && Community.configured ? '<h4 class="sub">테마 받기</h4><div class="row"><button class="btn sm primary" data-act="themes-open">커뮤니티 테마 둘러보기</button></div><p class="muted small">다른 사람이 커뮤니티에 올린 테마를 받아 쓸 수 있어요. 라이트 버전에서는 테마를 만들거나 올릴 수 없어요.</p>' : ''}
         ${LITE ? '' : `<h4 class="sub">테마 만들기</h4>
         <div class="row">
           <button class="btn sm primary" data-act="theme-make">+ 새 테마 만들기</button>
@@ -973,7 +974,7 @@
       </section>`}
       ${LITE ? `<section class="panel">
         <h3>라이트 버전</h3>
-        <p class="muted small">기록 · 목표 · 실패 분석만 있는 가벼운 버전이에요. 인터넷 없이 쓰고, 기록은 이 기기 안에만 저장돼요. 커뮤니티 · 로그인 · 동기화 · 미니게임 · 테마 만들기 · 백업 파일은 일반 버전에서 쓸 수 있어요. 일반 버전과 따로 설치돼서 둘 다 깔아 둘 수 있어요 (기록은 서로 이어지지 않아요).</p>
+        <p class="muted small">기록 · 목표 · 실패 분석 위주의 가벼운 버전이에요. 로그인하면 일반 버전과 같은 계정으로 기록이 동기화되고, 커뮤니티 테마를 받을 수 있어요. 커뮤니티 글 · 테마 만들기 · 테마 공유 · 미니게임 · 백업 파일은 일반 버전에서 쓸 수 있어요. 일반 버전과 따로 설치돼서 둘 다 깔아 둘 수 있어요.</p>
       </section>` : ''}
 
       <section class="panel">
@@ -988,7 +989,7 @@
           <li><b>PC</b> Chrome/Edge 주소창의 설치 버튼, 또는 <a href="${Updater.exeUrl()}" download>Windows 앱(exe)</a></li>
         </ul>
         ${window.beatlogAndroid ? '' : androidInstallBox()}
-        ${LITE ? '' : `<p class="small"><b>라이트 버전</b> 기록 · 목표 · 실패 분석만 있는 가벼운 오프라인 버전 (일반 버전과 따로 설치): <a href="${Updater.liteApkUrl()}" download>Android APK</a> · <a href="${Updater.liteExeUrl()}" download>Windows exe</a></p>`}
+        ${LITE ? '' : `<p class="small"><b>라이트 버전</b> 기록 · 목표 · 실패 분석 위주의 가벼운 버전 (일반 버전과 따로 설치, 로그인 · 테마 받기 됨): <a href="${Updater.liteApkUrl()}" download>Android APK</a> · <a href="${Updater.liteExeUrl()}" download>Windows exe</a></p>`}
       </section>
 
       <section class="panel danger">
@@ -1763,7 +1764,16 @@
 
   /* ---------- 렌더 ---------- */
   const viewPrivacy = () => { helpState.page = PRIV; return viewHelp(); };
-  const VIEWS = { privacy: viewPrivacy, home: viewHome, goals: viewGoals, records: viewRecords, memos: viewMemos, weak: viewWeak, community: viewCommunity, settings: viewSettings, changelog: viewChangelog, help: viewHelp };
+  /** 테마 받기 (라이트 버전): 커뮤니티 테마 게시판 글을 받기만 */
+  function viewThemes() {
+    const head = '<div class="view-head"><h1>테마 받기</h1><button class="btn" data-nav="settings">← 설정</button></div>';
+    const st = Community.themesStatus;
+    if (st === 'off' || st === 'loading') return `${head}<p class="empty">테마를 불러오는 중…</p>`;
+    if (st === 'error') return `${head}<section class="panel danger"><h3>불러오지 못했어요</h3><p>${esc(Community.themesError || '')}</p><button class="btn" data-act="themes-open">다시 시도</button></section>`;
+    const list = Community.themes.map((p) => { const t = Theme.decode(p.attach); return t ? `<section class="panel"><h3>${esc(p.title || t.name)}</h3><p class="muted small">${nickHtml(p)} · ${fmtTime(p.createdAt)}</p>${themeCard(t, p.id)}</section>` : ''; }).join('');
+    return head + (list || '<p class="empty">아직 올라온 테마가 없어요</p>');
+  }
+  const VIEWS = { themes: viewThemes, privacy: viewPrivacy, home: viewHome, goals: viewGoals, records: viewRecords, memos: viewMemos, weak: viewWeak, community: viewCommunity, settings: viewSettings, changelog: viewChangelog, help: viewHelp };
 
   function renderNav() {
     const html = NAV.map((n) => `<button data-nav="${n.id}" class="${state.view === n.id ? 'on' : ''}" ${state.view === n.id ? 'aria-current="page"' : ''}><span class="ni">${n.icon}</span><span class="nl">${n.label}</span></button>`).join('');
@@ -2072,11 +2082,12 @@
     'theme-del': (el) => { const t = Theme.all().find((x) => x.id === el.dataset.id); if (t) confirmDelete(t.name, () => { Theme.removeMine(t.id); render(); }); },
     'theme-share': (el) => { const t = Theme.all().find((x) => x.id === el.dataset.id); if (t) postForm({ category: 'theme', title: t.name, theme: t }); },
     'theme-get': (el) => {
-      const p = Community.posts.find((x) => x.id === el.dataset.id);
+      const p = Community.posts.find((x) => x.id === el.dataset.id) || Community.themes.find((x) => x.id === el.dataset.id);
       const t = p && Theme.decode(p.attach);
       if (!t) { toast('테마를 읽지 못했어요'); return; }
       Theme.saveMine({ ...t, name: t.name }); render(); toast(`${t.name} 테마를 받아서 적용했어요`);
     },
+    'themes-open': () => { go('themes'); Community.loadThemes().then(() => { if (state.view === 'themes') render(); }); },
     'theme-mode': (el) => { Theme.set({ mode: el.dataset.mode }); render(); },
     'theme-accent': (el) => { if (Theme.current.skin) Theme.set({ skinAccent: el.dataset.accent }); else Theme.set({ accent: el.dataset.accent }); render(); },
     'update-check': () => Updater.check(updateUi, false),
@@ -2291,7 +2302,7 @@
     if (installGames()) render();
     if (Community.isAdmin && !pendingAsked) { pendingAsked = true; Community.loadPending().catch(() => { pendingAsked = false; }); }
     const m = Community.maintOn;
-    if (state.view === 'community' || state.view === 'settings' || m !== lastMaint) render();
+    if (state.view === 'community' || state.view === 'settings' || state.view === 'themes' || m !== lastMaint) render();
     lastMaint = m;
   });
   handleLinkOnStart();
