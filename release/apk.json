@@ -1,7 +1,7 @@
 {
-  "versionCode": 64,
-  "versionName": "op64",
-  "build": "M 1.49",
+  "versionCode": 65,
+  "versionName": "op65",
+  "build": "M 1.50",
   "beta": false,
-  "notes": "M 1.49 카드 로고"
+  "notes": "M 1.50 카드 IC칩 삭제"
 }
