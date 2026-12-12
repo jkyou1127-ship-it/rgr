@@ -796,14 +796,25 @@ const MiniGames = (() => {
    *   card — 카드 태그: 리더기에 카드를 대면 '삑' 하고 환영 화면. score 는 누적 태그 횟수
    * ========================================================= */
   const arcadeName = () => { const r = best('name'); return r && r.nick ? r.nick : ''; };
+  /** 연출: 종이 가루 (el 안에서 터진다) */
+  function confetti(el, n = 28) {
+    const box = document.createElement('div');
+    box.className = 'mg-confetti';
+    const cols = [css('--accent') || '#f5c400', '#3b82f6', '#e5484d', '#22a447', '#ffffff'];
+    box.innerHTML = Array.from({ length: n }, () => `<i style="--x:${(Math.random() * 2 - 1) * 160}px;--y:${-60 - Math.random() * 140}px;--r:${Math.random() * 720 - 360}deg;--d:${0.7 + Math.random() * 0.6}s;background:${cols[Math.floor(Math.random() * cols.length)]}"></i>`).join('');
+    el.append(box);
+    setTimeout(() => box.remove(), 1600);
+  }
+  /** 연출: 짧은 팡파레 */
+  const fanfare = (notes = [784, 988, 1175, 1568]) => notes.forEach((f, i) => tone(i * 0.09, f, i === notes.length - 1 ? 0.4 : 0.12));
   function name() {
     const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-* ';
     const MAX = 8;
     const root = shell('닉네임 정하기', `
       <div class="mg-center">
         <p class="mg-help">오락실 랭킹 등록 화면처럼 내 닉네임을 정해요. 시간 제한 없어요.<br><b>▲ ▼</b> 글자 돌리기 · <b>◀ ▶</b> 칸 옮기기 · <b>확인</b> 저장 (키보드 ↑ ↓ ← → / 글자 바로 쳐도 돼요 / Enter)</p>
-        <div class="mg-name-goal">ENTER YOUR NAME</div>
-        <div class="mg-name" data-v="slots"></div>
+        <div class="mg-name-goal" data-v="goal">ENTER YOUR NAME</div>
+        <div class="mg-name-stage"><div class="mg-name" data-v="slots"></div></div>
         <div class="mg-name-pad"><button data-k="left">◀</button><button data-k="up">▲</button><button data-k="down">▼</button><button data-k="right">▶</button><button data-k="ok">확인</button></div>
         <p class="mg-out"></p>
         <p class="mg-best small muted">${bestText('name')}</p>
@@ -811,17 +822,20 @@ const MiniGames = (() => {
     const slotsEl = root.querySelector('[data-v="slots"]'); const out = root.querySelector('.mg-out');
     const now = (arcadeName() || 'AAA').padEnd(MAX, ' ').slice(0, MAX);
     const chars = [...now].map((c) => Math.max(0, ABC.indexOf(c)));
-    let pos = 0;
+    let pos = 0; let roll = ''; let busy = false;
     const L = ABC.length;
+    const goalEl = root.querySelector('[data-v="goal"]'); const stage = root.querySelector('.mg-name-stage');
     const show = (i) => (ABC[i] === ' ' ? '·' : ABC[i]);
     function draw() {
       slotsEl.innerHTML = chars.map((c, i) => (i === pos
-        ? `<span class="cur"><i>${show((c + L - 1) % L)}</i><b>${show(c)}</b><i>${show((c + 1) % L)}</i></span>`
+        ? `<span class="cur ${roll}"><i>${show((c + L - 1) % L)}</i><b>${show(c)}</b><i>${show((c + 1) % L)}</i></span>`
         : `<span class="${ABC[c] === ' ' ? '' : 'done'}">${show(c)}</span>`)).join('');
     }
     function key(k) {
-      if (k === 'up') { chars[pos] = (chars[pos] + L - 1) % L; click(0, 'low'); }
-      else if (k === 'down') { chars[pos] = (chars[pos] + 1) % L; click(0, 'low'); }
+      if (busy) return;
+      roll = '';
+      if (k === 'up') { chars[pos] = (chars[pos] + L - 1) % L; click(0, 'low'); roll = 'roll-down'; }
+      else if (k === 'down') { chars[pos] = (chars[pos] + 1) % L; click(0, 'low'); roll = 'roll-up'; }
       else if (k === 'left') { pos = (pos + MAX - 1) % MAX; click(0, 'mid'); }
       else if (k === 'right') { pos = (pos + 1) % MAX; click(0, 'mid'); }
       else if (k === 'ok') {
@@ -829,9 +843,18 @@ const MiniGames = (() => {
         if (!nick) { out.textContent = '한 글자는 넣어 주세요'; return; }
         Store.data.minigames = { ...(Store.data.minigames || {}), name: { score: Date.now(), nick, at: Date.now() } };
         Store.save();
-        tone(0, 1046, 0.12); tone(0.12, 1568, 0.25);
-        out.innerHTML = `<b>${esc(nick)}</b> 으로 등록했어요 ✨ 카드 태그 하면 이 이름으로 맞아 줘요`;
-        root.querySelector('.mg-best').textContent = bestText('name');
+        // 연출: 칸이 하나씩 반짝 → ENTRY COMPLETE → 종이 가루 + 팡파레 → 이름 크게
+        busy = true;
+        slotsEl.innerHTML = [...nick].map((c, i) => `<span class="done pop" style="animation-delay:${i * 70}ms">${c === ' ' ? '·' : esc(c)}</span>`).join('');
+        [...nick].forEach((_, i) => click(i * 0.07, 'high'));
+        setTimeout(() => {
+          goalEl.textContent = 'ENTRY COMPLETE!'; goalEl.classList.add('flash');
+          stage.classList.add('done');
+          fanfare(); confetti(stage, 36);
+          out.innerHTML = `<b>${esc(nick)}</b> 으로 등록했어요 ✨ 카드 태그 하면 이 이름으로 맞아 줘요`;
+          root.querySelector('.mg-best').textContent = bestText('name');
+        }, nick.length * 70 + 150);
+        setTimeout(() => { busy = false; goalEl.textContent = 'ENTER YOUR NAME'; goalEl.classList.remove('flash'); stage.classList.remove('done'); draw(); }, nick.length * 70 + 2600);
         return;
       }
       draw();
@@ -841,7 +864,8 @@ const MiniGames = (() => {
       const m = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok' }[ev.key];
       if (m) { ev.preventDefault(); key(m); return; }
       const c = ev.key.length === 1 ? ev.key.toUpperCase() : '';
-      if (c && ABC.includes(c) && !ev.ctrlKey && !ev.metaKey && !ev.altKey) { ev.preventDefault(); chars[pos] = ABC.indexOf(c); if (pos < MAX - 1) pos++; click(0, 'low'); draw(); }
+      if (busy) return;
+      if (c && ABC.includes(c) && !ev.ctrlKey && !ev.metaKey && !ev.altKey) { ev.preventDefault(); chars[pos] = ABC.indexOf(c); if (pos < MAX - 1) pos++; click(0, 'low'); roll = ''; draw(); }
       else if (ev.key === 'Backspace') { ev.preventDefault(); chars[pos] = L - 1; if (pos > 0) pos--; draw(); }
     };
     document.addEventListener('keydown', kd);
@@ -854,8 +878,8 @@ const MiniGames = (() => {
     const root = shell('카드 태그', `
       <div class="mg-center">
         <p class="mg-help">리더기에 카드를 대 보세요. 화면을 누르거나 <b>Space</b>. 그냥 기분 좋은 그 삑 소리예요 (소리 나요)</p>
-        <div class="mg-card-reader" data-state="idle"><i class="mg-card-lamp"></i><i class="mg-card-card"></i><b class="mg-hold-text">카드를 대 주세요</b></div>
-        <div class="mg-card-screen" data-v="screen"><span class="muted">PLEASE TOUCH YOUR CARD</span></div>
+        <div class="mg-card-reader" data-state="idle"><i class="mg-card-lamp"></i><i class="mg-card-scan"></i><i class="mg-card-ring"></i><i class="mg-card-card"><i class="mg-card-chip"></i><i class="mg-card-logo">BEATLOG</i></i><b class="mg-hold-text">카드를 대 주세요</b></div>
+        <div class="mg-card-screen" data-v="screen"><span class="muted blink">PLEASE TOUCH YOUR CARD</span></div>
         <p class="mg-best small muted">${bestText('card')}</p>
       </div>`);
     const rd = root.querySelector('.mg-card-reader'); const text = root.querySelector('.mg-hold-text');
@@ -865,17 +889,28 @@ const MiniGames = (() => {
       if (rd.dataset.state === 'read') return;
       audio(); clearTimeout(tm);
       rd.dataset.state = 'read'; text.hidden = true;
-      scr.innerHTML = '<span class="muted">READING…</span>';
+      scr.classList.remove('on'); scr.innerHTML = '<span class="muted">READING<i class="dots"></i></span>';
+      click(0, 'low');
       tm = setTimeout(() => {
         rd.dataset.state = 'beep';
         tone(0, 1760, 0.14);
         const n = ((best('card') || {}).score || 0) + 1;
         Store.data.minigames = { ...(Store.data.minigames || {}), card: { score: n, at: Date.now() } };
         Store.save();
-        const nick = arcadeName();
-        scr.innerHTML = `<small>WELCOME</small><b>${esc(nick || 'GUEST')}</b><span>${n}번째 태그 · ${HELLO[Math.floor(Math.random() * HELLO.length)]}</span>${nick ? '' : '<span class="muted small">닉네임 정하기에서 이름을 정하면 불러 줘요</span>'}`;
+        const nick = arcadeName() || 'GUEST';
+        const milestone = n === 1 || n % 10 === 0;
+        // 연출: 화면이 켜지듯 → WELCOME → 이름이 한 글자씩 → 인사. 첫 태그 · 10번마다 축하
+        scr.innerHTML = `<small>WELCOME</small><b data-v="nick"></b><span class="hello"></span>${arcadeName() ? '' : '<span class="muted small hello">닉네임 정하기에서 이름을 정하면 불러 줘요</span>'}`;
+        void scr.offsetWidth; scr.classList.add('on');
+        const nEl = scr.querySelector('[data-v="nick"]');
+        [...nick].forEach((ch, i) => { tm = setTimeout(() => { nEl.textContent += ch; click(0, 'high'); }, 260 + i * 70); });
+        setTimeout(() => {
+          const h = scr.querySelector('span.hello'); h.textContent = milestone ? `🎉 ${n}번째 태그! ${n === 1 ? '첫 방문 환영해요' : '단골 손님이시네요'}` : `${n}번째 태그 · ${HELLO[Math.floor(Math.random() * HELLO.length)]}`;
+          scr.querySelectorAll('.hello').forEach((x) => x.classList.add('in'));
+          if (milestone) { fanfare(); confetti(scr, 40); } else tone(0, 1318, 0.1);
+        }, 320 + nick.length * 70);
         root.querySelector('.mg-best').textContent = bestText('card');
-        tm = setTimeout(() => { rd.dataset.state = 'idle'; text.textContent = '다시 대 보기'; text.hidden = false; }, 1400);
+        tm = setTimeout(() => { rd.dataset.state = 'idle'; text.textContent = '다시 대 보기'; text.hidden = false; }, 1600 + nick.length * 70);
       }, 450 + Math.random() * 350);
     }
     rd.addEventListener('pointerdown', (ev) => { ev.preventDefault(); tag(); });

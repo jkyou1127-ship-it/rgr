@@ -600,3 +600,43 @@ body.mg-open { overflow: hidden; }
   :root[data-l-nav="side"][data-l-topbar="static"] .tabs { top: 0; }
   :root[data-l-nav="side"] .topbar { margin-left: -176px; }
 }
+
+/* ---------- 힐링 미니게임 연출 ---------- */
+.mg-confetti { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; z-index: 3; }
+.mg-confetti i { position: absolute; width: 7px; height: 11px; border-radius: 1px; animation: mg-conf var(--d) cubic-bezier(.2,.7,.4,1) forwards; }
+@keyframes mg-conf { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--x), calc(var(--y) + 220px)) rotate(var(--r)); opacity: 0; } }
+.mg-name-stage { position: relative; padding: 6px 10px; border-radius: 8px; transition: box-shadow .3s, background .3s; }
+.mg-name-stage.done { background: color-mix(in srgb, var(--accent) 12%, transparent); box-shadow: 0 0 0 2px var(--accent), 0 0 28px color-mix(in srgb, var(--accent) 60%, transparent); }
+.mg-name span.cur.roll-up b { animation: mg-roll-up .12s ease-out; }
+.mg-name span.cur.roll-down b { animation: mg-roll-down .12s ease-out; }
+@keyframes mg-roll-up { from { transform: translateY(60%); opacity: .2; } }
+@keyframes mg-roll-down { from { transform: translateY(-60%); opacity: .2; } }
+.mg-name span.cur b { display: block; color: var(--accent); }
+.mg-name span.cur { animation: mg-cur 1s steps(2) infinite; }
+@keyframes mg-cur { 50% { border-color: transparent; } }
+.mg-name span.pop { animation: mg-pop .35s cubic-bezier(.3,1.6,.5,1) both; color: var(--accent); }
+@keyframes mg-pop { 0% { transform: scale(.4) translateY(10px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.mg-name-goal.flash { animation: mg-flash .18s steps(2) 8; }
+@keyframes mg-flash { 50% { opacity: .2; } }
+.mg-card-reader { box-shadow: inset 0 -30px 40px rgba(0,0,0,.25); }
+.mg-card-scan { left: 10%; right: 10%; top: 40px; height: 2px; background: #6aa8ff; box-shadow: 0 0 10px #6aa8ff; opacity: 0; }
+.mg-card-reader[data-state="read"] .mg-card-scan { opacity: 1; animation: mg-scan .4s ease-in-out infinite alternate; }
+@keyframes mg-scan { from { top: 42px; } to { top: 150px; } }
+.mg-card-ring { left: 50%; top: 105px; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 3px solid var(--ok); opacity: 0; }
+.mg-card-reader[data-state="beep"] .mg-card-ring { animation: mg-ring .6s ease-out; }
+@keyframes mg-ring { from { transform: scale(.5); opacity: 1; } to { transform: scale(6); opacity: 0; } }
+.mg-card-reader[data-state="beep"] { animation: mg-shake .18s; }
+@keyframes mg-shake { 30% { transform: translateY(2px); } 60% { transform: translateY(-1px); } }
+.mg-card-card { transition: top .22s cubic-bezier(.2,.9,.3,1.2), transform .22s; }
+.mg-card-reader[data-state="read"] .mg-card-card, .mg-card-reader[data-state="beep"] .mg-card-card { transform: translateX(-50%) rotate(-3deg); }
+.mg-card-chip { left: 14%; top: 34%; width: 22%; height: 26%; border-radius: 4px; background: linear-gradient(135deg, #f4e2a1, #b8962f); position: absolute; }
+.mg-card-logo { right: 10%; bottom: 12%; font: 900 .7rem var(--mono); letter-spacing: .15em; color: rgba(255,255,255,.85); font-style: normal; position: absolute; }
+.mg-card-screen { position: relative; overflow: visible; }
+.mg-card-screen.on { animation: mg-crt .35s ease-out; }
+@keyframes mg-crt { 0% { transform: scaleY(.02) scaleX(.6); filter: brightness(3); } 60% { transform: scaleY(1.05) scaleX(1); } 100% { transform: none; filter: none; } }
+.mg-card-screen .hello { opacity: 0; transform: translateY(4px); transition: opacity .3s, transform .3s; }
+.mg-card-screen .hello.in { opacity: 1; transform: none; }
+.mg-card-screen .blink { animation: mg-flash 1.2s steps(2) infinite; }
+.mg-card-screen .dots::after { content: ''; animation: mg-dots .9s steps(4) infinite; }
+@keyframes mg-dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
+@media (prefers-reduced-motion: reduce) { .mg-confetti, .mg-card-ring, .mg-card-scan { display: none; } .mg-card-screen.on, .mg-name span.pop, .mg-name-goal.flash { animation: none; } }

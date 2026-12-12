@@ -1,9 +1,9 @@
 {
-  "versionCode": 57,
-  "versionName": "op57",
-  "build": "1.42",
+  "versionCode": 58,
+  "versionName": "op58",
+  "build": "M 1.43",
   "beta": false,
-  "notes": "라이트 버전 로그인 · 테마 받기",
+  "notes": "연출, JSON 백업 없앰",
   "files": [
     "index.html",
     "manifest.webmanifest",
@@ -31,6 +31,9 @@
     "icons/web-512.png"
   ],
   "recent": [
+    {
+      "code": 58
+    },
     {
       "code": 57
     },
@@ -123,9 +126,6 @@
     },
     {
       "code": 29
-    },
-    {
-      "code": 28
     }
   ]
 }

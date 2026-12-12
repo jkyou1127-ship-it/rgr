@@ -13,9 +13,9 @@
  * (맨 위 항목의 version은 CODENAME과 같아야 한다). 그다음 scripts/publish.sh "바뀐 점".
  */
 const APP_NAME = 'BEATLOG';
-const VERSION_CODE = 57;
-const CODENAME = 'op57';
-const BUILD = '1.42';
+const VERSION_CODE = 58;
+const CODENAME = 'op58';
+const BUILD = 'M 1.43';
 /**
  * 베타 기간 표시. 베타 동안 true 로 두고 빌드 이름에 BETA 를 붙였다(예: BEAT 03 BETA (op03)).
  * 2026-12-05 10:26 (KST) 베타 종료 선언. 마지막 베타는 BEAT 13 BETA (op13), 정식은 1.0 (op14) 부터. 비교에는 쓰지 않는다(VERSION_CODE 로 비교).
@@ -35,6 +35,18 @@ const APP_VERSION_LABEL = versionLabel(BUILD, CODENAME, BETA);
  *   그 플랫폼만 업데이트를 받고(APK 빌드도 android 가 있을 때만), 업데이트 내역도 그 플랫폼에만 보인다.
  */
 const CHANGELOG = [
+  {
+    code: 58,
+    version: 'op58',
+    build: 'M 1.43',
+    beta: false,
+    date: '2026-12-12',
+    notes: [
+      '카드 태그 연출: 스캔 빛 · 삑 링 · 화면 켜짐 · 이름이 한 글자씩, 첫 태그 · 10번마다 축하 종이 가루',
+      '닉네임 정하기 연출: 글자 돌아가는 모션, 확인하면 ENTRY COMPLETE! · 팡파레 · 종이 가루',
+      'JSON 백업(내보내기 · 가져오기) 없앰. 기록은 로그인으로 지키고 옮겨요',
+    ],
+  },
   {
     code: 57,
     version: 'op57',

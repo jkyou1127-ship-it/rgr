@@ -958,23 +958,19 @@
       </section>
 
       <section class="panel">
-        <h3>데이터 백업</h3>
-        <p class="muted">${Sync.active ? '로그인해 있어서 기록이 계정에도 저장됩니다. 백업 파일은 따로 보관하고 싶을 때 쓰세요.' : '로그인하지 않으면 기록은 이 기기 안에만 저장됩니다. 기기를 옮길 때는 로그인하거나 백업 파일을 쓰세요.'}</p>
+        <h3>내 기록</h3>
+        <p class="muted">${Sync.active ? '로그인해 있어서 기록이 계정에도 저장돼요. 같은 계정으로 로그인한 기기끼리 이어져요.' : '로그인하지 않으면 기록은 이 기기 안에만 저장돼요. 기기를 옮기거나 기록을 지키려면 로그인하세요.'}</p>
         <p class="small">${counts}</p>
-        <div class="row">
-          <button class="btn primary" data-act="export">백업 내보내기 (JSON)</button>
-          <label class="btn">백업 가져오기<input type="file" accept="application/json,.json" data-act="import" hidden></label>
-        </div>
       </section>
 
       <section class="panel">
         <h3>미니게임</h3>
         ${mgSection()}
-        <p class="muted small">최고 기록은 기록과 같이 저장돼요. 로그인하면 계정으로 동기화돼서 다른 기기에서도 이어져요 (기기마다 기록이 다르면 더 좋은 기록이 남아요). 백업 파일에도 들어가요.</p>
+        <p class="muted small">최고 기록은 기록과 같이 저장돼요. 로그인하면 계정으로 동기화돼서 다른 기기에서도 이어져요 (기기마다 기록이 다르면 더 좋은 기록이 남아요).</p>
       </section>`}
       ${LITE ? `<section class="panel">
         <h3>라이트 버전</h3>
-        <p class="muted small">기록 · 목표 · 실패 분석 위주의 가벼운 버전이에요. 로그인하면 일반 버전과 같은 계정으로 기록이 동기화되고, 커뮤니티 테마를 받을 수 있어요. 커뮤니티 글 · 테마 만들기 · 테마 공유 · 미니게임 · 백업 파일은 일반 버전에서 쓸 수 있어요. 일반 버전과 따로 설치돼서 둘 다 깔아 둘 수 있어요.</p>
+        <p class="muted small">기록 · 목표 · 실패 분석 위주의 가벼운 버전이에요. 로그인하면 일반 버전과 같은 계정으로 기록이 동기화되고, 커뮤니티 테마를 받을 수 있어요. 커뮤니티 글 · 테마 만들기 · 테마 공유 · 미니게임은 일반 버전에서 쓸 수 있어요. 일반 버전과 따로 설치돼서 둘 다 깔아 둘 수 있어요.</p>
       </section>` : ''}
 
       <section class="panel">
@@ -1063,7 +1059,7 @@
         <button type="button" class="btn" data-sync="remote">계정 기록 쓰기 <small>이 기기 기록은 버림</small></button>
         <button type="button" class="btn" data-sync="local">이 기기 기록 쓰기 <small>계정 기록을 덮어씀</small></button>
       </div>
-      <p class="small muted">헷갈리면 먼저 설정 &gt; 데이터 백업으로 이 기기 기록을 내보내 두세요.</p></div>`;
+</div>`;
     $('#modalOk').style.display = 'none';
     $('#modalBody').querySelectorAll('[data-sync]').forEach((b) => b.addEventListener('click', async () => {
       const c = b.dataset.sync;
@@ -2132,15 +2128,6 @@
       await installPrompt.userChoice;
       installPrompt = null; render();
     },
-    'export': () => {
-      if (window.beatlogAndroid) { window.beatlogAndroid.saveText(`beatlog-backup-${today()}.json`, Store.exportJSON()); return; }
-      const blob = new Blob([Store.exportJSON()], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `beatlog-backup-${today()}.json`;
-      a.click();
-      URL.revokeObjectURL(a.href);
-    },
     'tag-add': () => { const v = $('#newTag').value.trim(); if (v && !D.tags.includes(v)) { D.tags.push(v); commit('태그를 추가했습니다'); } },
     'tag-del': (el) => { D.tags = D.tags.filter((t) => t !== el.dataset.tag); commit(); },
     'reset': async () => { if (await ask('모든 기록을 삭제합니다. 되돌릴 수 없어요. 계속할까요?')) { Store.reset(); D = Store.data; commit('초기화했습니다'); } },
@@ -2278,11 +2265,6 @@
     if (el.dataset.act === 'comm-game') { commState.game = el.value; render(); }
     if (el.dataset.act === 'filter-game') { state.gameFilter = el.value; render(); }
     if (el.dataset.act === 'filter-period') { state.period = el.value; render(); }
-    if (el.dataset.act === 'import' && el.files[0]) {
-      el.files[0].text().then((txt) => {
-        try { Store.importJSON(txt); D = Store.data; commit('백업을 불러왔습니다'); } catch (e) { toast(`가져오기 실패: ${e.message}`); }
-      });
-    }
   });
 
   window.addEventListener('hashchange', () => {

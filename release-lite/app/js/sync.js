@@ -121,7 +121,7 @@ const Sync = (() => {
     if (!watching || S.status === 'conflict') return;
     clearTimeout(timer);
     const json = JSON.stringify(Store.data);
-    if (json.length > MAX) { S.status = 'error'; S.error = '기록이 너무 커서 올릴 수 없습니다. 백업 파일을 쓰세요'; emit(); return; }
+    if (json.length > MAX) { S.status = 'error'; S.error = '기록이 너무 커서 올릴 수 없습니다. 사진이 많은 기록을 줄여 주세요'; emit(); return; }
     const { fb, db } = Community._fs();
     const ref = fb.doc(db, 'users', watching);
     const rev = Date.now();

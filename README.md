@@ -14,7 +14,7 @@
 | Android | Chrome에서 웹 앱 설치, 또는 APK 다운로드(`release/BEATLOG.apk`, 패키지 `com.beatlog.app`) |
 | PC | Chrome · Edge의 앱 설치, 또는 Windows 앱 `release/BEATLOG.exe`(설치 없이 실행) |
 
-모든 기록은 기기 안(localStorage)에 저장되고, `설정 > 데이터 백업`의 JSON 파일로 기기 사이를 옮깁니다. 커뮤니티만 서버(Firebase)를 씁니다.
+모든 기록은 기기 안(localStorage)에 저장되고, 이메일로 로그인하면 계정(Firestore)으로 기기 사이에 동기화됩니다. 커뮤니티만 서버(Firebase)를 씁니다.
 
 ## 기능
 
