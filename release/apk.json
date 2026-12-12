@@ -1,7 +1,7 @@
 {
-  "versionCode": 54,
-  "versionName": "op54",
-  "build": "1.39",
+  "versionCode": 55,
+  "versionName": "op55",
+  "build": "1.40",
   "beta": false,
-  "notes": "주로 하는 게임 배지"
+  "notes": "라이트 버전 (Android · Windows)"
 }
