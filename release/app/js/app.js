@@ -2103,7 +2103,7 @@
       if (!code) { toast('내보낼 수 없는 테마예요'); return; }
       infoModal(`테마 내보내기 · ${t.name}`, `<p class="muted small">아래 글자를 복사해서 다른 기기나 친구에게 보내고, 받는 쪽은 <b>설정 &gt; 테마 &gt; 테마 가져오기</b>에 붙여 넣으면 돼요. 파일로 저장해서 보낼 수도 있어요.</p>
         <textarea id="themeCode" rows="5" readonly style="width:100%;font-family:var(--mono);font-size:.75rem">${esc(code)}</textarea>
-        <div class="row"><button type="button" class="btn sm" data-act="theme-file" data-id="${esc(t.id)}">파일로 저장 (.txt)</button></div>`, '복사', () => {
+        <div class="row"><button type="button" class="btn sm" data-act="theme-file" data-id="${esc(t.id)}">파일로 저장 (.tfrg)</button></div>`, '복사', () => {
         const ta = $('#themeCode'); ta.select();
         (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).catch(() => document.execCommand('copy')).then(() => toast('테마를 복사했어요'), () => toast('복사하지 못했어요. 글자를 직접 선택해서 복사해 주세요'));
         $('#modal').close();
@@ -2114,13 +2114,13 @@
       if (!code) return;
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([code], { type: 'text/plain' }));
-      a.download = `${String(t.name).replace(/[\\/:*?"<>|]/g, '_') || 'theme'}.beatlog-theme.txt`;
+      a.download = `${String(t.name).replace(/[\\/:*?"<>|]/g, '_') || 'theme'}.tfrg`;
       document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     },
     'theme-import': () => {
       infoModal('테마 가져오기', `<p class="muted small">내보낸 테마 글자(<code>BEATLOG-THEME:</code>로 시작)를 붙여 넣거나, 저장한 파일을 골라 주세요. 가져오면 내 테마에 저장되고 바로 적용돼요.</p>
         <textarea id="themeCode" rows="5" placeholder="BEATLOG-THEME:{...}" style="width:100%;font-family:var(--mono);font-size:.75rem"></textarea>
-        <div class="row"><input type="file" id="themeFile" accept=".txt,text/plain"></div>`, '가져오기', () => {
+        <div class="row"><input type="file" id="themeFile" accept=".tfrg,.txt,text/plain"></div>`, '가져오기', () => {
         const t = Theme.decode(($('#themeCode').value || '').trim());
         if (!t) { toast('테마 글자를 읽지 못했어요. BEATLOG-THEME: 으로 시작하는 글자를 붙여 넣어 주세요'); return; }
         Theme.saveMine({ ...t, name: t.name }); $('#modal').close(); render(); toast(`${t.name} 테마를 가져와서 적용했어요`);

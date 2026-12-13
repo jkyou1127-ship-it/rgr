@@ -1,9 +1,9 @@
 {
-  "versionCode": 81,
-  "versionName": "op81",
-  "build": "1.66",
+  "versionCode": 82,
+  "versionName": "op82",
+  "build": "1.67",
   "beta": false,
-  "notes": "1.66 테마 내보내기",
+  "notes": "1.67 테마 확장자 .tfrg",
   "files": [
     "index.html",
     "manifest.webmanifest",
@@ -30,6 +30,9 @@
     "icons/web-512.png"
   ],
   "recent": [
+    {
+      "code": 82
+    },
     {
       "code": 81
     },
@@ -116,9 +119,6 @@
     },
     {
       "code": 52
-    },
-    {
-      "code": 51
     }
   ]
 }
