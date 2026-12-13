@@ -13,9 +13,9 @@
  * (맨 위 항목의 version은 CODENAME과 같아야 한다). 그다음 scripts/publish.sh "바뀐 점".
  */
 const APP_NAME = 'BEATLOG';
-const VERSION_CODE = 80;
-const CODENAME = 'op80';
-const BUILD = '1.65';
+const VERSION_CODE = 81;
+const CODENAME = 'op81';
+const BUILD = '1.66';
 /**
  * 베타 기간 표시. 베타 동안 true 로 두고 빌드 이름에 BETA 를 붙였다(예: BEAT 03 BETA (op03)).
  * 2026-12-05 10:26 (KST) 베타 종료 선언. 마지막 베타는 BEAT 13 BETA (op13), 정식은 1.0 (op14) 부터. 비교에는 쓰지 않는다(VERSION_CODE 로 비교).
@@ -35,6 +35,7 @@ const APP_VERSION_LABEL = versionLabel(BUILD, CODENAME, BETA);
  *   그 플랫폼만 업데이트를 받고(APK 빌드도 android 가 있을 때만), 업데이트 내역도 그 플랫폼에만 보인다.
  */
 const CHANGELOG = [
+  { code: 81, version: 'op81', build: '1.66', beta: false, date: '2026-12-13', notes: ['내 테마 내보내기: 테마 글자를 복사하거나 파일(.txt)로 저장할 수 있어요', '테마 가져오기: 내보낸 글자를 붙여 넣거나 파일을 골라 내 테마로 저장해요'] },
   { code: 80, version: 'op80', build: '1.65', beta: false, date: '2026-12-12', notes: ['이스터에그를 추가했어요'] },
   { code: 78, version: 'op78', build: '1.63', beta: false, date: '2026-12-12', notes: ['닉네임 옆 "주로 하는 게임" 배지: 기록 수가 같은 게임이 있으면 모두 표시해요 (최대 3개)'] },
   { code: 77, version: 'op77', build: 'M 1.62', beta: false, date: '2026-12-12', notes: ['카드 태그 칭호를 가장 최근에 플레이한 게임으로 정해요: Aime는 마이마이 / 츄니즘 ○○, e-amusement는 사볼 · 유비트 · 기타도라 · DDR ○○, AM.PASS는 펌프 ○○ (기록이 늘면 입문자 → 연습생 → 단골 → 마스터)'] },

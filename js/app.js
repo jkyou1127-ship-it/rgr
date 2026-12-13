@@ -910,10 +910,12 @@
           <button class="btn sm primary" data-act="theme-make">+ 새 테마 만들기</button>
           <button class="btn sm" data-act="theme-make" data-s="1">S-에디터</button>
           <button class="btn sm" data-act="theme-make" data-s="2">ML-에디터</button>
+          <button class="btn sm" data-act="theme-import">테마 가져오기</button>
           ${th.skin && th.skin.startsWith('m_') ? `<button class="btn sm" data-act="theme-make" data-id="${esc(th.skin)}">지금 테마 고치기</button>
           <button class="btn sm" data-act="theme-make" data-id="${esc(th.skin)}" data-s="1">S-에디터로 고치기</button>
           <button class="btn sm" data-act="theme-make" data-id="${esc(th.skin)}" data-s="2">ML-에디터로 고치기</button>
           <button class="btn sm" data-act="theme-share" data-id="${esc(th.skin)}">커뮤니티에 공유</button>
+          <button class="btn sm" data-act="theme-export" data-id="${esc(th.skin)}">내보내기</button>
           <button class="btn sm ghost" data-act="theme-del" data-id="${esc(th.skin)}">지우기</button>` : ''}
         </div>
         <p class="muted small">지금 보이는 색에서 시작해서 바탕 · 글자 · 형광펜 색을 골라 나만의 테마를 만들 수 있어요. <b>S-에디터</b>에서는 합격 · 실패 · 게임 색, 모서리 둥글기, 구분선, 그림자, 글꼴, 형광펜 굵기, 바탕 무늬까지 세세하게 바꿀 수 있어요. <b>ML-에디터</b>는 S-에디터에 더해 메뉴 위치 · 메뉴 표시 · 내용 폭 · 간격 · 위쪽 바 · 글자 크기 같은 <b>레이아웃</b>까지 바꿔요. 만든 테마는 커뮤니티 <b>테마</b> 게시판에 올려 다른 사람과 나눌 수 있어요.</p>
@@ -2096,6 +2098,35 @@
     'theme-make': (el) => themeForm(el.dataset.id, Number(el.dataset.s || 0)),
     'theme-del': (el) => { const t = Theme.all().find((x) => x.id === el.dataset.id); if (t) confirmDelete(t.name, () => { Theme.removeMine(t.id); render(); }); },
     'theme-share': (el) => { const t = Theme.all().find((x) => x.id === el.dataset.id); if (t) postForm({ category: 'theme', title: t.name, theme: t }); },
+    'theme-export': (el) => {
+      const t = Theme.all().find((x) => x.id === el.dataset.id); const code = t ? Theme.encode(t) : '';
+      if (!code) { toast('내보낼 수 없는 테마예요'); return; }
+      infoModal(`테마 내보내기 · ${t.name}`, `<p class="muted small">아래 글자를 복사해서 다른 기기나 친구에게 보내고, 받는 쪽은 <b>설정 &gt; 테마 &gt; 테마 가져오기</b>에 붙여 넣으면 돼요. 파일로 저장해서 보낼 수도 있어요.</p>
+        <textarea id="themeCode" rows="5" readonly style="width:100%;font-family:var(--mono);font-size:.75rem">${esc(code)}</textarea>
+        <div class="row"><button type="button" class="btn sm" data-act="theme-file" data-id="${esc(t.id)}">파일로 저장 (.txt)</button></div>`, '복사', () => {
+        const ta = $('#themeCode'); ta.select();
+        (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).catch(() => document.execCommand('copy')).then(() => toast('테마를 복사했어요'), () => toast('복사하지 못했어요. 글자를 직접 선택해서 복사해 주세요'));
+        $('#modal').close();
+      });
+    },
+    'theme-file': (el) => {
+      const t = Theme.all().find((x) => x.id === el.dataset.id); const code = t ? Theme.encode(t) : '';
+      if (!code) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([code], { type: 'text/plain' }));
+      a.download = `${String(t.name).replace(/[\\/:*?"<>|]/g, '_') || 'theme'}.beatlog-theme.txt`;
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    },
+    'theme-import': () => {
+      infoModal('테마 가져오기', `<p class="muted small">내보낸 테마 글자(<code>BEATLOG-THEME:</code>로 시작)를 붙여 넣거나, 저장한 파일을 골라 주세요. 가져오면 내 테마에 저장되고 바로 적용돼요.</p>
+        <textarea id="themeCode" rows="5" placeholder="BEATLOG-THEME:{...}" style="width:100%;font-family:var(--mono);font-size:.75rem"></textarea>
+        <div class="row"><input type="file" id="themeFile" accept=".txt,text/plain"></div>`, '가져오기', () => {
+        const t = Theme.decode(($('#themeCode').value || '').trim());
+        if (!t) { toast('테마 글자를 읽지 못했어요. BEATLOG-THEME: 으로 시작하는 글자를 붙여 넣어 주세요'); return; }
+        Theme.saveMine({ ...t, name: t.name }); $('#modal').close(); render(); toast(`${t.name} 테마를 가져와서 적용했어요`);
+      });
+      $('#themeFile').addEventListener('change', async (ev) => { const f = ev.target.files[0]; if (f) $('#themeCode').value = (await f.text()).slice(0, 20000); });
+    },
     'theme-get': (el) => {
       const p = Community.posts.find((x) => x.id === el.dataset.id);
       const t = p && Theme.decode(p.attach);
