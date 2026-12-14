@@ -3,7 +3,6 @@ rules_version = '2';
 // BEATLOG 커뮤니티 규칙 — Firebase 콘솔 > Firestore Database > 규칙 에 붙여 넣고 게시한다.
 // 커뮤니티: 누구나 읽고, 로그인(익명 포함)한 사람만 쓰며, 자기 글 · 댓글만 지울 수 있다.
 // 동기화(users/{uid}, 성과 사진 users/{uid}/photos): 이메일로 로그인한 본인만 읽고 쓴다.
-// 통합회원: GAME BOX 도 이 프로젝트의 계정으로 로그인하고, 기록은 gamebox/{uid} 에 저장한다.
 // 관리자: 인증된 관리자 이메일로 로그인한 계정(이메일은 SHA-256 으로만 적는다). 모든 글 · 댓글 · 모두의 오락실 삭제, 게임 승인, 공지 쓰기, 서버 점검,
 //         관리자 표시, cupompu 가 들어간 닉네임은 관리자만. (관리자 표시는 앱이 닉네임에 cupompu 가 있을 때만 붙인다)
 service cloud.firestore {
@@ -72,18 +71,6 @@ service cloud.firestore {
         && request.resource.data.json is string && request.resource.data.json.size() <= 1000000
         && request.resource.data.rev is int
         && request.resource.data.device is string && request.resource.data.device.size() <= 40
-        && request.resource.data.updatedAt == request.time;
-    }
-
-    // GAME BOX(미니게임 모음 앱)와 통합회원: 같은 Firebase 계정으로 로그인하고, GAME BOX 기록은 이 문서에 따로 저장한다.
-    // minigames = 게임 id → 기록 맵(크기 제한), shop = 코인 · 구매 내역. BEATLOG 의 users/{uid} 와는 섞이지 않는다.
-    match /gamebox/{uid} {
-      allow read, delete: if signedIn() && request.auth.uid == uid;
-      allow create, update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['minigames', 'rev', 'device', 'app', 'updatedAt', 'shop'])
-        && request.resource.data.minigames is map
-        && request.resource.data.minigames.size() <= 1500
-        && (!('shop' in request.resource.data) || (request.resource.data.shop is map && request.resource.data.shop.size() <= 12))
         && request.resource.data.updatedAt == request.time;
     }
 
