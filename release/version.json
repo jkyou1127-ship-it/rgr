@@ -1,9 +1,9 @@
 {
-  "versionCode": 82,
-  "versionName": "op82",
-  "build": "1.67",
+  "versionCode": 83,
+  "versionName": "op83",
+  "build": "1.68",
   "beta": false,
-  "notes": "1.67 테마 확장자 .tfrg",
+  "notes": "1.68 GAME BOX 통합회원",
   "files": [
     "index.html",
     "manifest.webmanifest",
@@ -30,6 +30,9 @@
     "icons/web-512.png"
   ],
   "recent": [
+    {
+      "code": 83
+    },
     {
       "code": 82
     },
@@ -116,9 +119,6 @@
     },
     {
       "code": 53
-    },
-    {
-      "code": 52
     }
   ]
 }

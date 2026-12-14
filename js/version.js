@@ -13,9 +13,9 @@
  * (맨 위 항목의 version은 CODENAME과 같아야 한다). 그다음 scripts/publish.sh "바뀐 점".
  */
 const APP_NAME = 'BEATLOG';
-const VERSION_CODE = 82;
-const CODENAME = 'op82';
-const BUILD = '1.67';
+const VERSION_CODE = 83;
+const CODENAME = 'op83';
+const BUILD = '1.68';
 /**
  * 베타 기간 표시. 베타 동안 true 로 두고 빌드 이름에 BETA 를 붙였다(예: BEAT 03 BETA (op03)).
  * 2026-12-05 10:26 (KST) 베타 종료 선언. 마지막 베타는 BEAT 13 BETA (op13), 정식은 1.0 (op14) 부터. 비교에는 쓰지 않는다(VERSION_CODE 로 비교).
@@ -35,6 +35,7 @@ const APP_VERSION_LABEL = versionLabel(BUILD, CODENAME, BETA);
  *   그 플랫폼만 업데이트를 받고(APK 빌드도 android 가 있을 때만), 업데이트 내역도 그 플랫폼에만 보인다.
  */
 const CHANGELOG = [
+  { code: 83, version: 'op83', build: '1.68', beta: false, date: '2026-12-14', notes: ['GAME BOX 와 통합회원: BEATLOG 계정으로 GAME BOX 에도 로그인할 수 있어요 (서버 규칙에 GAME BOX 기록 자리를 추가했어요)'] },
   { code: 82, version: 'op82', build: '1.67', beta: false, date: '2026-12-13', notes: ['테마 파일 확장자를 .tfrg 로 바꿨어요 (가져올 때 예전 .txt 도 읽어요)'] },
   { code: 81, version: 'op81', build: '1.66', beta: false, date: '2026-12-13', notes: ['내 테마 내보내기: 테마 글자를 복사하거나 파일(.txt)로 저장할 수 있어요', '테마 가져오기: 내보낸 글자를 붙여 넣거나 파일을 골라 내 테마로 저장해요'] },
   { code: 80, version: 'op80', build: '1.65', beta: false, date: '2026-12-12', notes: ['이스터에그를 추가했어요'] },

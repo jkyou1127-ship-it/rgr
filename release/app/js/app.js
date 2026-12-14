@@ -1003,7 +1003,7 @@
           <button class="btn" data-act="auth-link">이메일 링크로 로그인</button>
         </div>
         <div class="row"><button class="btn sm" data-act="auth-paste">받은 링크 붙여 넣기</button></div>
-        <p class="muted small">이메일로 로그인하면 기록이 계정에 올라가 웹 · PC 앱 · 모바일 앱에서 같이 쓸 수 있습니다. 지금 익명으로 쓴 글은 이 기기에서 이메일 + 비밀번호로 가입하면 그 계정으로 옮겨집니다.</p>
+        <p class="muted small">이메일로 로그인하면 기록이 계정에 올라가 웹 · PC 앱 · 모바일 앱에서 같이 쓸 수 있습니다. GAME BOX 와 같은 계정(통합회원)으로 로그인돼요. 지금 익명으로 쓴 글은 이 기기에서 이메일 + 비밀번호로 가입하면 그 계정으로 옮겨집니다.</p>
         ${policy}</section>`;
     }
     return `<section class="panel"><h3>계정</h3>
