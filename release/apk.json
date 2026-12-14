@@ -1,7 +1,7 @@
 {
-  "versionCode": 83,
-  "versionName": "op83",
-  "build": "1.68",
+  "versionCode": 84,
+  "versionName": "op84",
+  "build": "1.69",
   "beta": false,
-  "notes": "1.68 GAME BOX 통합회원"
+  "notes": "1.69 통합회원 되돌림"
 }
