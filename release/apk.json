@@ -1,7 +1,7 @@
 {
-  "versionCode": 80,
-  "versionName": "op80",
-  "build": "1.65",
+  "versionCode": 81,
+  "versionName": "op81",
+  "build": "1.66",
   "beta": false,
-  "notes": "1.65 이스터에그 업데이트 로그"
+  "notes": "1.66 테마 내보내기"
 }
